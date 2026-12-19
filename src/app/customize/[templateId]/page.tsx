@@ -39,7 +39,11 @@ import {
 import type { TemplateEditorBridge } from '@/components/CanvasEditable';
 import * as storage from '@/lib/storage';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { compressImageFile } from '@/lib/imageCompression';
+import {
+  compressImageFile,
+  isAcceptedImageFile,
+  isHeicSignatureFast,
+} from '@/lib/imageCompression';
 import { getDisplayHost } from '@/lib/siteUrl';
 import type { Site } from '@/types';
 
@@ -445,10 +449,13 @@ function CustomizeInner() {
   const [editingFieldId, setEditingFieldId] = useState<string | null>(null);
 
   const [saving, setSaving] = useState(false);
-  const [uploadingField, setUploadingField] = useState<string | null>(null);
+  const [uploadingFields, setUploadingFields] = useState<
+    Record<string, 'converting' | 'uploading'>
+  >({});
   const [draggingFieldId, setDraggingFieldId] = useState<string | null>(null);
 
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const uploadTokenRef = useRef<Record<string, number>>({});
   const mobileSheetRef = useRef<HTMLElement | null>(null);
   const sheetDragRef = useRef<{
     pointerId: number;
@@ -822,33 +829,104 @@ function CustomizeInner() {
     });
   }, []);
 
+  const setFieldUploadStage = useCallback(
+    (fieldId: string, stage: 'converting' | 'uploading' | null) => {
+      setUploadingFields((prev) => {
+        if (stage === null) {
+          if (!(fieldId in prev)) return prev;
+          const next = { ...prev };
+          delete next[fieldId];
+          return next;
+        }
+        if (prev[fieldId] === stage) return prev;
+        return { ...prev, [fieldId]: stage };
+      });
+    },
+    []
+  );
+
+  const activeUploadCount = Object.keys(uploadingFields).length;
+
   const handleFile = useCallback(
     async (fieldId: string, rawFile: File | null) => {
       if (!rawFile) return;
-      if (rawFile.size > 10 * 1024 * 1024) {
-        alert(tr('Ukuran file maksimal 10MB.', 'Maximum file size is 10MB.'));
+
+      const isAudioField = fieldsById.get(fieldId)?.type === 'audio';
+      const maxSizeMb = isAudioField ? 10 : 15;
+      if (rawFile.size > maxSizeMb * 1024 * 1024) {
+        alert(
+          tr(
+            `Ukuran file maksimal ${maxSizeMb}MB.`,
+            `Maximum file size is ${maxSizeMb}MB.`
+          )
+        );
         return;
       }
 
-      setUploadingField(fieldId);
-      const file = rawFile.type.startsWith('image/')
-        ? await compressImageFile(rawFile, 1400, 0.82)
-        : rawFile;
+      const isImage = !isAudioField && isAcceptedImageFile(rawFile);
+      if (!isAudioField && !isImage) {
+        alert(
+          tr(
+            'Format file tidak didukung. Gunakan foto JPG, PNG, WebP, atau HEIC.',
+            'Unsupported file format. Please use JPG, PNG, WebP, or HEIC photos.'
+          )
+        );
+        return;
+      }
+
+      const token = (uploadTokenRef.current[fieldId] ?? 0) + 1;
+      uploadTokenRef.current[fieldId] = token;
+      const isCurrentJob = () => uploadTokenRef.current[fieldId] === token;
+
+      const isHeic = isImage && isHeicSignatureFast(rawFile);
+      setFieldUploadStage(fieldId, isHeic ? 'converting' : 'uploading');
+
+      let file: File = rawFile;
+      if (isImage) {
+        try {
+          file = await compressImageFile(rawFile, 1400, 0.84);
+          if (!isCurrentJob()) return;
+          setFieldUploadStage(fieldId, 'uploading');
+        } catch (err) {
+          if (!isCurrentJob()) return;
+          setFieldUploadStage(fieldId, null);
+          const msg =
+            err instanceof Error && err.message
+              ? err.message
+              : tr(
+                  'Gagal mengonversi foto ke JPG. Coba pilih foto lain.',
+                  'Failed to convert photo to JPG. Please try another image.'
+                );
+          alert(msg);
+          return;
+        }
+      }
 
       if (isSupabaseConfigured && user) {
         try {
-          const fileExt = file.name.split('.').pop() || 'jpg';
+          const fileExt =
+            file.type === 'image/jpeg'
+              ? 'jpg'
+              : file.type === 'image/png'
+              ? 'png'
+              : file.name.split('.').pop()?.toLowerCase() || (isAudioField ? 'mp3' : 'jpg');
           const fileName = `${Date.now()}_${Math.random().toString(36).substring(2)}.${fileExt}`;
           const filePath = `${user.id}/${fileName}`;
 
           const { error: uploadError } = await supabase.storage
             .from('site-media')
-            .upload(filePath, file, { cacheControl: '3600', upsert: false });
+            .upload(filePath, file, {
+              cacheControl: '3600',
+              upsert: false,
+              contentType: file.type || (isAudioField ? 'audio/mpeg' : 'image/jpeg'),
+            });
+
+          if (!isCurrentJob()) return;
 
           if (!uploadError) {
             const { data } = supabase.storage.from('site-media').getPublicUrl(filePath);
             handleChange(fieldId, data.publicUrl);
-            setUploadingField(null);
+            setFieldUploadStage(fieldId, null);
             return;
           }
           console.warn('[Storage] Supabase upload fallback to local base64:', uploadError.message);
@@ -857,15 +935,21 @@ function CustomizeInner() {
         }
       }
 
+      if (!isCurrentJob()) return;
+
       const reader = new FileReader();
       reader.onload = (e) => {
+        if (!isCurrentJob()) return;
         handleChange(fieldId, e.target?.result);
-        setUploadingField(null);
+        setFieldUploadStage(fieldId, null);
       };
-      reader.onerror = () => setUploadingField(null);
+      reader.onerror = () => {
+        if (!isCurrentJob()) return;
+        setFieldUploadStage(fieldId, null);
+      };
       reader.readAsDataURL(file);
     },
-    [handleChange, tr, user]
+    [fieldsById, handleChange, setFieldUploadStage, tr, user]
   );
 
   // Auto-expand parent Page/Subsection and auto-scroll directly to the selected field card
@@ -1029,6 +1113,16 @@ function CustomizeInner() {
   }
 
   const handleSave = async () => {
+    if (activeUploadCount > 0) {
+      alert(
+        tr(
+          'Masih ada foto yang sedang dikonversi ke JPG atau diunggah di latar belakang. Tunggu sebentar hingga selesai.',
+          'Photos are still converting to JPG or uploading in the background. Please wait a moment.'
+        )
+      );
+      return;
+    }
+
     if (!slug || slug.length < 3) {
       setActiveSection('link');
       if (typeof window !== 'undefined') {
@@ -1173,11 +1267,16 @@ function CustomizeInner() {
       : '';
     const hasFontOverride = Boolean(fieldFonts[field.id]?.trim());
     const effectiveFont = hasFontOverride ? fieldFonts[field.id] : globalFontValue;
-    const isUploading = uploadingField === field.id;
+    const uploadStage = uploadingFields[field.id];
+    const isUploading = Boolean(uploadStage);
     const isSelected = selectedFieldId === field.id;
 
     if (field.type === 'photo') {
       const isDragging = draggingFieldId === field.id;
+      const uploadStatusLabel =
+        uploadStage === 'converting'
+          ? tr('Mengonversi HEIC ke JPG...', 'Converting HEIC to JPG...')
+          : tr('Mengompresi & mengunggah...', 'Compressing & uploading...');
       return (
         <div
           key={field.id}
@@ -1217,7 +1316,7 @@ function CustomizeInner() {
               e.stopPropagation();
               setDraggingFieldId(null);
               const dropped = e.dataTransfer.files?.[0] ?? null;
-              if (dropped && dropped.type.startsWith('image/')) {
+              if (dropped && isAcceptedImageFile(dropped)) {
                 setSelectedFieldId(field.id);
                 handleFile(field.id, dropped);
               }
@@ -1229,13 +1328,15 @@ function CustomizeInner() {
                 <div className={styles.uploadInfo}>
                   <p className={styles.uploadSuccess}>
                     {isUploading
-                      ? tr('Mengompresi & mengunggah...', 'Compressing & uploading...')
+                      ? uploadStatusLabel
                       : isDragging
                       ? tr('Lepaskan foto di sini', 'Drop photo here')
                       : tr('Foto terpasang', 'Photo ready')}
                   </p>
                   <p className={styles.uploadMeta}>
-                    {tr('Klik atau seret foto untuk ganti', 'Click or drop photo to replace')}
+                    {isUploading
+                      ? tr('Berjalan di latar belakang, tetap bisa lanjut edit', 'Running in background, keep editing')
+                      : tr('Klik atau seret foto untuk ganti', 'Click or drop photo to replace')}
                   </p>
                 </div>
               </>
@@ -1247,12 +1348,19 @@ function CustomizeInner() {
                 <div className={styles.uploadInfo}>
                   <p className={styles.uploadTitle}>
                     {isUploading
-                      ? tr('Mengompresi & mengunggah...', 'Compressing & uploading...')
+                      ? uploadStatusLabel
                       : isDragging
                       ? tr('Lepaskan foto di sini', 'Drop photo here')
                       : tr('Klik atau Seret Foto', 'Click or Drop Photo')}
                   </p>
-                  <p className={styles.uploadMeta}>JPG, PNG, WebP (maks. 10MB)</p>
+                  <p className={styles.uploadMeta}>
+                    {isUploading
+                      ? tr('Berjalan di latar belakang, tetap bisa lanjut edit', 'Running in background, keep editing')
+                      : tr(
+                          'JPG, PNG, WebP, HEIC (otomatis ke JPG, maks. 15MB)',
+                          'JPG, PNG, WebP, HEIC (auto JPG, max 15MB)'
+                        )}
+                  </p>
                 </div>
               </>
             )}
@@ -1660,7 +1768,7 @@ function CustomizeInner() {
                 fileInputRefs.current[f.id] = el;
               }}
               type="file"
-              accept={f.type === 'audio' ? 'audio/*' : 'image/*'}
+              accept={f.type === 'audio' ? 'audio/*' : 'image/*,.heic,.heif'}
               onChange={(e) => {
                 const chosen = e.target.files?.[0] ?? null;
                 e.currentTarget.value = '';
@@ -1736,6 +1844,11 @@ function CustomizeInner() {
             <span>
               {saving
                 ? tr('Menyimpan...', 'Saving...')
+                : activeUploadCount > 0
+                ? tr(
+                    `Memproses foto (${activeUploadCount})...`,
+                    `Processing photos (${activeUploadCount})...`
+                  )
                 : isPublishedEdit
                 ? tr('Simpan', 'Save')
                 : tr('Pratinjau & Simpan', 'Save & Preview')}
