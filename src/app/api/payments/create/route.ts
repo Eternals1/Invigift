@@ -1,6 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { getTemplateById } from '@/data/templates';
+
+function cleanEnv(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().replace(/^["']|["']$/g, '').trim();
+}
+
+async function readRuntimeEnv(): Promise<Record<string, string | undefined>> {
+  let cfEnv: Record<string, unknown> = {};
+  try {
+    const ctx = await getCloudflareContext({ async: true });
+    cfEnv = (ctx.env as unknown as Record<string, unknown>) || {};
+  } catch {
+    cfEnv = {};
+  }
+  const pick = (key: string) => cleanEnv(process.env[key]) || cleanEnv(cfEnv[key]);
+  return {
+    NEXT_PUBLIC_APP_URL: pick('NEXT_PUBLIC_APP_URL'),
+    NEXT_PUBLIC_SUPABASE_URL: pick('NEXT_PUBLIC_SUPABASE_URL'),
+    SUPABASE_SERVICE_ROLE_KEY: pick('SUPABASE_SERVICE_ROLE_KEY'),
+    MIDTRANS_SERVER_KEY: pick('MIDTRANS_SERVER_KEY'),
+    MIDTRANS_IS_PRODUCTION: pick('MIDTRANS_IS_PRODUCTION'),
+  };
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -40,12 +64,13 @@ export async function POST(req: NextRequest) {
     const orderId = `INV-IGT-${dateStamp}-${randomSuffix}`;
     const expiresAt = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
 
-    const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, '');
+    const env = await readRuntimeEnv();
+    const configuredAppUrl = (env.NEXT_PUBLIC_APP_URL || '').replace(/\/+$/, '');
     const appOrigin = configuredAppUrl || req.nextUrl.origin;
 
     const persistPendingPaymentServerSide = async (paymentMethod: string) => {
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL;
+      const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
       if (!supabaseUrl || !serviceRoleKey || !userId) return;
       try {
         const admin = createClient(supabaseUrl, serviceRoleKey);
@@ -63,8 +88,8 @@ export async function POST(req: NextRequest) {
       }
     };
 
-    const midtransServerKey = process.env.MIDTRANS_SERVER_KEY?.trim();
-    const isProduction = process.env.MIDTRANS_IS_PRODUCTION === 'true';
+    const midtransServerKey = env.MIDTRANS_SERVER_KEY || '';
+    const isProduction = (env.MIDTRANS_IS_PRODUCTION || '').toLowerCase() === 'true';
 
     // Real Midtrans Snap integration when server key is configured in environment
     if (midtransServerKey && midtransServerKey.length > 0) {
@@ -109,11 +134,24 @@ export async function POST(req: NextRequest) {
 
       if (!snapResponse.ok) {
         const errText = await snapResponse.text();
-        console.error('[API /payments/create] Midtrans Snap error:', snapResponse.status, errText);
+        let detail = '';
+        try {
+          const parsed = JSON.parse(errText) as { error_messages?: string[]; status_message?: string };
+          detail = parsed.error_messages?.join('; ') || parsed.status_message || '';
+        } catch {
+          detail = errText.slice(0, 160);
+        }
+        const keyPrefix = midtransServerKey.startsWith('SB-')
+          ? 'SB-Mid-...'
+          : midtransServerKey.startsWith('Mid-')
+          ? 'Mid-...'
+          : 'unknown-prefix';
+        console.error('[API /payments/create] Midtrans Snap error:', snapResponse.status, detail);
         return NextResponse.json(
           {
-            error:
-              'Gagal membuat sesi Midtrans. Periksa kembali MIDTRANS_SERVER_KEY dan pengaturan mode Sandbox/Production.',
+            error: `Gagal membuat sesi Midtrans (HTTP ${snapResponse.status}, mode ${
+              isProduction ? 'Production' : 'Sandbox'
+            }, key ${keyPrefix})${detail ? `: ${detail}` : ''}`,
           },
           { status: 502 }
         );

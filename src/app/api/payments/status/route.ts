@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
+
+function cleanEnv(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().replace(/^["']|["']$/g, '').trim();
+}
 
 /**
  * Verifies transaction status directly against Midtrans Core API and syncs
@@ -14,7 +20,16 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Parameter orderId wajib diisi.' }, { status: 400 });
     }
 
-    const serverKey = process.env.MIDTRANS_SERVER_KEY?.trim();
+    let cfEnv: Record<string, unknown> = {};
+    try {
+      const ctx = await getCloudflareContext({ async: true });
+      cfEnv = (ctx.env as unknown as Record<string, unknown>) || {};
+    } catch {
+      cfEnv = {};
+    }
+    const pick = (key: string) => cleanEnv(process.env[key]) || cleanEnv(cfEnv[key]);
+
+    const serverKey = pick('MIDTRANS_SERVER_KEY');
     if (!serverKey) {
       return NextResponse.json({
         orderId,
@@ -23,7 +38,7 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    const isProduction = process.env.MIDTRANS_IS_PRODUCTION === 'true';
+    const isProduction = pick('MIDTRANS_IS_PRODUCTION').toLowerCase() === 'true';
     const statusUrl = isProduction
       ? `https://api.midtrans.com/v2/${encodeURIComponent(orderId)}/status`
       : `https://api.sandbox.midtrans.com/v2/${encodeURIComponent(orderId)}/status`;
@@ -57,8 +72,8 @@ export async function GET(req: NextRequest) {
     const isFailed = ['cancel', 'deny', 'expire', 'failure'].includes(txStatus);
     const normalizedStatus = isPaid ? 'paid' : isFailed ? 'failed' : 'pending';
 
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const supabaseUrl = pick('NEXT_PUBLIC_SUPABASE_URL');
+    const serviceRoleKey = pick('SUPABASE_SERVICE_ROLE_KEY');
 
     if (supabaseUrl && serviceRoleKey && (isPaid || isFailed)) {
       const admin = createClient(supabaseUrl, serviceRoleKey);

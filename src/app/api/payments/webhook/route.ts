@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
+
+function cleanEnv(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().replace(/^["']|["']$/g, '').trim();
+}
 
 /**
  * Production Midtrans Payment Notification Webhook.
@@ -18,7 +24,16 @@ export async function POST(req: NextRequest) {
       fraud_status,
     } = payload as Record<string, string>;
 
-    const serverKey = process.env.MIDTRANS_SERVER_KEY?.trim();
+    let cfEnv: Record<string, unknown> = {};
+    try {
+      const ctx = await getCloudflareContext({ async: true });
+      cfEnv = (ctx.env as unknown as Record<string, unknown>) || {};
+    } catch {
+      cfEnv = {};
+    }
+    const pick = (key: string) => cleanEnv(process.env[key]) || cleanEnv(cfEnv[key]);
+
+    const serverKey = pick('MIDTRANS_SERVER_KEY');
     if (!serverKey) {
       return NextResponse.json(
         { error: 'MIDTRANS_SERVER_KEY belum dikonfigurasi di server.' },
@@ -40,8 +55,8 @@ export async function POST(req: NextRequest) {
       transaction_status === 'settlement';
     const isFailed = ['cancel', 'deny', 'expire', 'failure'].includes(transaction_status);
 
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const supabaseUrl = pick('NEXT_PUBLIC_SUPABASE_URL');
+    const serviceRoleKey = pick('SUPABASE_SERVICE_ROLE_KEY');
 
     if (supabaseUrl && serviceRoleKey && order_id) {
       const admin = createClient(supabaseUrl, serviceRoleKey);

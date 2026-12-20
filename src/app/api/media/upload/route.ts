@@ -20,6 +20,13 @@ interface R2BucketBinding {
 interface InvigiftCloudflareEnv {
   MEDIA_BUCKET?: R2BucketBinding;
   NEXT_PUBLIC_R2_PUBLIC_URL?: string;
+  NEXT_PUBLIC_SUPABASE_URL?: string;
+  NEXT_PUBLIC_SUPABASE_ANON_KEY?: string;
+}
+
+function cleanEnv(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().replace(/^["']|["']$/g, '').trim();
 }
 
 const DEFAULT_R2_PUBLIC_URL = 'https://pub-f4b47b4e932d45eca72564c6e304a994.r2.dev';
@@ -48,9 +55,20 @@ function sanitizeFolderSegment(raw: string): string {
 
 export async function POST(req: NextRequest) {
   try {
+    let cfEnv: InvigiftCloudflareEnv = {};
+    try {
+      const ctx = await getCloudflareContext({ async: true });
+      cfEnv = (ctx.env as unknown as InvigiftCloudflareEnv) || {};
+    } catch {
+      cfEnv = {};
+    }
+
     // 1. Verify authenticated Supabase session before granting R2 write access
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+    const supabaseUrl =
+      cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_URL) || cleanEnv(cfEnv.NEXT_PUBLIC_SUPABASE_URL);
+    const supabaseAnonKey =
+      cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) ||
+      cleanEnv(cfEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
     if (!supabaseUrl || !supabaseAnonKey || supabaseUrl.includes('demo-project')) {
       return NextResponse.json(
@@ -80,16 +98,8 @@ export async function POST(req: NextRequest) {
     }
 
     // 2. Access Cloudflare R2 binding directly via OpenNext Cloudflare context
-    let bucket: R2BucketBinding | undefined;
-    let cfPublicUrl: string | undefined;
-    try {
-      const ctx = await getCloudflareContext({ async: true });
-      const env = ctx.env as unknown as InvigiftCloudflareEnv;
-      bucket = env?.MEDIA_BUCKET;
-      cfPublicUrl = env?.NEXT_PUBLIC_R2_PUBLIC_URL;
-    } catch {
-      bucket = undefined;
-    }
+    const bucket = cfEnv.MEDIA_BUCKET;
+    const cfPublicUrl = cleanEnv(cfEnv.NEXT_PUBLIC_R2_PUBLIC_URL);
 
     if (!bucket) {
       return NextResponse.json(
