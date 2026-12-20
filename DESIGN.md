@@ -79,5 +79,5 @@ Invigift is an Indonesian commercial web platform for creating personalized digi
 
 - Do reuse SF Pro, the `1320px` studio width, pill buttons, and flat `Rp 38.000` pricing across every page.
 - Do keep interface iconography crisp with consistent 1.75px stroke SVGs (never emoji in UI chrome, never sparkle glyphs).
-- Don't change: Keep the two curated gift templates (`sakura-gift` and `starlight-celebration`) intact with their own celebratory internal art.
+- Don't change: Keep the two curated gift templates (`sakura-gift` and `velvet-letter`) intact with their own celebratory internal art.
 - Don't use: Purple/indigo gradients (`C1`/`C2`), gradient headline text (`C6`), floating blurred orbs (`C11`), glassmorphism cards (`K3`), cream+terracotta (`SD1`), dark navy/slate (`SD9`), emerald fallback (`SD8`), decorative `01/02/03` (`SD6`), 3-tier pricing classes (`L7`), or arrow glyphs stapled to button labels (`CP3`).

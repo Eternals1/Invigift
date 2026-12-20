@@ -128,9 +128,7 @@ export default function PricingShowcase({
   const tr = (id: string, en: string) => (language === 'id' ? id : en);
 
   const sakura = templates.find((t) => t.id === 'sakura-gift') ?? templates[0];
-  const starlight =
-    templates.find((t) => t.id === 'starlight-celebration') ?? templates[templates.length - 1];
-  const velvet = templates.find((t) => t.id === 'velvet-letter') ?? sakura;
+  const velvet = templates.find((t) => t.id === 'velvet-letter') ?? templates[templates.length - 1];
 
   const risingPlates: RisingPlate[] = useMemo(
     () => [
@@ -146,11 +144,11 @@ export default function PricingShowcase({
         revealOrder: 3,
       },
       {
-        key: 'pile-starlight-gold',
-        template: starlight,
+        key: 'pile-velvet-romance',
+        template: velvet,
         schemeIndex: 0,
         recipientSample: 'Alya',
-        label: { id: 'Starlight Gold', en: 'Starlight Gold' },
+        label: { id: 'Velvet Romance', en: 'Velvet Romance' },
         rotDeg: 15,
         restY: 24,
         zIndex: 1,
@@ -168,11 +166,11 @@ export default function PricingShowcase({
         revealOrder: 0,
       },
       {
-        key: 'pile-starlight-royal',
-        template: starlight,
-        schemeIndex: 2,
+        key: 'pile-sakura-rose',
+        template: sakura,
+        schemeIndex: 0,
         recipientSample: 'Dimas',
-        label: { id: 'Starlight Night', en: 'Starlight Night' },
+        label: { id: 'Sakura Rose', en: 'Sakura Rose' },
         rotDeg: 14.5,
         restY: 12,
         zIndex: 5,
@@ -190,7 +188,7 @@ export default function PricingShowcase({
         revealOrder: 4,
       },
     ],
-    [sakura, starlight, velvet]
+    [sakura, velvet]
   );
 
   useEffect(() => {

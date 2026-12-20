@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { Gift } from 'lucide-react';
 import type { Template } from '@/types';
 import styles from './TemplateQuickPreview.module.css';
@@ -37,234 +37,12 @@ const SAKURA_PETAL_FILTERS = [
   'hue-rotate(38deg) saturate(1.15) brightness(1.08)',
 ];
 
-const STARLIGHT_SKIES = [
-  'linear-gradient(to bottom, #090B14 0%, #13182B 58%, #1C1A28 100%)',
-  'linear-gradient(to bottom, #140B04 0%, #24160A 58%, #322010 100%)',
-  'linear-gradient(to bottom, #060B18 0%, #0E1B36 58%, #15284A 100%)',
-];
-
-function StarlightFireworksCanvas({
-  colors,
-  active,
-}: {
-  colors: string[];
-  active: boolean;
-}) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const palette = colors.length > 0 ? colors : ['#FFD700', '#FFA500', '#FF6B35', '#FFFFFF'];
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    let width = (canvas.width = canvas.clientWidth || 320);
-    let height = (canvas.height = canvas.clientHeight || 360);
-    let rafId = 0;
-    let frameCount = 0;
-
-    interface Spark {
-      x: number;
-      y: number;
-      vx: number;
-      vy: number;
-      alpha: number;
-      size: number;
-      decay: number;
-      color: string;
-    }
-
-    interface Rocket {
-      x: number;
-      y: number;
-      vx: number;
-      vy: number;
-      targetY: number;
-      color: string;
-    }
-
-    interface Dust {
-      x: number;
-      y: number;
-      vx: number;
-      vy: number;
-      alpha: number;
-      size: number;
-    }
-
-    const sparks: Spark[] = [];
-    const rockets: Rocket[] = [];
-    const dust: Dust[] = Array.from({ length: 24 }, (_, idx) => ({
-      x: ((idx * 53) % 100) * 0.01 * width,
-      y: ((idx * 37) % 100) * 0.01 * height,
-      vx: ((idx % 5) - 2) * 0.09,
-      vy: -0.18 - (idx % 4) * 0.08,
-      alpha: 0.16 + (idx % 5) * 0.09,
-      size: 1 + (idx % 2) * 0.7,
-    }));
-
-    const burst = (x: number, y: number, color: string) => {
-      const count = 28;
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
-        const speed = 1.1 + Math.random() * 2.5;
-        sparks.push({
-          x,
-          y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          alpha: 1,
-          size: 1.2 + Math.random() * 1.4,
-          decay: 0.018 + Math.random() * 0.014,
-          color,
-        });
-      }
-    };
-
-    const launchRocket = () => {
-      rockets.push({
-        x: width * (0.18 + Math.random() * 0.64),
-        y: height * 0.92,
-        vx: (Math.random() - 0.5) * 0.9,
-        vy: -(3.4 + Math.random() * 2.2),
-        targetY: height * (0.16 + Math.random() * 0.34),
-        color: palette[Math.floor(Math.random() * palette.length)],
-      });
-    };
-
-    // Draw a crisp static burst when reduced motion is preferred
-    if (reducedMotion) {
-      ctx.clearRect(0, 0, width, height);
-      burst(width * 0.28, height * 0.26, palette[0]);
-      burst(width * 0.74, height * 0.24, palette[1] || palette[0]);
-      for (let step = 0; step < 8; step++) {
-        sparks.forEach((p) => {
-          p.vy += 0.035;
-          p.x += p.vx;
-          p.y += p.vy;
-        });
-      }
-      sparks.forEach((p) => {
-        ctx.fillStyle = p.color;
-        ctx.globalAlpha = 0.82;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
-      });
-      ctx.globalAlpha = 1;
-      return;
-    }
-
-    // Immediate opening fireworks so preview looks alive on frame 1
-    burst(width * 0.26, height * 0.24, palette[0]);
-    launchRocket();
-
-    const resizeObserver =
-      typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver((entries) => {
-            for (const entry of entries) {
-              const nextW = Math.max(120, Math.floor(entry.contentRect.width));
-              const nextH = Math.max(120, Math.floor(entry.contentRect.height));
-              if (nextW !== width || nextH !== height) {
-                width = canvas.width = nextW;
-                height = canvas.height = nextH;
-              }
-            }
-          })
-        : null;
-    resizeObserver?.observe(canvas);
-
-    const tick = () => {
-      if (!active) return;
-      frameCount += 1;
-
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-      ctx.fillRect(0, 0, width, height);
-      ctx.globalCompositeOperation = 'source-over';
-
-      // Ambient drifting starlight dust
-      for (const d of dust) {
-        d.x += d.vx;
-        d.y += d.vy;
-        if (d.y < 0) {
-          d.y = height;
-          d.x = Math.random() * width;
-        }
-        ctx.fillStyle = `rgba(255, 255, 255, ${d.alpha})`;
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      if (frameCount % 52 === 0 && rockets.length < 3) {
-        launchRocket();
-      }
-
-      for (let i = rockets.length - 1; i >= 0; i--) {
-        const r = rockets[i];
-        r.x += r.vx;
-        r.y += r.vy;
-        r.vy += 0.025;
-
-        ctx.fillStyle = r.color;
-        ctx.beginPath();
-        ctx.arc(r.x, r.y, 1.9, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (r.y <= r.targetY || r.vy >= -0.4) {
-          burst(r.x, r.y, r.color);
-          rockets.splice(i, 1);
-        }
-      }
-
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const p = sparks[i];
-        p.vy += 0.036;
-        p.x += p.vx;
-        p.y += p.vy;
-        p.alpha -= p.decay;
-
-        if (p.alpha <= 0) {
-          sparks.splice(i, 1);
-          continue;
-        }
-        ctx.globalAlpha = Math.max(0, p.alpha);
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-
-      rafId = requestAnimationFrame(tick);
-    };
-
-    if (active) {
-      rafId = requestAnimationFrame(tick);
-    }
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      resizeObserver?.disconnect();
-    };
-  }, [colors, active]);
-
-  return <canvas ref={canvasRef} className={styles.fireworksCanvas} aria-hidden="true" />;
-}
-
 export default function TemplateQuickPreview({
   template,
   language = 'id',
   schemeIndex = 0,
   compact = false,
   recipientName,
-  introText,
 }: TemplateQuickPreviewProps) {
   const safeIndex =
     schemeIndex >= 0 && schemeIndex < template.colorSchemes.length ? schemeIndex : 0;
@@ -276,37 +54,6 @@ export default function TemplateQuickPreview({
     text: '#FFE8F0',
   };
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(true);
-  const [countdown, setCountdown] = useState(3);
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]) setInView(entries[0].isIntersecting);
-      },
-      { threshold: 0.08 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (template.id !== 'starlight-celebration' || !inView) return;
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return;
-    }
-    const timer = window.setInterval(() => {
-      setCountdown((prev) => (prev <= 1 ? 3 : prev - 1));
-    }, 1400);
-    return () => window.clearInterval(timer);
-  }, [template.id, inView]);
-
   const stageClass = `${styles.stage} ${compact ? styles.stageCompact : ''}`;
 
   if (template.id === 'sakura-gift') {
@@ -316,7 +63,6 @@ export default function TemplateQuickPreview({
 
     return (
       <div
-        ref={containerRef}
         className={stageClass}
         style={{ background: col.background, color: col.text }}
       >
@@ -450,68 +196,6 @@ export default function TemplateQuickPreview({
     );
   }
 
-  if (template.id === 'starlight-celebration') {
-    const skyBg = STARLIGHT_SKIES[safeIndex % STARLIGHT_SKIES.length];
-    const fireworksColors = [col.primary, col.secondary, col.accent, '#FFFFFF'];
-    const displayIntro =
-      introText ||
-      (language === 'id'
-        ? 'Mari rayakan hari spesialmu'
-        : "Let's celebrate your special day");
-
-    return (
-      <div
-        ref={containerRef}
-        className={stageClass}
-        style={{ background: skyBg, color: col.text }}
-      >
-        <div className={styles.starField} aria-hidden="true" />
-        <StarlightFireworksCanvas colors={fireworksColors} active={inView} />
-
-        <div
-          className={styles.starlightSpark}
-          style={{ left: `${22 + countdown * 22}%` }}
-          aria-hidden="true"
-        />
-
-        <img
-          src="/city_silhouette.png"
-          alt=""
-          className={styles.citySilhouette}
-          aria-hidden="true"
-        />
-
-        <div className={styles.heartWrap}>
-          <svg viewBox="0 0 100 100" className={styles.heartSvg} aria-hidden="true">
-            <path
-              d="M50,88 C50,88 10,55 10,30 C10,15 25,10 38,20 C50,30 50,30 50,30 C50,30 50,30 62,20 C75,10 90,15 90,30 C90,55 50,88 50,88 Z"
-              fill="none"
-              stroke={col.primary}
-              strokeWidth="2"
-              strokeDasharray="4 4"
-              strokeLinecap="round"
-            />
-          </svg>
-
-          <div className={styles.heartInner}>
-            <p className={styles.heartIntro}>{displayIntro}</p>
-            <p className={styles.heartIn}>in</p>
-            <div
-              key={countdown}
-              className={styles.heartCount}
-              style={{
-                color: col.primary,
-                textShadow: `0 0 18px ${col.primary}88`,
-              }}
-            >
-              {countdown}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   if (template.id === 'velvet-letter') {
     const roseImgs = [
       '/images/velvet-letter/petal-1.png',
@@ -523,7 +207,6 @@ export default function TemplateQuickPreview({
 
     return (
       <div
-        ref={containerRef}
         className={`${stageClass} ${styles.velvetStageBg}`}
       >
         <div className={styles.velvetSunlight} aria-hidden="true" />
@@ -601,7 +284,6 @@ export default function TemplateQuickPreview({
 
   return (
     <div
-      ref={containerRef}
       className={stageClass}
       style={{ background: col.background, color: col.text }}
     >

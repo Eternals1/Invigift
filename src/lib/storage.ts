@@ -91,7 +91,7 @@ export const clearCurrentUser = (): void => {
   removeItem(STORAGE_KEYS.CURRENT_USER);
 };
 
-// All known base64 media fields across both SakuraGift & StarlightCelebration templates
+// All known base64 media fields across active gift templates (SakuraGift & VelvetLetter)
 export const MEDIA_FIELDS = [
   'couple_photo',
   'photo',

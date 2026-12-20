@@ -27,7 +27,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getTemplateById } from '@/data/templates';
 import type { TemplateField } from '@/data/templates';
 import SakuraGift from '@/app/s/[slug]/templates/SakuraGift';
-import StarlightCelebration from '@/app/s/[slug]/templates/StarlightCelebration';
 import VelvetLetter from '@/app/s/[slug]/templates/VelvetLetter';
 import ShapedQrCode from '@/components/ShapedQrCode';
 import { QR_SHAPE_OPTIONS, type QrShapeId } from '@/lib/shapedQr';
@@ -110,9 +109,6 @@ function LiveTemplatePreview({
 }) {
   if (templateId === 'sakura-gift') {
     return <SakuraGift site={site} editorBridge={editorBridge} />;
-  }
-  if (templateId === 'starlight-celebration') {
-    return <StarlightCelebration site={site} editorBridge={editorBridge} />;
   }
   if (templateId === 'velvet-letter') {
     return <VelvetLetter site={site} editorBridge={editorBridge} />;

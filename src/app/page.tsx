@@ -59,8 +59,7 @@ export default function Home() {
   const tr = (id: string, en: string) => (language === 'id' ? id : en);
 
   const sakura = templates.find((t) => t.id === 'sakura-gift') ?? templates[0];
-  const starlight = templates.find((t) => t.id === 'starlight-celebration') ?? templates[templates.length - 1];
-  const velvet = templates.find((t) => t.id === 'velvet-letter') ?? sakura;
+  const velvet = templates.find((t) => t.id === 'velvet-letter') ?? templates[templates.length - 1];
 
   const deckEntries: DeckEntry[] = useMemo(
     () => [
@@ -74,10 +73,10 @@ export default function Home() {
         offsetY: 20,
       },
       {
-        key: 'starlight-gold',
-        template: starlight,
+        key: 'velvet-keepsake',
+        template: velvet,
         schemeIndex: 0,
-        editionLabel: { id: 'Starlight Gold', en: 'Starlight Gold' },
+        editionLabel: { id: 'Velvet Letter', en: 'Velvet Letter' },
         recipientSample: 'Alya',
         rotDeg: -4.8,
         offsetY: 7,
@@ -88,19 +87,19 @@ export default function Home() {
         },
       },
       {
-        key: 'velvet-letter-main',
-        template: velvet,
-        schemeIndex: 0,
-        editionLabel: { id: 'Velvet Letter', en: 'Velvet Letter' },
+        key: 'sakura-lavender',
+        template: sakura,
+        schemeIndex: 1,
+        editionLabel: { id: 'Sakura Lavender', en: 'Sakura Lavender' },
         recipientSample: 'Rania',
         rotDeg: -1.6,
         offsetY: -2,
       },
       {
-        key: 'starlight-royal',
-        template: starlight,
-        schemeIndex: 2,
-        editionLabel: { id: 'Starlight Night', en: 'Starlight Night' },
+        key: 'velvet-letter-main',
+        template: velvet,
+        schemeIndex: 0,
+        editionLabel: { id: 'Velvet Romance', en: 'Velvet Romance' },
         recipientSample: 'Dimas',
         rotDeg: 1.8,
         offsetY: -3,
@@ -115,10 +114,10 @@ export default function Home() {
         offsetY: 7,
       },
       {
-        key: 'starlight-champagne',
-        template: starlight,
-        schemeIndex: 1,
-        editionLabel: { id: 'Starlight Warm', en: 'Starlight Warm' },
+        key: 'velvet-anniversary',
+        template: velvet,
+        schemeIndex: 0,
+        editionLabel: { id: 'Velvet Keepsake', en: 'Velvet Keepsake' },
         recipientSample: 'Klara',
         rotDeg: 8.4,
         offsetY: 20,
@@ -129,7 +128,7 @@ export default function Home() {
         },
       },
     ],
-    [sakura, starlight, velvet]
+    [sakura, velvet]
   );
 
   useEffect(() => {

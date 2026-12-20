@@ -8,7 +8,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import * as storage from '@/lib/storage';
 import type { Site } from '@/types';
 import SakuraGift from './templates/SakuraGift';
-import StarlightCelebration from './templates/StarlightCelebration';
 import VelvetLetter from './templates/VelvetLetter';
 
 function PublicSiteInner({ slug }: { slug: string }) {
@@ -132,7 +131,6 @@ function PublicSiteInner({ slug }: { slug: string }) {
 
 function renderTemplate(site: Site) {
   if (site.templateId === 'sakura-gift') return <SakuraGift site={site} />;
-  if (site.templateId === 'starlight-celebration') return <StarlightCelebration site={site} />;
   if (site.templateId === 'velvet-letter') return <VelvetLetter site={site} />;
 
   const col = site.colorScheme;
