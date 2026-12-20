@@ -29,7 +29,7 @@ function cleanEnv(raw: unknown): string {
   return raw.trim().replace(/^["']|["']$/g, '').trim();
 }
 
-const DEFAULT_R2_PUBLIC_URL = 'https://pub-f4b47b4e932d45eca72564c6e304a994.r2.dev';
+const DEFAULT_R2_PUBLIC_URL = 'https://media.invigift.biz.id';
 const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
 
 const ALLOWED_MIME_EXT: Record<string, string> = {

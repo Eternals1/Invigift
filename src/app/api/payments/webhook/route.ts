@@ -34,19 +34,27 @@ export async function POST(req: NextRequest) {
     const pick = (key: string) => cleanEnv(process.env[key]) || cleanEnv(cfEnv[key]);
 
     const serverKey = pick('MIDTRANS_SERVER_KEY');
-    if (!serverKey) {
+    const signatureKeySecret = pick('MIDTRANS_SIGNATURE_KEY');
+    const candidateKeys = [signatureKeySecret, serverKey].filter(
+      (k, idx, arr) => Boolean(k) && arr.indexOf(k) === idx
+    );
+
+    if (candidateKeys.length === 0) {
       return NextResponse.json(
         { error: 'MIDTRANS_SERVER_KEY belum dikonfigurasi di server.' },
         { status: 503 }
       );
     }
 
-    const expectedSignature = crypto
-      .createHash('sha512')
-      .update(`${order_id}${status_code}${gross_amount}${serverKey}`)
-      .digest('hex');
+    const isValidSignature = candidateKeys.some((key) => {
+      const expected = crypto
+        .createHash('sha512')
+        .update(`${order_id}${status_code}${gross_amount}${key}`)
+        .digest('hex');
+      return signature_key === expected;
+    });
 
-    if (signature_key !== expectedSignature) {
+    if (!isValidSignature) {
       return NextResponse.json({ error: 'Signature tidak valid.' }, { status: 403 });
     }
 
