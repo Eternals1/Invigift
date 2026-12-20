@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import Navbar from '@/components/Navbar';
+import BrandLogo from '@/components/BrandLogo';
 
 function isStandalonePage(pathname: string): boolean {
   return (
@@ -59,19 +60,14 @@ function Layout({ children }: { children: React.ReactNode }) {
           <div style={{ maxWidth: '360px' }}>
             <Link
               href="/"
+              aria-label="Invigift"
               style={{
-                fontFamily: 'var(--font-primary)',
-                fontSize: '1.35rem',
-                fontWeight: 600,
-                letterSpacing: '-0.03em',
-                color: 'var(--text-primary)',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.5rem',
-                marginBottom: '0.65rem',
+                marginBottom: '0.75rem',
               }}
             >
-              <span>Invigift</span>
+              <BrandLogo height={32} />
             </Link>
             <p style={{ fontSize: 'var(--text-body-sm)', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
               {tr(

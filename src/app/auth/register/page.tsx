@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, Lock, Mail, User as UserIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import GoogleAuthModal from '@/components/GoogleAuthModal';
+import BrandLogo from '@/components/BrandLogo';
 import styles from './register.module.css';
 
 function RegisterInner() {
@@ -120,7 +121,9 @@ function RegisterInner() {
     <div className={styles.container}>
       <div className={styles.card}>
         <div className={styles.header}>
-          <Link href="/" className={styles.brand}>Invigift</Link>
+          <Link href="/" className={styles.brand} aria-label="Invigift">
+            <BrandLogo height={36} />
+          </Link>
           <h1 className={styles.title}>{texts.title}</h1>
           <p className={styles.subtitle}>{texts.subtitle}</p>
         </div>

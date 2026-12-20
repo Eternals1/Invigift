@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, Mail } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import BrandLogo from '@/components/BrandLogo';
 import styles from './forgot.module.css';
 
 export default function ForgotPasswordPage() {
@@ -55,7 +56,9 @@ export default function ForgotPasswordPage() {
     <div className={styles.container}>
       <div className={styles.card}>
         <div className={styles.header}>
-          <Link href="/" className={styles.brand}>Invigift</Link>
+          <Link href="/" className={styles.brand} aria-label="Invigift">
+            <BrandLogo height={36} />
+          </Link>
           <h1 className={styles.title}>{texts.title}</h1>
           {!isSuccess && <p className={styles.subtitle}>{texts.subtitle}</p>}
         </div>

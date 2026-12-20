@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, Lock } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import BrandLogo from '@/components/BrandLogo';
 import styles from '../forgot-password/forgot.module.css';
 
 export default function ResetPasswordPage() {
@@ -46,7 +47,9 @@ export default function ResetPasswordPage() {
     <div className={styles.container}>
       <div className={styles.card}>
         <div className={styles.header}>
-          <Link href="/" className={styles.brand}>Invigift</Link>
+          <Link href="/" className={styles.brand} aria-label="Invigift">
+            <BrandLogo height={36} />
+          </Link>
           <h1 className={styles.title}>{tr('Buat kata sandi baru', 'Choose a new password')}</h1>
           <p className={styles.subtitle}>
             {tr(

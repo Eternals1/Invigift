@@ -7,6 +7,7 @@ import { Globe, LogOut, Menu, Moon, Sun, User as UserIcon, X } from 'lucide-reac
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { t } from '@/lib/i18n';
+import BrandLogo from '@/components/BrandLogo';
 import styles from './Navbar.module.css';
 
 export default function Navbar() {
@@ -31,22 +32,8 @@ export default function Navbar() {
     <header className={`${styles.header} ${scrolled ? styles.scrolled : ''}`}>
       <div className={styles.container}>
         <div className={styles.logoContainer}>
-          <Link href="/" className={styles.logo} onClick={closeDrawer}>
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-              className={styles.logoMark}
-            >
-              <circle cx="12" cy="5.4" r="2.5" fill="var(--primary)" />
-              <path
-                d="M8.5 10.2H14.2V18.2H16.2V20.5H7.8V18.2H9.8V12.5H8.5V10.2Z"
-                fill="currentColor"
-              />
-            </svg>
-            <span>Invigift</span>
+          <Link href="/" className={styles.logo} onClick={closeDrawer} aria-label="Invigift">
+            <BrandLogo height={32} />
           </Link>
         </div>
 
