@@ -9,7 +9,7 @@ export function getAppOrigin(): string {
   if (envUrl && envUrl.trim().length > 0) {
     return envUrl.replace(/\/$/, '');
   }
-  return 'https://akuila.site';
+  return 'https://invigift.biz.id';
 }
 
 export function getDisplayHost(): string {

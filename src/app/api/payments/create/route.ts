@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
       now.getDate()
     ).padStart(2, '0')}`;
     const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
-    const orderId = `INV-AKL-${dateStamp}-${randomSuffix}`;
+    const orderId = `INV-IGT-${dateStamp}-${randomSuffix}`;
     const expiresAt = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
 
     const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, '');
@@ -94,8 +94,8 @@ export async function POST(req: NextRequest) {
             },
           ],
           customer_details: {
-            first_name: (customerName || 'Pelanggan Akuila').slice(0, 50),
-            email: customerEmail || 'pelanggan@akuila.site',
+            first_name: (customerName || 'Pelanggan Invigift').slice(0, 50),
+            email: customerEmail || 'pelanggan@invigift.biz.id',
           },
           expiry: {
             unit: 'minutes',
@@ -143,7 +143,7 @@ export async function POST(req: NextRequest) {
       method: method || 'qris',
       mode: 'sandbox',
       isProduction: false,
-      qrisPayload: `https://qris.id/pay?merchant=AKUILA_INDONESIA&order=${orderId}&amount=${amount}`,
+      qrisPayload: `https://qris.id/pay?merchant=INVIGIFT_INDONESIA&order=${orderId}&amount=${amount}`,
       virtualAccount: `8831${String(Math.floor(100000000000 + Math.random() * 899999999999))}`,
       expiresAt,
     });

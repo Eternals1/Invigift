@@ -1,0 +1,159 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
+
+interface R2PutOptions {
+  httpMetadata?: {
+    contentType?: string;
+    cacheControl?: string;
+  };
+}
+
+interface R2BucketBinding {
+  put: (
+    key: string,
+    value: ArrayBuffer | Uint8Array | ReadableStream | string,
+    options?: R2PutOptions
+  ) => Promise<unknown>;
+}
+
+interface InvigiftCloudflareEnv {
+  MEDIA_BUCKET?: R2BucketBinding;
+  NEXT_PUBLIC_R2_PUBLIC_URL?: string;
+}
+
+const DEFAULT_R2_PUBLIC_URL = 'https://pub-f4b47b4e932d45eca72564c6e304a994.r2.dev';
+const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
+
+const ALLOWED_MIME_EXT: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'audio/mpeg': 'mp3',
+  'audio/mp3': 'mp3',
+  'audio/mp4': 'm4a',
+  'audio/m4a': 'm4a',
+  'audio/x-m4a': 'm4a',
+  'audio/wav': 'wav',
+  'audio/x-wav': 'wav',
+  'audio/ogg': 'ogg',
+  'audio/webm': 'webm',
+};
+
+function sanitizeFolderSegment(raw: string): string {
+  return raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'uploads';
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    // 1. Verify authenticated Supabase session before granting R2 write access
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+
+    if (!supabaseUrl || !supabaseAnonKey || supabaseUrl.includes('demo-project')) {
+      return NextResponse.json(
+        { error: 'Supabase belum dikonfigurasi untuk verifikasi upload.', fallback: true },
+        { status: 503 }
+      );
+    }
+
+    const authHeader = req.headers.get('authorization') || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!token) {
+      return NextResponse.json(
+        { error: 'Sesi masuk diperlukan untuk mengunggah media.' },
+        { status: 401 }
+      );
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !userData?.user) {
+      return NextResponse.json(
+        { error: 'Token sesi tidak valid atau kedaluwarsa.' },
+        { status: 401 }
+      );
+    }
+
+    // 2. Access Cloudflare R2 binding directly via OpenNext Cloudflare context
+    let bucket: R2BucketBinding | undefined;
+    let cfPublicUrl: string | undefined;
+    try {
+      const ctx = await getCloudflareContext({ async: true });
+      const env = ctx.env as unknown as InvigiftCloudflareEnv;
+      bucket = env?.MEDIA_BUCKET;
+      cfPublicUrl = env?.NEXT_PUBLIC_R2_PUBLIC_URL;
+    } catch {
+      bucket = undefined;
+    }
+
+    if (!bucket) {
+      return NextResponse.json(
+        { error: 'Cloudflare R2 binding tidak tersedia di environment ini.', fallback: true },
+        { status: 503 }
+      );
+    }
+
+    // 3. Parse and validate multipart media payload
+    const formData = await req.formData();
+    const file = formData.get('file');
+    if (!file || !(file instanceof Blob)) {
+      return NextResponse.json(
+        { error: 'File media tidak ditemukan.' },
+        { status: 400 }
+      );
+    }
+
+    if (file.size === 0 || file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json(
+        { error: 'Ukuran file maksimal 12MB.' },
+        { status: 413 }
+      );
+    }
+
+    const contentType = (file.type || '').toLowerCase().trim();
+    const ext = ALLOWED_MIME_EXT[contentType];
+    if (!ext) {
+      return NextResponse.json(
+        { error: `Format media (${contentType || 'unknown'}) tidak diizinkan.` },
+        { status: 415 }
+      );
+    }
+
+    const folder = sanitizeFolderSegment(userData.user.id);
+    const randomPart = Math.random().toString(36).substring(2, 10);
+    const objectKey = `${folder}/${Date.now()}_${randomPart}.${ext}`;
+
+    const bytes = await file.arrayBuffer();
+    await bucket.put(objectKey, bytes, {
+      httpMetadata: {
+        contentType,
+        cacheControl: 'public, max-age=31536000, immutable',
+      },
+    });
+
+    const publicBase = (
+      process.env.NEXT_PUBLIC_R2_PUBLIC_URL ||
+      cfPublicUrl ||
+      DEFAULT_R2_PUBLIC_URL
+    )
+      .trim()
+      .replace(/\/+$/, '');
+
+    return NextResponse.json({
+      url: `${publicBase}/${objectKey}`,
+      key: objectKey,
+      storage: 'r2',
+    });
+  } catch (err) {
+    console.error('[API /media/upload] R2 upload error:', err);
+    return NextResponse.json(
+      { error: 'Gagal mengunggah media ke Cloudflare R2.', fallback: true },
+      { status: 500 }
+    );
+  }
+}

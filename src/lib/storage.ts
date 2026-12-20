@@ -2,12 +2,12 @@ import { User, Site, Payment, Language } from '../types';
 import { supabase, isSupabaseConfigured } from './supabase';
 
 export const STORAGE_KEYS = {
-  USERS: 'akuila_users',
-  CURRENT_USER: 'akuila_current_user',
-  SITES: 'akuila_sites',
-  PAYMENTS: 'akuila_payments',
-  LANGUAGE: 'akuila_language',
-  DRAFT_SITE: 'akuila_draft_site',
+  USERS: 'invigift_users',
+  CURRENT_USER: 'invigift_current_user',
+  SITES: 'invigift_sites',
+  PAYMENTS: 'invigift_payments',
+  LANGUAGE: 'invigift_language',
+  DRAFT_SITE: 'invigift_draft_site',
 } as const;
 
 export const generateId = (): string => {
@@ -145,7 +145,7 @@ const saveMediaSeparately = (site: Site): Site => {
   }
   try {
     if (Object.keys(media).length > 0) {
-      sessionStorage.setItem(`akuila_media_${site.id}`, JSON.stringify(media));
+      sessionStorage.setItem(`invigift_media_${site.id}`, JSON.stringify(media));
     }
   } catch (e) {
     console.warn('[Storage] sessionStorage media save failed:', e);
@@ -157,7 +157,7 @@ const saveMediaSeparately = (site: Site): Site => {
 const mergeMedia = (site: Site): Site => {
   if (typeof window === 'undefined') return site;
   try {
-    const raw = sessionStorage.getItem(`akuila_media_${site.id}`);
+    const raw = sessionStorage.getItem(`invigift_media_${site.id}`);
     if (!raw) return site;
     const media = JSON.parse(raw) as Record<string, string>;
     return { ...site, customization: { ...site.customization, ...media } };
@@ -221,7 +221,7 @@ const mapSiteToRow = (site: Site): Record<string, any> => {
     site.customization?.couple_names ||
     site.customization?.title ||
     site.slug ||
-    'Hadiah Akuila';
+    'Hadiah Invigift';
   return {
     id: site.id,
     slug: site.slug,
@@ -389,7 +389,7 @@ export const deleteSite = (id: string): void => {
   setItem(STORAGE_KEYS.SITES, filteredSites);
   if (typeof window !== 'undefined') {
     try {
-      sessionStorage.removeItem(`akuila_media_${id}`);
+      sessionStorage.removeItem(`invigift_media_${id}`);
     } catch {}
   }
 
@@ -530,13 +530,13 @@ export const clearAllDraftsAndMedia = (): void => {
   try {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const key = localStorage.key(i);
-      if (key && (key.startsWith('draft_') || key.startsWith('akuila_draft'))) {
+      if (key && (key.startsWith('draft_') || key.startsWith('invigift_draft'))) {
         localStorage.removeItem(key);
       }
     }
     for (let i = sessionStorage.length - 1; i >= 0; i--) {
       const key = sessionStorage.key(i);
-      if (key && (key.startsWith('media_') || key.startsWith('akuila_media_'))) {
+      if (key && (key.startsWith('media_') || key.startsWith('invigift_media_'))) {
         sessionStorage.removeItem(key);
       }
     }

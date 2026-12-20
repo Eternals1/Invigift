@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+
+initOpenNextCloudflareForDev();
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["heic-convert", "heic-decode", "jpeg-js", "pngjs"],
+  images: {
+    unoptimized: true,
+  },
 };
 
 export default nextConfig;

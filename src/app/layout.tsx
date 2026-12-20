@@ -19,9 +19,12 @@ const sfPro = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL?.trim() || 'https://invigift.biz.id'
+  ),
   title: {
-    default: 'Akuila | Kejutan & Hadiah Digital Interaktif dengan Kartu QR',
-    template: '%s | Akuila',
+    default: 'Invigift | Kejutan & Hadiah Digital Interaktif dengan Kartu QR',
+    template: '%s | Invigift',
   },
   description:
     'Buat halaman hadiah digital personal dengan foto kenangan, musik latar, tautan kustom, dan kartu QR siap cetak. Satu harga transparan Rp 38.000 per template.',
@@ -30,15 +33,15 @@ export const metadata: Metadata = {
     'kado digital interaktif',
     'micro-site kado',
     'kartu ucapan QR code',
-    'Akuila Indonesia',
+    'Invigift Indonesia',
   ],
   openGraph: {
-    title: 'Akuila | Kejutan & Hadiah Digital Interaktif dengan Kartu QR',
+    title: 'Invigift | Kejutan & Hadiah Digital Interaktif dengan Kartu QR',
     description:
       'Buat halaman hadiah digital personal dengan foto kenangan, musik latar, tautan kustom, dan kartu QR siap cetak.',
     type: 'website',
     locale: 'id_ID',
-    siteName: 'Akuila',
+    siteName: 'Invigift',
   },
 };
 
@@ -46,7 +49,7 @@ export const metadata: Metadata = {
 const themeInitScript = `
 (function() {
   try {
-    var theme = localStorage.getItem('akuila-theme');
+    var theme = localStorage.getItem('invigift-theme');
     if (theme === 'dark') {
       document.documentElement.setAttribute('data-theme', 'dark');
     } else {

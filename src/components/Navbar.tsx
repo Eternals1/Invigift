@@ -40,13 +40,13 @@ export default function Navbar() {
               aria-hidden="true"
               className={styles.logoMark}
             >
+              <circle cx="12" cy="5.4" r="2.5" fill="var(--primary)" />
               <path
-                d="M12 3L4 19.5H8.6L12 12.2L15.4 19.5H20L12 3Z"
+                d="M8.5 10.2H14.2V18.2H16.2V20.5H7.8V18.2H9.8V12.5H8.5V10.2Z"
                 fill="currentColor"
               />
-              <circle cx="12" cy="17.5" r="2" fill="var(--primary)" />
             </svg>
-            <span>Akuila</span>
+            <span>Invigift</span>
           </Link>
         </div>
 

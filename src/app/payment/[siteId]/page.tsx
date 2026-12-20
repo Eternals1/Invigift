@@ -55,7 +55,7 @@ function loadMidtransSnap(clientKey: string, isProduction: boolean): Promise<boo
       return;
     }
 
-    const scriptId = 'akuila-midtrans-snap';
+    const scriptId = 'invigift-midtrans-snap';
     const existing = document.getElementById(scriptId) as HTMLScriptElement | null;
     if (existing) {
       existing.addEventListener('load', () => resolve(Boolean(window.snap)), { once: true });
@@ -182,7 +182,7 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
     let cancelled = false;
     const payload =
       session?.qrisPayload ??
-      `https://qris.id/pay?merchant=AKUILA_INDONESIA&amount=${price}&inv=${site.id}`;
+      `https://qris.id/pay?merchant=INVIGIFT_INDONESIA&amount=${price}&inv=${site.id}`;
 
     import('qr-code-styling').then(({ default: QRCodeStyling }) => {
       if (cancelled || !qrisRef.current) return;
@@ -216,7 +216,7 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
   const handlePay = async () => {
     if (!site) return;
     setErrorMsg(null);
-    const orderId = session?.orderId ?? `INV-AKL-${Date.now()}`;
+    const orderId = session?.orderId ?? `INV-IGT-${Date.now()}`;
 
     // Real Midtrans Snap checkout when server key is active
     if (isMidtransMode && session) {
@@ -429,10 +429,10 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
                 <div className={styles.qrisHeader}>
                   <div>
                     <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#B91C47' }}>QRIS</div>
-                    <div style={{ fontSize: '0.72rem', color: '#5A5A64' }}>NMID: ID2026AKUILA88</div>
+                    <div style={{ fontSize: '0.72rem', color: '#5A5A64' }}>NMID: ID2026INVIGIFT88</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontWeight: 700, fontSize: '0.8rem' }}>AKUILA INDONESIA</div>
+                    <div style={{ fontWeight: 700, fontSize: '0.8rem' }}>INVIGIFT INDONESIA</div>
                     <div style={{ fontSize: '0.7rem', color: '#5A5A64' }}>{session?.orderId || site.id}</div>
                   </div>
                 </div>
@@ -455,7 +455,7 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
               <div className={styles.vaBox}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-caption)', color: 'var(--text-secondary)' }}>
                   <span>BCA Virtual Account</span>
-                  <span>a.n. PT Akuila Digital Indonesia</span>
+                  <span>a.n. PT Invigift Digital Indonesia</span>
                 </div>
                 <div className={styles.vaNumberRow}>
                   <span className={styles.vaNumber}>{vaNumber.replace(/(.{4})/g, '$1 ').trim()}</span>

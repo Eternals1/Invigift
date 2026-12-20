@@ -4,8 +4,8 @@
  *    (even when browsers/OS leave file.type empty or rename .heic -> .jpg).
  * 2. Converts HEIC/HEIF in the background to browser-universal .jpg (JPEG):
  *    - Tier 1: Native hardware decode (Safari / iOS WebKit) -> Canvas JPEG.
- *    - Tier 2: Client Web Worker transcode via dynamically loaded `heic2any`.
- *    - Tier 3: Automatic server-side Node fallback via POST /api/media/convert.
+ *    - Tier 2: Client Web Worker transcode via dynamically loaded `heic2any`
+ *      (serialized queue so batch uploads stay lightweight on mobile RAM & zero server CPU).
  * 3. Compresses oversized images (up to 15MB raw) cleanly into fast-loading JPG/PNG
  *    targeting <= maxDimension px.
  */
@@ -245,40 +245,7 @@ async function transcodeHeicInBackground(
       }
     }
   } catch (workerErr) {
-    console.warn('[ImagePipeline] Client HEIC worker fallback triggered:', workerErr);
-  }
-
-  // Tier 3: Server background conversion API fallback (/api/media/convert)
-  if (file.size <= 4.3 * 1024 * 1024) {
-    const fd = new FormData();
-    fd.append('file', file, file.name || 'photo.heic');
-    const res = await fetch('/api/media/convert', {
-      method: 'POST',
-      body: fd,
-    });
-    if (res.ok) {
-      const serverBlob = await res.blob();
-      if (serverBlob && serverBlob.size > 0) {
-        const jpgFile = new File([serverBlob], jpgName, {
-          type: 'image/jpeg',
-          lastModified: Date.now(),
-        });
-        try {
-          const img = await loadViaNativeImage(jpgFile);
-          return await encodeCanvasToFile(
-            img,
-            img.naturalWidth || img.width,
-            img.naturalHeight || img.height,
-            maxDimension,
-            'image/jpeg',
-            quality,
-            jpgName
-          );
-        } catch {
-          return jpgFile;
-        }
-      }
-    }
+    console.warn('[ImagePipeline] Client HEIC worker decode failed:', workerErr);
   }
 
   throw new Error(

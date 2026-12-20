@@ -19,8 +19,8 @@ export default function TermsPage() {
           <h2>{tr('1. Ruang Lingkup Layanan', '1. Scope of Service')}</h2>
           <p>
             {tr(
-              'Akuila menyediakan platform pembuatan halaman hadiah digital interaktif berbasis web dengan tautan kustom dan kartu QR Code. Pengguna bertanggung jawab penuh atas seluruh foto, teks ucapan, dan berkas audio yang diunggah.',
-              'Akuila provides a web platform for creating interactive digital gift micro-sites with custom links and downloadable QR codes. Users are solely responsible for all photos, text, and audio files they upload.'
+              'Invigift menyediakan platform pembuatan halaman hadiah digital interaktif berbasis web dengan tautan kustom dan kartu QR Code. Pengguna bertanggung jawab penuh atas seluruh foto, teks ucapan, dan berkas audio yang diunggah.',
+              'Invigift provides a web platform for creating interactive digital gift micro-sites with custom links and downloadable QR codes. Users are solely responsible for all photos, text, and audio files they upload.'
             )}
           </p>
         </section>
@@ -39,8 +39,8 @@ export default function TermsPage() {
           <h2>{tr('3. Konten & Hak Cipta', '3. Content & Intellectual Property')}</h2>
           <p>
             {tr(
-              'Pengguna dilarang mengunggah konten yang melanggar hukum, mengandung unsur kebencian, atau melanggar hak cipta pihak ketiga. Akuila berhak menonaktifkan halaman publik yang terbukti melanggar ketentuan ini.',
-              'Users may not upload unlawful content, hate speech, or materials that infringe third-party rights. Akuila reserves the right to deactivate public pages that violate these terms.'
+              'Pengguna dilarang mengunggah konten yang melanggar hukum, mengandung unsur kebencian, atau melanggar hak cipta pihak ketiga. Invigift berhak menonaktifkan halaman publik yang terbukti melanggar ketentuan ini.',
+              'Users may not upload unlawful content, hate speech, or materials that infringe third-party rights. Invigift reserves the right to deactivate public pages that violate these terms.'
             )}
           </p>
         </section>

@@ -135,7 +135,7 @@ function LiveTemplatePreview({
       }}
     >
       <p style={{ fontSize: '2.25rem', fontWeight: 700, color: col.primary }}>
-        {String(c.recipient_name || c.title || 'Akuila Preview')}
+        {String(c.recipient_name || c.title || 'Invigift Preview')}
       </p>
     </div>
   );
@@ -654,7 +654,7 @@ function CustomizeInner() {
           `family=${encodeURIComponent(f).replace(/%20/g, '+')}:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400`
       )
       .join('&');
-    const id = 'akuila-editor-all-fonts';
+    const id = 'invigift-editor-all-fonts';
     if (!document.getElementById(id) && paramsStr) {
       const link = document.createElement('link');
       link.id = id;
@@ -687,7 +687,7 @@ function CustomizeInner() {
       )
       .join('&');
 
-    const linkId = 'akuila-dynamic-extra-fonts';
+    const linkId = 'invigift-dynamic-extra-fonts';
     let link = document.getElementById(linkId) as HTMLLinkElement | null;
     if (!link) {
       link = document.createElement('link');
@@ -903,6 +903,37 @@ function CustomizeInner() {
       }
 
       if (isSupabaseConfigured && user) {
+        // Primary storage: Cloudflare R2 via authenticated /api/media/upload (10GB free, unlimited egress)
+        try {
+          const { data: sessionData } = await supabase.auth.getSession();
+          const accessToken = sessionData.session?.access_token;
+          if (accessToken) {
+            const fd = new FormData();
+            fd.append('file', file, file.name || (isAudioField ? 'audio.mp3' : 'photo.jpg'));
+            const r2Res = await fetch('/api/media/upload', {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${accessToken}`,
+              },
+              body: fd,
+            });
+            if (!isCurrentJob()) return;
+            if (r2Res.ok) {
+              const r2Data = (await r2Res.json()) as { url?: string };
+              if (r2Data.url) {
+                handleChange(fieldId, r2Data.url);
+                setFieldUploadStage(fieldId, null);
+                return;
+              }
+            } else {
+              console.warn('[Storage] Cloudflare R2 upload unavailable, falling back to Supabase:', r2Res.status);
+            }
+          }
+        } catch (r2Err) {
+          console.warn('[Storage] Cloudflare R2 upload error, falling back to Supabase:', r2Err);
+        }
+
+        // Secondary fallback: Supabase Storage ('site-media')
         try {
           const fileExt =
             file.type === 'image/jpeg'

@@ -50,7 +50,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else {
         const newUser: User = {
           id: sbUser.id,
-          name: sbUser.user_metadata?.full_name || sbUser.user_metadata?.name || 'Pengguna Akuila',
+          name: sbUser.user_metadata?.full_name || sbUser.user_metadata?.name || 'Pengguna Invigift',
           email: sbUser.email || '',
           password: 'supabase-oauth-token',
           avatar: sbUser.user_metadata?.avatar_url || sbUser.user_metadata?.picture || undefined,
@@ -74,7 +74,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.error('[Supabase] Error loading user profile:', err);
       const basicUser: User = {
         id: sbUser.id,
-        name: sbUser.user_metadata?.full_name || 'Pengguna Akuila',
+        name: sbUser.user_metadata?.full_name || 'Pengguna Invigift',
         email: sbUser.email || '',
         password: 'supabase-token',
         avatar: sbUser.user_metadata?.avatar_url || undefined,

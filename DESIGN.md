@@ -1,6 +1,6 @@
 ---
 version: alpha
-name: Akuila
+name: Invigift
 description: Commercial digital keepsake studio where people customize interactive web gifts with photos, music, and printable QR codes at one transparent flat price.
 colors:
   ground: "#FFFFFF"
@@ -38,7 +38,7 @@ components:
 
 ## Overview
 
-Akuila is an Indonesian commercial web platform for creating personalized digital gifts and interactive keepsake pages at one transparent flat price (`Rp 38.000` per template, one-time payment), complete with live animated opening previews, custom slugs, persistent background audio, and printable QR codes. The visual language pairs a pure white gallery ground (`#FFFFFF`), high-contrast SF Pro typography (`#111113`), soft neutral bento surfaces (`#F5F5F7`), and tactile stacked template cards with realistic multi-layer elevation shadows.
+Invigift is an Indonesian commercial web platform for creating personalized digital gifts and interactive keepsake pages at one transparent flat price (`Rp 38.000` per template, one-time payment), complete with live animated opening previews, custom slugs, persistent background audio, and printable QR codes. The visual language pairs a pure white gallery ground (`#FFFFFF`), high-contrast SF Pro typography (`#111113`), soft neutral bento surfaces (`#F5F5F7`), and tactile stacked template cards with realistic multi-layer elevation shadows.
 
 ## Colors
 

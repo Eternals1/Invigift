@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Shared scroll-driven motion utilities for Akuila homepage sections.
+ * Shared scroll-driven motion utilities for Invigift homepage sections.
  * Provides C-infinity speed-ramp curves and frame-rate-independent
  * exponential inertia so every section fades in and out organically.
  */

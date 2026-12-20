@@ -1,4 +1,4 @@
--- Akuila Commercial Production Schema & Row Level Security (Supabase)
+-- Invigift Commercial Production Schema & Row Level Security (Supabase)
 -- Jalankan di Supabase Dashboard -> SQL Editor -> Run (Idempotent & kompatibel untuk kolom UUID maupun TEXT)
 
 -- 1. Tabel Users
@@ -18,7 +18,7 @@ ALTER TABLE public.users ADD COLUMN IF NOT EXISTS language TEXT DEFAULT 'id';
 CREATE TABLE IF NOT EXISTS public.sites (
   id TEXT PRIMARY KEY,
   slug TEXT UNIQUE NOT NULL,
-  title TEXT DEFAULT 'Hadiah Akuila',
+  title TEXT DEFAULT 'Hadiah Invigift',
   template_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
   status TEXT DEFAULT 'draft',
@@ -36,7 +36,7 @@ ALTER TABLE public.sites ADD COLUMN IF NOT EXISTS customization JSONB DEFAULT '{
 ALTER TABLE public.sites ADD COLUMN IF NOT EXISTS color_scheme JSONB;
 ALTER TABLE public.sites ADD COLUMN IF NOT EXISTS font TEXT;
 ALTER TABLE public.sites ADD COLUMN IF NOT EXISTS qr_config JSONB;
-ALTER TABLE public.sites ADD COLUMN IF NOT EXISTS title TEXT DEFAULT 'Hadiah Akuila';
+ALTER TABLE public.sites ADD COLUMN IF NOT EXISTS title TEXT DEFAULT 'Hadiah Invigift';
 ALTER TABLE public.sites ALTER COLUMN title DROP NOT NULL;
 
 -- 3. Tabel Payments (Riwayat Transaksi & Invoice)

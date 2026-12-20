@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "invigift",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "invigift-media"
+    }
+  ],
+  "vars": {
+    "NEXT_PUBLIC_APP_URL": "https://invigift.biz.id",
+    "NEXT_PUBLIC_R2_PUBLIC_URL": "https://pub-f4b47b4e932d45eca72564c6e304a994.r2.dev"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

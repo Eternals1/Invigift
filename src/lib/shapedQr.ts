@@ -173,7 +173,7 @@ export function generateShapedQrSvg({
   viewBoxSize = 600,
 }: ShapedQrOptions): string {
   const shape = normalizeShape(rawShape);
-  const safeText = data && data.trim().length > 0 ? data.trim() : 'https://akuila.id';
+  const safeText = data && data.trim().length > 0 ? data.trim() : 'https://invigift.biz.id';
 
   const qr = qrcode(0, 'M');
   qr.addData(safeText);
@@ -329,7 +329,7 @@ export function generateShapedQrDataUrl(opts: ShapedQrOptions): string {
  */
 export async function downloadShapedQrPng(
   opts: ShapedQrOptions,
-  fileName = 'akuila-qr.png',
+  fileName = 'invigift-qr.png',
   pixelSize = 600
 ): Promise<void> {
   const svg = generateShapedQrSvg({ ...opts, viewBoxSize: pixelSize });

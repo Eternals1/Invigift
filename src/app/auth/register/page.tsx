@@ -40,7 +40,7 @@ function RegisterInner() {
 
   const t = {
     id: {
-      title: 'Buat akun Akuila',
+      title: 'Buat akun Invigift',
       subtitle: 'Simpan draf hadiah digital, kelola tautan, dan unduh QR Code kapan saja.',
       name: 'Nama Lengkap',
       email: 'Alamat Email',
@@ -56,7 +56,7 @@ function RegisterInner() {
       or: 'atau',
     },
     en: {
-      title: 'Create an Akuila account',
+      title: 'Create an Invigift account',
       subtitle: 'Save gift drafts, manage links, and re-download QR codes anytime.',
       name: 'Full Name',
       email: 'Email Address',
@@ -120,7 +120,7 @@ function RegisterInner() {
     <div className={styles.container}>
       <div className={styles.card}>
         <div className={styles.header}>
-          <Link href="/" className={styles.brand}>Akuila</Link>
+          <Link href="/" className={styles.brand}>Invigift</Link>
           <h1 className={styles.title}>{texts.title}</h1>
           <p className={styles.subtitle}>{texts.subtitle}</p>
         </div>

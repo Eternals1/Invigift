@@ -301,8 +301,8 @@ export default function Home() {
     {
       q: tr('Apakah semua template memiliki harga yang sama?', 'Do all templates share the same flat price?'),
       a: tr(
-        `Ya. Seluruh template di Akuila memiliki satu harga transparan ${formatRp(FLAT_TEMPLATE_PRICE)} per template untuk sekali bayar, sudah mencakup seluruh fitur animasi, musik latar, tautan kustom, dan kartu QR Code cetak.`,
-        `Yes. Every template on Akuila shares one transparent ${formatRp(FLAT_TEMPLATE_PRICE)} one-time price with all interactive animations, background music, custom link, and printable QR card included.`
+        `Ya. Seluruh template di Invigift memiliki satu harga transparan ${formatRp(FLAT_TEMPLATE_PRICE)} per template untuk sekali bayar, sudah mencakup seluruh fitur animasi, musik latar, tautan kustom, dan kartu QR Code cetak.`,
+        `Yes. Every template on Invigift shares one transparent ${formatRp(FLAT_TEMPLATE_PRICE)} one-time price with all interactive animations, background music, custom link, and printable QR card included.`
       ),
     },
     {

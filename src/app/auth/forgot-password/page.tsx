@@ -55,7 +55,7 @@ export default function ForgotPasswordPage() {
     <div className={styles.container}>
       <div className={styles.card}>
         <div className={styles.header}>
-          <Link href="/" className={styles.brand}>Akuila</Link>
+          <Link href="/" className={styles.brand}>Invigift</Link>
           <h1 className={styles.title}>{texts.title}</h1>
           {!isSuccess && <p className={styles.subtitle}>{texts.subtitle}</p>}
         </div>

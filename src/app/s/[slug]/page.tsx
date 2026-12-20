@@ -11,10 +11,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params;
   const fallback: Metadata = {
     title: 'Hadiah Digital Interaktif',
-    description: 'Buka hadiah digital personal yang dibuat khusus untuk Anda di Akuila.',
+    description: 'Buka hadiah digital personal yang dibuat khusus untuk Anda di Invigift.',
     openGraph: {
-      title: 'Hadiah Digital Spesial | Akuila',
-      description: 'Buka hadiah digital personal yang dibuat khusus untuk Anda di Akuila.',
+      title: 'Hadiah Digital Spesial | Invigift',
+      description: 'Buka hadiah digital personal yang dibuat khusus untuk Anda di Invigift.',
       type: 'website',
     },
   };
@@ -43,8 +43,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
     const ogTitle = `Hadiah Spesial untuk ${recipient}`;
     const ogDesc = sender
-      ? `Dari ${sender} — buka halaman kado interaktif ${template?.name.id || 'Akuila'} ini.`
-      : `Buka halaman kado digital interaktif ${template?.name.id || 'Akuila'} yang dibuat khusus untuk ${recipient}.`;
+      ? `Dari ${sender} — buka halaman kado interaktif ${template?.name.id || 'Invigift'} ini.`
+      : `Buka halaman kado digital interaktif ${template?.name.id || 'Invigift'} yang dibuat khusus untuk ${recipient}.`;
 
     const ogImage =
       (typeof custom.memory_photo_1 === 'string' && custom.memory_photo_1.startsWith('http')

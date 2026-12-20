@@ -1,6 +1,6 @@
-# Akuila — Studio Hadiah & Undangan Digital Interaktif
+# Invigift — Platform Hadiah & Kejutan Digital Interaktif
 
-**Akuila** adalah platform web komersial untuk membuat hadiah dan kartu ucapan digital personal lengkap dengan animasi pembuka interaktif, foto kenangan, musik latar persisten, tautan URL kustom (`/s/<slug>`), serta kartu QR Code bentuk kustom beresolusi tinggi (600×600 PNG) yang siap cetak.
+**Invigift** adalah platform web komersial untuk membuat hadiah dan kartu ucapan digital personal lengkap dengan animasi pembuka interaktif, foto kenangan, musik latar persisten, tautan URL kustom (`/s/<slug>`), serta kartu QR Code bentuk kustom beresolusi tinggi (600×600 PNG) yang siap cetak.
 
 ---
 
@@ -87,26 +87,32 @@ Untuk mengaktifkan pembayaran nyata melalui **Midtrans**:
 
 | Endpoint | Fungsi |
 | :--- | :--- |
-| `POST /api/payments/create` | Validasi harga kanonik server-side, membuat nomor invoice `INV-AKL-...`, dan membuka sesi Midtrans Snap (`callbacks.finish` ke `/success/[siteId]`). |
+| `POST /api/payments/create` | Validasi harga kanonik server-side, membuat nomor invoice `INV-IGT-...`, dan membuka sesi Midtrans Snap (`callbacks.finish` ke `/success/[siteId]`). |
 | `GET /api/payments/status` | Memeriksa status transaksi langsung ke Midtrans Core API dan mempublikasikan situs otomatis jika sudah *settlement*. |
 | `POST /api/payments/webhook` | Menerima notifikasi Midtrans, memverifikasi signature SHA-512, lalu memperbarui tabel `payments` & `sites` di Supabase. |
 
 ---
 
-## 4. Deploy Produksi ke Vercel
+## 4. Deploy Produksi ke Cloudflare Workers + R2 (`invigift.biz.id`)
 
 1. Push repository ke GitHub (`main`).
-2. Impor repository di [vercel.com](https://vercel.com) dan atur **Root Directory** ke `akuila-app`.
-3. Masukkan seluruh variabel dari `.env.local.example` pada **Project Settings → Environment Variables** (pastikan `NEXT_PUBLIC_APP_URL` berisi URL domain publik Vercel/custom domain Anda).
-4. Klik **Deploy**.
+2. Di [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages → Create → Workers**, sambungkan repository GitHub Anda.
+3. Atur build & deploy:
+   - **Build command:** `npm run build:cf`
+   - **Deploy command:** `npx wrangler deploy`
+4. Pastikan binding R2 `MEDIA_BUCKET` mengarah ke bucket `invigift-media` (sudah tercatat di `wrangler.jsonc`).
+5. Masukkan seluruh rahasia (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `MIDTRANS_SERVER_KEY`, `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION`) pada **Settings → Variables and Secrets**.
+6. Pasang Custom Domain **`invigift.biz.id`** di tab **Settings → Domains & Routes**.
 
 ---
 
 ## Perintah Penting
 
 ```bash
-npm run dev    # Menjalankan server lokal (http://localhost:3000)
-npm run build  # Build produksi Next.js & pemeriksaan TypeScript
-npm run start  # Menjalankan hasil build produksi
-npm run lint   # Pemeriksaan ESLint
+npm run dev         # Menjalankan server lokal (http://localhost:3000)
+npm run build       # Build produksi Next.js & pemeriksaan TypeScript
+npm run build:cf    # Build adaptor OpenNext untuk Cloudflare Workers
+npm run preview:cf  # Pratinjau lokal di runtime Cloudflare Workers (workerd)
+npm run deploy      # Build & deploy langsung ke Cloudflare Workers via Wrangler
+npm run lint        # Pemeriksaan ESLint
 ```

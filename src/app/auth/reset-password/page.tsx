@@ -46,12 +46,12 @@ export default function ResetPasswordPage() {
     <div className={styles.container}>
       <div className={styles.card}>
         <div className={styles.header}>
-          <Link href="/" className={styles.brand}>Akuila</Link>
+          <Link href="/" className={styles.brand}>Invigift</Link>
           <h1 className={styles.title}>{tr('Buat kata sandi baru', 'Choose a new password')}</h1>
           <p className={styles.subtitle}>
             {tr(
-              'Masukkan kata sandi baru Anda untuk mengamankan kembali akun Akuila.',
-              'Enter your new password below to regain access to your Akuila account.'
+              'Masukkan kata sandi baru Anda untuk mengamankan kembali akun Invigift.',
+              'Enter your new password below to regain access to your Invigift account.'
             )}
           </p>
         </div>

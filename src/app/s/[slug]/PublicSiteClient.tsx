@@ -121,7 +121,7 @@ function PublicSiteInner({ slug }: { slug: string }) {
           Hadiah digital ini masih berstatus draf atau menunggu penyelesaian pembayaran oleh pembuatnya.
         </p>
         <Link href="/" className="btn-secondary">
-          Kembali ke Akuila
+          Kembali ke Invigift
         </Link>
       </div>
     );

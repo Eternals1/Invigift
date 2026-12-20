@@ -71,7 +71,7 @@ function Layout({ children }: { children: React.ReactNode }) {
                 marginBottom: '0.65rem',
               }}
             >
-              <span>Akuila</span>
+              <span>Invigift</span>
             </Link>
             <p style={{ fontSize: 'var(--text-body-sm)', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
               {tr(
@@ -121,7 +121,7 @@ function Layout({ children }: { children: React.ReactNode }) {
             color: 'var(--text-muted)',
           }}
         >
-          <span>© 2026 Akuila Indonesia. {tr('Hak cipta dilindungi.', 'All rights reserved.')}</span>
+          <span>© 2026 Invigift Indonesia. {tr('Hak cipta dilindungi.', 'All rights reserved.')}</span>
           <span>{tr('Rp 38.000 per template — sekali bayar, aktif tanpa biaya bulanan.', 'Rp 38,000 per template — one-time payment, zero monthly fees.')}</span>
         </div>
       </footer>

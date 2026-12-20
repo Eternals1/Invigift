@@ -110,7 +110,7 @@ function SuccessInner({ siteId }: { siteId: string }) {
         foreground: site.qrConfig?.foreground || '#141416',
         background: site.qrConfig?.background || '#FFFFFF',
       },
-      `qr-${site.slug || 'akuila'}.png`,
+      `qr-${site.slug || 'invigift'}.png`,
       600
     );
   };
