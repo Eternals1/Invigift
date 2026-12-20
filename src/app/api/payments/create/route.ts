@@ -16,7 +16,7 @@ async function readRuntimeEnv(): Promise<Record<string, string | undefined>> {
   } catch {
     cfEnv = {};
   }
-  const pick = (key: string) => cleanEnv(process.env[key]) || cleanEnv(cfEnv[key]);
+  const pick = (key: string) => cleanEnv(cfEnv[key]) || cleanEnv(process.env[key]);
   return {
     NEXT_PUBLIC_APP_URL: pick('NEXT_PUBLIC_APP_URL'),
     NEXT_PUBLIC_SUPABASE_URL: pick('NEXT_PUBLIC_SUPABASE_URL'),

@@ -146,13 +146,13 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const publicBase = (
-      process.env.NEXT_PUBLIC_R2_PUBLIC_URL ||
-      cfPublicUrl ||
-      DEFAULT_R2_PUBLIC_URL
-    )
-      .trim()
-      .replace(/\/+$/, '');
+    // Prefer Cloudflare Runtime Secret over build-time inlined NEXT_PUBLIC_* and never emit ISP-blocked *.r2.dev URLs
+    const rawPublicBase =
+      cfPublicUrl || cleanEnv(process.env.NEXT_PUBLIC_R2_PUBLIC_URL) || DEFAULT_R2_PUBLIC_URL;
+    const safePublicBase = /\.r2\.dev(\/|$)/i.test(rawPublicBase)
+      ? DEFAULT_R2_PUBLIC_URL
+      : rawPublicBase;
+    const publicBase = safePublicBase.trim().replace(/\/+$/, '');
 
     return NextResponse.json({
       url: `${publicBase}/${objectKey}`,
