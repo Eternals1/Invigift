@@ -1,4 +1,4 @@
-import { User, Site, Payment, Language } from '../types';
+import { User, Site, Payment, Language, SiteRsvp, RsvpAttendanceStatus } from '../types';
 import { supabase, isSupabaseConfigured } from './supabase';
 
 export const STORAGE_KEYS = {
@@ -8,6 +8,7 @@ export const STORAGE_KEYS = {
   PAYMENTS: 'invigift_payments',
   LANGUAGE: 'invigift_language',
   DRAFT_SITE: 'invigift_draft_site',
+  RSVPS: 'invigift_rsvps',
 } as const;
 
 export const generateId = (): string => {
@@ -129,6 +130,19 @@ export const MEDIA_FIELDS = [
   'memory_5',
   'memory_6',
   'secret_gift_photo',
+  'couple_hero_photo',
+  'bride_photo',
+  'groom_photo',
+  'calendar_mini_photo',
+  'story_1_photo',
+  'story_2_photo',
+  'story_3_photo',
+  'gallery_1',
+  'gallery_2',
+  'gallery_3',
+  'gallery_4',
+  'gallery_5',
+  'gallery_6',
 ] as const;
 
 /** Strip base64 from site.customization and save media to sessionStorage. */
@@ -216,7 +230,12 @@ const mapRowToSite = (row: Record<string, any>): Site => ({
 });
 
 const mapSiteToRow = (site: Site): Record<string, any> => {
+  const weddingPair =
+    site.customization?.bride_nickname && site.customization?.groom_nickname
+      ? `${site.customization.bride_nickname} & ${site.customization.groom_nickname}`
+      : '';
   const derivedTitle =
+    weddingPair ||
     site.customization?.recipient_name ||
     site.customization?.couple_names ||
     site.customization?.title ||
@@ -542,5 +561,124 @@ export const clearAllDraftsAndMedia = (): void => {
     }
   } catch (e) {
     console.warn('[Storage] Failed to clear drafts/media:', e);
+  }
+};
+
+// RSVP / Attendance Confirmation operations (Cloud API + Local Fallback)
+export const getLocalSiteRsvps = (siteId: string): SiteRsvp[] => {
+  const all = getItem<SiteRsvp[]>(STORAGE_KEYS.RSVPS) || [];
+  return all
+    .filter((r) => r.siteId === siteId)
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+};
+
+const saveLocalSiteRsvps = (siteId: string, list: SiteRsvp[]): void => {
+  const all = getItem<SiteRsvp[]>(STORAGE_KEYS.RSVPS) || [];
+  const others = all.filter((r) => r.siteId !== siteId);
+  setItem(STORAGE_KEYS.RSVPS, [...list, ...others]);
+};
+
+export const fetchSiteRsvps = async (siteId: string): Promise<SiteRsvp[]> => {
+  if (!siteId || siteId === 'preview-mock') return [];
+  const localList = getLocalSiteRsvps(siteId);
+  if (!isSupabaseConfigured || typeof window === 'undefined') {
+    return localList;
+  }
+
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData.session?.access_token;
+    const res = await fetch(`/api/rsvp?siteId=${encodeURIComponent(siteId)}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      cache: 'no-store',
+    });
+    if (res.ok) {
+      const payload = (await res.json()) as { rsvps?: SiteRsvp[] };
+      if (Array.isArray(payload.rsvps)) {
+        saveLocalSiteRsvps(siteId, payload.rsvps);
+        return payload.rsvps;
+      }
+    }
+  } catch (err) {
+    console.warn('[RSVP] Falling back to local RSVPs:', err);
+  }
+
+  return localList;
+};
+
+export const submitSiteRsvp = async (input: {
+  siteId: string;
+  guestName: string;
+  attendance: RsvpAttendanceStatus;
+  guestCount: number;
+  message: string;
+}): Promise<SiteRsvp> => {
+  const cleanCount =
+    input.attendance === 'tidak_hadir'
+      ? 0
+      : Math.min(10, Math.max(1, Math.round(input.guestCount || 1)));
+  const entry: SiteRsvp = {
+    id: `rsvp_${generateId()}`,
+    siteId: input.siteId,
+    guestName: input.guestName.trim().slice(0, 80),
+    attendance: input.attendance,
+    guestCount: cleanCount,
+    message: input.message.trim().slice(0, 500),
+    createdAt: new Date().toISOString(),
+  };
+
+  if (input.siteId === 'preview-mock') {
+    return entry;
+  }
+
+  if (isSupabaseConfigured && typeof window !== 'undefined') {
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      const res = await fetch('/api/rsvp', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(entry),
+      });
+      if (res.ok) {
+        const payload = (await res.json()) as { rsvp?: SiteRsvp };
+        const saved = payload.rsvp || entry;
+        const current = getLocalSiteRsvps(input.siteId);
+        saveLocalSiteRsvps(input.siteId, [saved, ...current.filter((r) => r.id !== saved.id)]);
+        return saved;
+      }
+    } catch (err) {
+      console.warn('[RSVP] Cloud save unavailable, storing locally:', err);
+    }
+  }
+
+  const current = getLocalSiteRsvps(input.siteId);
+  saveLocalSiteRsvps(input.siteId, [entry, ...current]);
+  return entry;
+};
+
+export const deleteSiteRsvp = async (siteId: string, rsvpId: string): Promise<void> => {
+  const current = getLocalSiteRsvps(siteId).filter((r) => r.id !== rsvpId);
+  saveLocalSiteRsvps(siteId, current);
+
+  if (isSupabaseConfigured && typeof window !== 'undefined') {
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (token) {
+        await fetch(
+          `/api/rsvp?siteId=${encodeURIComponent(siteId)}&id=${encodeURIComponent(rsvpId)}`,
+          {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
+      }
+    } catch (err) {
+      console.warn('[RSVP] Cloud delete failed:', err);
+    }
   }
 };

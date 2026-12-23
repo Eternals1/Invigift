@@ -150,3 +150,49 @@ CREATE POLICY "Users Delete Own Storage" ON storage.objects
     bucket_id = 'site-media'
     AND (storage.foldername(name))[1] = auth.uid()::text
   );
+
+-- 7. Tabel Site RSVPs (Konfirmasi Kehadiran & Ucapan Tamu Undangan)
+CREATE TABLE IF NOT EXISTS public.site_rsvps (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL,
+  guest_name TEXT NOT NULL,
+  attendance TEXT NOT NULL DEFAULT 'hadir',
+  guest_count INTEGER NOT NULL DEFAULT 1,
+  message TEXT DEFAULT '',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_site_rsvps_site_id
+  ON public.site_rsvps (site_id, created_at DESC);
+
+ALTER TABLE public.site_rsvps ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public and owners can read site rsvps" ON public.site_rsvps;
+CREATE POLICY "Public and owners can read site rsvps" ON public.site_rsvps
+  FOR SELECT USING (
+    EXISTS (
+      SELECT 1 FROM public.sites s
+      WHERE s.id = site_rsvps.site_id
+        AND (s.status = 'published' OR s.user_id::text = auth.uid()::text)
+    )
+  );
+
+DROP POLICY IF EXISTS "Public can submit rsvp to published sites" ON public.site_rsvps;
+CREATE POLICY "Public can submit rsvp to published sites" ON public.site_rsvps
+  FOR INSERT WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.sites s
+      WHERE s.id = site_rsvps.site_id
+        AND (s.status = 'published' OR s.user_id::text = auth.uid()::text)
+    )
+  );
+
+DROP POLICY IF EXISTS "Site owners can delete rsvps" ON public.site_rsvps;
+CREATE POLICY "Site owners can delete rsvps" ON public.site_rsvps
+  FOR DELETE USING (
+    EXISTS (
+      SELECT 1 FROM public.sites s
+      WHERE s.id = site_rsvps.site_id
+        AND s.user_id::text = auth.uid()::text
+    )
+  );

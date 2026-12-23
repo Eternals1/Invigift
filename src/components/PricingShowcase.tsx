@@ -128,7 +128,8 @@ export default function PricingShowcase({
   const tr = (id: string, en: string) => (language === 'id' ? id : en);
 
   const sakura = templates.find((t) => t.id === 'sakura-gift') ?? templates[0];
-  const velvet = templates.find((t) => t.id === 'velvet-letter') ?? templates[templates.length - 1];
+  const velvet = templates.find((t) => t.id === 'velvet-letter') ?? templates[0];
+  const sageLily = templates.find((t) => t.id === 'sage-lily') ?? velvet;
 
   const risingPlates: RisingPlate[] = useMemo(
     () => [
@@ -144,11 +145,11 @@ export default function PricingShowcase({
         revealOrder: 3,
       },
       {
-        key: 'pile-velvet-romance',
-        template: velvet,
+        key: 'pile-sage-lily-side',
+        template: sageLily,
         schemeIndex: 0,
-        recipientSample: 'Alya',
-        label: { id: 'Velvet Romance', en: 'Velvet Romance' },
+        recipientSample: 'Nadia & Bima',
+        label: { id: 'Sage Lily Garden', en: 'Sage Lily Garden' },
         rotDeg: 15,
         restY: 24,
         zIndex: 1,
@@ -166,29 +167,29 @@ export default function PricingShowcase({
         revealOrder: 0,
       },
       {
-        key: 'pile-sakura-rose',
-        template: sakura,
+        key: 'pile-sage-lily-main',
+        template: sageLily,
         schemeIndex: 0,
-        recipientSample: 'Dimas',
-        label: { id: 'Sakura Rose', en: 'Sakura Rose' },
+        recipientSample: 'Alya & Reza',
+        label: { id: 'Sage Lily', en: 'Sage Lily' },
         rotDeg: 14.5,
         restY: 12,
         zIndex: 5,
         revealOrder: 1,
       },
       {
-        key: 'pile-sakura-violet',
+        key: 'pile-sakura-rose',
         template: sakura,
-        schemeIndex: 1,
+        schemeIndex: 0,
         recipientSample: 'Rania',
-        label: { id: 'Sakura Lavender', en: 'Sakura Lavender' },
+        label: { id: 'Sakura Rose', en: 'Sakura Rose' },
         rotDeg: -11.5,
         restY: 52,
         zIndex: 2,
         revealOrder: 4,
       },
     ],
-    [sakura, velvet]
+    [sakura, velvet, sageLily]
   );
 
   useEffect(() => {

@@ -111,37 +111,33 @@ const MOBILE_EXTRA_FALLING_PETALS = [
   { id: 'mf7', img: PETAL_ASSETS[2], left: 78, size: 13, dur: 12.9, delay: -6.5, sway: -9, op: 0.45 },
 ];
 
-// 160 ultra-dense multi-scale roses & petals arranged in overlapping waves so flowers alone form a lush cohesive curtain (#3)
-const CURTAIN_AVALANCHE_FLOWERS = Array.from({ length: 160 }, (_, i) => {
-  const pool = [
+// 56 lightweight falling petals with sparse dried roses (smooth 60fps straight-down curtain)
+const CURTAIN_AVALANCHE_FLOWERS = Array.from({ length: 56 }, (_, i) => {
+  const petalPool = [
     '/images/velvet-letter/petal-1.png',
     '/images/velvet-letter/petal-3.png',
     '/images/velvet-letter/petal-4.png',
-    '/images/velvet-letter/dried-rose.png',
-    '/images/velvet-letter/floral-corner-br.png',
-    '/images/velvet-letter/floral-corner-tl.png',
   ];
-  const tier = i % 5;
-  const isWholeBloom = tier === 0 || tier === 3;
-  const img = isWholeBloom
-    ? pool[3 + (i % 3)]
-    : pool[i % 3];
-  const size = isWholeBloom
-    ? 136 + (i % 4) * 26
-    : 82 + (i % 5) * 18;
-  // Golden-angle horizontal distribution ensures even, non-grid coverage edge to edge
-  const leftPct = -12 + ((i * 37.618) % 114);
-  const wave = Math.floor(i / 40);
-  const rot0 = ((i * 53) % 120) - 60;
-  const rot1 = rot0 + (i % 2 === 0 ? 1 : -1) * (160 + (i % 4) * 38);
+  const isDriedRose = i % 6 === 2;
+  const img = isDriedRose
+    ? '/images/velvet-letter/dried-rose.png'
+    : petalPool[i % petalPool.length];
+  const size = isDriedRose
+    ? 124 + (i % 3) * 18
+    : 94 + (i % 4) * 18;
+  // Golden-angle horizontal spread keeps full edge-to-edge coverage without crowding
+  const leftPct = -10 + ((i * 37.618) % 112);
+  const wave = Math.floor(i / 18);
+  const rot0 = ((i * 47) % 100) - 50;
+  const rot1 = rot0 + (i % 2 === 0 ? 1 : -1) * (85 + (i % 3) * 28);
   return {
     id: i,
     img,
     left: Number(leftPct.toFixed(1)),
     size,
-    dur: Number((1.72 + (i % 6) * 0.13 + wave * 0.06).toFixed(2)),
-    delay: Number((wave * 0.14 + (i % 17) * 0.026).toFixed(3)),
-    sway: (i % 2 === 0 ? 1 : -1) * (24 + (i % 5) * 12),
+    dur: Number((1.16 + (i % 5) * 0.065).toFixed(3)),
+    delay: Number((wave * 0.11 + (i % 11) * 0.018).toFixed(3)),
+    sway: 0,
     rot0,
     rot1,
   };
@@ -555,18 +551,18 @@ export default function VelvetLetter({
       setFlowerCurtainPhase('covering');
     }, 780);
 
-    // At dense floral canopy peak (~1680ms), cleanly swap to Page 2 beneath falling blooms
+    // Swap to Page 2 cleanly as the straight-down petal curtain sweeps past mid-screen
     const tPeakSwitch = window.setTimeout(() => {
       setUnsealStage(0);
       if (!(editorBridge && stayOnPageInEditor)) {
         navigateToPage('counter');
       }
       setFlowerCurtainPhase('clearing');
-    }, 1680);
+    }, 1480);
 
     const tClearDone = window.setTimeout(() => {
       setFlowerCurtainPhase('idle');
-    }, 3150);
+    }, 2680);
 
     timersRef.current.push(tFlap, tRiseAndAvalanche, tPeakSwitch, tClearDone);
   };

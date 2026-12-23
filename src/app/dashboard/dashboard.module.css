@@ -235,6 +235,293 @@
   border-color: var(--error);
 }
 
+.btnAttendance {
+  background: rgba(111, 127, 102, 0.14);
+  border-color: #6F7F66;
+  color: var(--text-primary);
+}
+
+.btnAttendance:hover {
+  background: rgba(111, 127, 102, 0.24);
+  border-color: #55634D;
+}
+
+/* Attendance Table Modal */
+.attendanceModalCard {
+  background: var(--modal-bg);
+  border: 1px solid var(--modal-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--modal-shadow);
+  padding: 1.5rem;
+  width: 100%;
+  max-width: 860px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.attendanceSub {
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+  margin-top: 0.15rem;
+}
+
+.guestGeneratorBox {
+  background: var(--bg-section-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.guestGeneratorLabelRow {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-tag);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.55rem;
+}
+
+.guestGeneratorControls {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.guestInput {
+  flex: 1;
+  min-width: 200px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.48rem 0.75rem;
+  font-size: var(--text-caption);
+  color: var(--text-primary);
+}
+
+.guestUrlPreview {
+  margin-top: 0.45rem;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  word-break: break-all;
+}
+
+.rsvpSummaryGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.rsvpMetricCard {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.rsvpMetricLabel {
+  font-size: var(--text-tag);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.rsvpMetricVal {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rsvpMetricAttend {
+  color: #4F6844;
+}
+
+.rsvpMetricHint {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.rsvpToolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.85rem;
+}
+
+.rsvpFilterPills {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.rsvpPill {
+  padding: 0.36rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: var(--text-tag);
+  font-weight: 600;
+}
+
+.rsvpPillActive {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.rsvpRightTools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.rsvpSearchBox {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.36rem 0.65rem;
+  color: var(--text-muted);
+}
+
+.rsvpSearchInput {
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  font-size: var(--text-tag);
+  color: var(--text-primary);
+  width: 145px;
+}
+
+.rsvpSearchInput:focus {
+  outline: none;
+}
+
+.rsvpTableWrap {
+  flex: 1;
+  min-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+}
+
+.rsvpEmptyBox {
+  padding: 2.5rem 1.25rem;
+  text-align: center;
+  font-size: var(--text-body-sm);
+  color: var(--text-secondary);
+}
+
+.rsvpTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-caption);
+}
+
+.rsvpTable th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-section-alt);
+  color: var(--text-secondary);
+  font-size: var(--text-tag);
+  font-weight: 700;
+  text-align: left;
+  padding: 0.65rem 0.8rem;
+  border-bottom: 1px solid var(--divider);
+  white-space: nowrap;
+}
+
+.rsvpTable td {
+  padding: 0.68rem 0.8rem;
+  border-bottom: 1px solid var(--divider);
+  vertical-align: top;
+}
+
+.rsvpNameCell {
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.rsvpPaxCell {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.rsvpMsgCell {
+  min-width: 190px;
+  max-width: 310px;
+  color: var(--text-primary);
+  line-height: 1.45;
+}
+
+.rsvpTimeCell {
+  white-space: nowrap;
+  font-size: var(--text-tag);
+  color: var(--text-muted);
+}
+
+.rsvpActionCell {
+  text-align: right;
+  width: 36px;
+}
+
+.rsvpBadge {
+  display: inline-block;
+  padding: 0.18rem 0.52rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rsvpBadgeHadir {
+  background: rgba(79, 104, 68, 0.16);
+  color: #3D5933;
+}
+
+.rsvpBadgeTidak {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+.rsvpBadgeRagu {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.rsvpDeleteIconBtn {
+  color: var(--text-muted);
+  padding: 0.25rem;
+  border-radius: var(--radius-sm);
+}
+
+.rsvpDeleteIconBtn:hover {
+  color: var(--error);
+  background: var(--error-soft);
+}
+
+@media (max-width: 700px) {
+  .rsvpSummaryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .emptyState {
   text-align: center;
   padding: 4.5rem 1.5rem;

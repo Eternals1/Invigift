@@ -9,6 +9,7 @@ import * as storage from '@/lib/storage';
 import type { Site } from '@/types';
 import SakuraGift from './templates/SakuraGift';
 import VelvetLetter from './templates/VelvetLetter';
+import SageLily from './templates/SageLily';
 
 function PublicSiteInner({ slug }: { slug: string }) {
   const searchParams = useSearchParams();
@@ -50,7 +51,7 @@ function PublicSiteInner({ slug }: { slug: string }) {
     if (!site) return;
     const fontsInUse = new Set<string>();
     if (site.font) fontsInUse.add(site.font);
-    if (site.templateId === 'velvet-letter') {
+    if (site.templateId === 'velvet-letter' || site.templateId === 'sage-lily') {
       fontsInUse.add('Cormorant Garamond');
       fontsInUse.add('Great Vibes');
     }
@@ -60,7 +61,10 @@ function PublicSiteInner({ slug }: { slug: string }) {
     });
 
     const familyParams = Array.from(fontsInUse)
-      .filter((f) => !['serif', 'sans-serif', 'monospace', 'Gilroy', 'Outfit'].includes(f))
+      .filter(
+        (f) =>
+          !['serif', 'sans-serif', 'monospace', 'Gilroy', 'Outfit', 'Adelora', 'Orange Avenue'].includes(f)
+      )
       .map(
         (f) =>
           `family=${encodeURIComponent(f).replace(/%20/g, '+')}:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400`
@@ -132,6 +136,7 @@ function PublicSiteInner({ slug }: { slug: string }) {
 function renderTemplate(site: Site) {
   if (site.templateId === 'sakura-gift') return <SakuraGift site={site} />;
   if (site.templateId === 'velvet-letter') return <VelvetLetter site={site} />;
+  if (site.templateId === 'sage-lily') return <SageLily site={site} />;
 
   const col = site.colorScheme;
   return (

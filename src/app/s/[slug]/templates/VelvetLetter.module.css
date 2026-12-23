@@ -306,7 +306,7 @@
   }
 }
 
-/* Pure Dense Speed-Ramped Flower Curtain Transition (Zero Red Backdrop #3) */
+/* Lightweight Straight-Down Flower Curtain Transition (Zero Mid-Screen Pause) */
 .flowerCurtainOverlay {
   position: fixed;
   inset: 0;
@@ -317,36 +317,21 @@
 
 .curtainFlowerItem {
   position: absolute;
-  top: -210px;
+  top: 0;
   left: var(--cf-left, 50%);
-  width: var(--cf-size, 110px);
-  height: var(--cf-size, 110px);
+  width: var(--cf-size, 108px);
+  height: var(--cf-size, 108px);
   object-fit: contain;
-  filter: drop-shadow(0 12px 20px rgba(34, 8, 14, 0.36));
-  animation: vlCurtainSpeedRamp var(--cf-dur, 1.95s) var(--cf-delay, 0s) cubic-bezier(0.42, 0.02, 0.16, 1) forwards;
-  will-change: transform, opacity;
+  animation: vlCurtainStraightFall var(--cf-dur, 1.25s) var(--cf-delay, 0s) linear forwards;
+  will-change: transform;
 }
 
-@keyframes vlCurtainSpeedRamp {
+@keyframes vlCurtainStraightFall {
   0% {
-    opacity: 0;
-    transform: translate3d(0, -140px, 0) rotate(var(--cf-rot0, 0deg)) scale(0.86);
-  }
-  10% {
-    opacity: 1;
-    transform: translate3d(calc(var(--cf-sway, 28px) * 0.25), 6vh, 0) rotate(calc(var(--cf-rot0, 0deg) + 22deg)) scale(0.98);
-  }
-  44% {
-    opacity: 1;
-    transform: translate3d(var(--cf-sway, 28px), 62vh, 0) rotate(calc((var(--cf-rot0, 0deg) + var(--cf-rot1, 180deg)) * 0.52)) scale(1.14);
-  }
-  74% {
-    opacity: 1;
-    transform: translate3d(calc(var(--cf-sway, 28px) * -0.45), 98vh, 0) rotate(calc(var(--cf-rot1, 180deg) * 0.86)) scale(1.06);
+    transform: translate3d(0, -240px, 0) rotate(var(--cf-rot0, 0deg));
   }
   100% {
-    opacity: 0;
-    transform: translate3d(calc(var(--cf-sway, 28px) * -0.8), 138vh, 0) rotate(var(--cf-rot1, 180deg)) scale(0.98);
+    transform: translate3d(0, calc(100vh + 260px), 0) rotate(var(--cf-rot1, 90deg));
   }
 }
 

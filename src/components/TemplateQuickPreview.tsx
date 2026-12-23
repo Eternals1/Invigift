@@ -282,6 +282,140 @@ export default function TemplateQuickPreview({
     );
   }
 
+  if (template.id === 'sage-lily') {
+    const lilyPetals = [
+      '/images/sage-lily/petal-white-1.png',
+      '/images/sage-lily/petal-pink-1.png',
+      '/images/sage-lily/petal-white-2.png',
+    ];
+    const shownPetals = compact ? PETAL_SEEDS.slice(0, 5) : PETAL_SEEDS.slice(0, 9);
+    const coupleLabel = recipientName && recipientName.includes('&') ? recipientName : 'Alya & Reza';
+
+    return (
+      <div className={`${stageClass} ${styles.sageStageBg}`}>
+        <div className={styles.sageVeil} aria-hidden="true" />
+
+        {/* Hanging Top Corner White Lilies */}
+        <img
+          src="/images/sage-lily/white-lily-1.png"
+          alt=""
+          aria-hidden="true"
+          className={styles.sageTopLilyLeft}
+        />
+        <img
+          src="/images/sage-lily/white-lily-1.png"
+          alt=""
+          aria-hidden="true"
+          className={styles.sageTopLilyRight}
+        />
+
+        {/* Lower Side Eucalyptus Sprigs */}
+        <img
+          src="/images/sage-lily/eucalyptus-2.png"
+          alt=""
+          aria-hidden="true"
+          className={styles.sageSideLeafLeft}
+        />
+        <img
+          src="/images/sage-lily/eucalyptus-1.png"
+          alt=""
+          aria-hidden="true"
+          className={styles.sageSideLeafRight}
+        />
+
+        {/* Bottom Lily & Hydrangea Garland (height-bounded so it never covers the center hero) */}
+        <img
+          src="/images/sage-lily/rangkaian-atas.png"
+          alt=""
+          aria-hidden="true"
+          className={styles.sageBottomBorder}
+        />
+
+        <div className={styles.petalLayer} aria-hidden="true">
+          {shownPetals.map((seed, idx) => (
+            <div
+              key={seed.id}
+              className={styles.petal}
+              style={
+                {
+                  '--petal-left': `${seed.left}%`,
+                  '--petal-size': `${compact ? Math.round(seed.size * 0.72) : seed.size}px`,
+                  '--petal-dur': `${seed.dur + 2.5}s`,
+                  '--petal-delay': `${seed.delay}s`,
+                  '--petal-sway': `${seed.sway}px`,
+                  '--petal-opacity': seed.opacity,
+                } as React.CSSProperties
+              }
+            >
+              <img
+                src={lilyPetals[idx % lilyPetals.length]}
+                alt=""
+                className={styles.petalImg}
+              />
+            </div>
+          ))}
+        </div>
+
+        <div className={styles.sageCenterCol}>
+          <p className={styles.sageKicker}>The Wedding Of</p>
+          <p className={styles.sageCoupleName}>{coupleLabel}</p>
+          {!compact && <p className={styles.sageDateLine}>08.08.2026</p>}
+
+          <div className={styles.sageArchRow}>
+            <img
+              src="/images/sage-lily/doves-1.png"
+              alt=""
+              aria-hidden="true"
+              className={styles.sageDoveLeft}
+            />
+            <img
+              src="/images/sage-lily/doves-2.png"
+              alt=""
+              aria-hidden="true"
+              className={styles.sageDoveRight}
+            />
+
+            <div className={styles.sageArchPreview}>
+              <div className={styles.sageArchInnerSlot}>
+                <img
+                  src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=500&q=75"
+                  alt=""
+                  className={styles.sageArchSamplePhoto}
+                />
+              </div>
+              <img
+                src="/images/sage-lily/arch-frame.png"
+                alt=""
+                className={styles.sageArchImg}
+              />
+              <img
+                src="/images/sage-lily/lily-cluster.png"
+                alt=""
+                className={styles.sageArchBloomTR}
+              />
+              <img
+                src="/images/sage-lily/white-lily-1.png"
+                alt=""
+                className={styles.sageArchBloomBL}
+              />
+            </div>
+          </div>
+
+          <div className={styles.sageGuestPlaque}>
+            <img
+              src="/images/sage-lily/guest-cream-card.png"
+              alt=""
+              aria-hidden="true"
+              className={styles.sageGuestPlaqueBg}
+            />
+            <span className={styles.sageGuestSmall}>Untuk</span>
+            <span className={styles.sageGuestName}>Tamu &amp; Rekan</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={stageClass}

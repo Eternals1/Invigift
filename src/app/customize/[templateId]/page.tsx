@@ -28,6 +28,7 @@ import { getTemplateById } from '@/data/templates';
 import type { TemplateField } from '@/data/templates';
 import SakuraGift from '@/app/s/[slug]/templates/SakuraGift';
 import VelvetLetter from '@/app/s/[slug]/templates/VelvetLetter';
+import SageLily from '@/app/s/[slug]/templates/SageLily';
 import ShapedQrCode from '@/components/ShapedQrCode';
 import { QR_SHAPE_OPTIONS, type QrShapeId } from '@/lib/shapedQr';
 import {
@@ -85,7 +86,7 @@ function buildMockSite(
     slug: 'preview',
     customization: { ...formData, fieldFonts },
     colorScheme: scheme,
-    font: formData.fontFamily ?? 'Gilroy',
+    font: formData.fontFamily ?? (templateId === 'sage-lily' ? 'Adelora' : 'Gilroy'),
     qrConfig: {
       shape: qrShape,
       foreground: DEFAULT_QR_FG,
@@ -112,6 +113,9 @@ function LiveTemplatePreview({
   }
   if (templateId === 'velvet-letter') {
     return <VelvetLetter site={site} editorBridge={editorBridge} />;
+  }
+  if (templateId === 'sage-lily') {
+    return <SageLily site={site} editorBridge={editorBridge} />;
   }
   const col = site.colorScheme;
   const c = site.customization;
@@ -146,6 +150,8 @@ const isUploadedMedia = (val: unknown): val is string =>
     val.startsWith('/'));
 
 const FONT_OPTIONS = [
+  { label: 'Adelora (Editorial Serif)', value: 'Adelora' },
+  { label: 'Orange Avenue (Classic Verse)', value: 'Orange Avenue' },
   { label: 'Gilroy (Default)', value: 'Gilroy' },
   { label: 'Plus Jakarta Sans', value: 'Plus Jakarta Sans' },
   { label: 'DM Sans', value: 'DM Sans' },
@@ -643,7 +649,9 @@ function CustomizeInner() {
 
   // Preload all Google Fonts weights once so both dropdowns & canvas overrides render immediately
   useEffect(() => {
-    const toLoad = FONT_OPTIONS.map((f) => f.value).filter((f) => f !== 'Gilroy');
+    const toLoad = FONT_OPTIONS.map((f) => f.value).filter(
+      (f) => f !== 'Gilroy' && f !== 'Adelora' && f !== 'Orange Avenue'
+    );
     const paramsStr = toLoad
       .map(
         (f) =>
@@ -671,7 +679,7 @@ function CustomizeInner() {
 
     const extraFonts = Array.from(fontsInUse).filter(
       (f) =>
-        !['serif', 'sans-serif', 'monospace', 'Gilroy', 'Outfit'].includes(f) &&
+        !['serif', 'sans-serif', 'monospace', 'Gilroy', 'Outfit', 'Adelora', 'Orange Avenue'].includes(f) &&
         !FONT_OPTIONS.some((opt) => opt.value === f)
     );
     if (extraFonts.length === 0) return;
@@ -710,7 +718,8 @@ function CustomizeInner() {
     let active = true;
 
     const initForm = async () => {
-      const initial: Record<string, any> = { colorScheme: 0, fontFamily: 'Gilroy' };
+      const defaultFont = templateId === 'sage-lily' ? 'Adelora' : 'Gilroy';
+      const initial: Record<string, any> = { colorScheme: 0, fontFamily: defaultFont };
       fields.forEach((f) => {
         initial[f.id] = '';
       });
@@ -729,7 +738,7 @@ function CustomizeInner() {
           Object.assign(initial, custom, {
             colorScheme:
               matchedSchemeIdx !== undefined && matchedSchemeIdx >= 0 ? matchedSchemeIdx : 0,
-            fontFamily: found.font || 'Gilroy',
+            fontFamily: found.font || defaultFont,
           });
           setFormData(initial);
           setSlug(found.slug);
@@ -1210,7 +1219,7 @@ function CustomizeInner() {
       slug,
       customization: customizationPayload,
       colorScheme: scheme,
-      font: formData.fontFamily ?? 'Gilroy',
+      font: formData.fontFamily ?? (templateId === 'sage-lily' ? 'Adelora' : 'Gilroy'),
       qrConfig: {
         shape: qrShape,
         foreground: DEFAULT_QR_FG,
@@ -1249,7 +1258,9 @@ function CustomizeInner() {
   };
 
   const displayHost = getDisplayHost();
-  const globalFontValue = String(formData.fontFamily ?? 'Gilroy');
+  const globalFontValue = String(
+    formData.fontFamily ?? (templateId === 'sage-lily' ? 'Adelora' : 'Gilroy')
+  );
   const isPublishedEdit = existingSiteRecord?.status === 'published';
 
   const allPagesExpanded = pages.every((p) => Boolean(openPages[p.id]));

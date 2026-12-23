@@ -90,6 +90,19 @@ export interface Payment {
   paidAt?: string;
 }
 
+// RSVP / Attendance Confirmation (Wedding & Event Templates)
+export type RsvpAttendanceStatus = 'hadir' | 'tidak_hadir' | 'ragu';
+
+export interface SiteRsvp {
+  id: string;
+  siteId: string;
+  guestName: string;
+  attendance: RsvpAttendanceStatus;
+  guestCount: number;
+  message: string;
+  createdAt: string;
+}
+
 // i18n
 export type Language = 'id' | 'en';
 export interface LocalizedString {

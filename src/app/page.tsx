@@ -59,7 +59,8 @@ export default function Home() {
   const tr = (id: string, en: string) => (language === 'id' ? id : en);
 
   const sakura = templates.find((t) => t.id === 'sakura-gift') ?? templates[0];
-  const velvet = templates.find((t) => t.id === 'velvet-letter') ?? templates[templates.length - 1];
+  const velvet = templates.find((t) => t.id === 'velvet-letter') ?? templates[0];
+  const sageLily = templates.find((t) => t.id === 'sage-lily') ?? velvet;
 
   const deckEntries: DeckEntry[] = useMemo(
     () => [
@@ -87,11 +88,11 @@ export default function Home() {
         },
       },
       {
-        key: 'sakura-lavender',
-        template: sakura,
-        schemeIndex: 1,
-        editionLabel: { id: 'Sakura Lavender', en: 'Sakura Lavender' },
-        recipientSample: 'Rania',
+        key: 'sage-lily-wedding',
+        template: sageLily,
+        schemeIndex: 0,
+        editionLabel: { id: 'Sage Lily Wedding', en: 'Sage Lily Wedding' },
+        recipientSample: 'Alya & Reza',
         rotDeg: -1.6,
         offsetY: -2,
       },
@@ -114,21 +115,21 @@ export default function Home() {
         offsetY: 7,
       },
       {
-        key: 'velvet-anniversary',
-        template: velvet,
+        key: 'sage-lily-garden',
+        template: sageLily,
         schemeIndex: 0,
-        editionLabel: { id: 'Velvet Keepsake', en: 'Velvet Keepsake' },
-        recipientSample: 'Klara',
+        editionLabel: { id: 'Sage Lily', en: 'Sage Lily' },
+        recipientSample: 'Nadia & Bima',
         rotDeg: 8.4,
         offsetY: 20,
         callout: {
-          text: { id: '@kejutan', en: '@surprise' },
+          text: { id: '@pernikahan', en: '@wedding' },
           tone: 'pine',
           side: 'right',
         },
       },
     ],
-    [sakura, velvet]
+    [sakura, velvet, sageLily]
   );
 
   useEffect(() => {

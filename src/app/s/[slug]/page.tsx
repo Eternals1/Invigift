@@ -37,17 +37,30 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     if (!data) return fallback;
 
     const custom = (data.customization || {}) as Record<string, any>;
+    const template = getTemplateById(data.template_id);
+    const isWedding = template?.category === 'wedding';
+    const bride = String(custom.bride_nickname || '').trim();
+    const groom = String(custom.groom_nickname || '').trim();
+
     const recipient = custom.recipient_name || data.title || 'Anda';
     const sender = custom.from_name || custom.sender_name || '';
-    const template = getTemplateById(data.template_id);
 
-    const ogTitle = `Hadiah Spesial untuk ${recipient}`;
-    const ogDesc = sender
+    const ogTitle =
+      isWedding && bride && groom
+        ? `Undangan Pernikahan ${bride} & ${groom}`
+        : `Hadiah Spesial untuk ${recipient}`;
+    const ogDesc = isWedding
+      ? `Tanpa mengurangi rasa hormat, kami mengundang Anda untuk menghadiri acara pernikahan ${
+          bride && groom ? `${bride} & ${groom}` : 'kami'
+        }.`
+      : sender
       ? `Dari ${sender} — buka halaman kado interaktif ${template?.name.id || 'Invigift'} ini.`
       : `Buka halaman kado digital interaktif ${template?.name.id || 'Invigift'} yang dibuat khusus untuk ${recipient}.`;
 
     const ogImage =
-      (typeof custom.memory_photo_1 === 'string' && custom.memory_photo_1.startsWith('http')
+      (typeof custom.couple_hero_photo === 'string' && custom.couple_hero_photo.startsWith('http')
+        ? custom.couple_hero_photo
+        : typeof custom.memory_photo_1 === 'string' && custom.memory_photo_1.startsWith('http')
         ? custom.memory_photo_1
         : typeof custom.photo_1 === 'string' && custom.photo_1.startsWith('http')
         ? custom.photo_1

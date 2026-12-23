@@ -90,6 +90,27 @@
   font-weight: 700;
   font-display: swap;
 }
+@font-face {
+  font-family: 'Adelora';
+  src: local('Adelora'), url('/fonts/Adelora.otf') format('opentype');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Adelora';
+  src: local('Adelora Italic'), local('Adelora-Italic'), url('/fonts/Adelora-Italic.otf') format('opentype');
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Orange Avenue';
+  src: local('Orange Avenue DEMO'), local('OrangeAvenueDEMO-Regular'), url('/fonts/OrangeAvenue.otf') format('opentype');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
 
 /* Design System Contract Tokens (see DESIGN.md) */
 :root {
