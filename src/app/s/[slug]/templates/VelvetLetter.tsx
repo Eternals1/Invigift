@@ -1841,11 +1841,21 @@ export default function VelvetLetter({
                         bridge={editorBridge}
                       >
                         {isMedia(c.secret_gift_photo) ? (
-                          <img
-                            src={c.secret_gift_photo}
-                            alt="Hadiah Rahasia"
+                          <div
                             className={styles.secretPhotoThumb}
-                          />
+                            style={{ overflow: 'hidden' }}
+                          >
+                            <img
+                              src={c.secret_gift_photo}
+                              alt="Hadiah Rahasia"
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                objectFit: 'cover',
+                                display: 'block',
+                              }}
+                            />
+                          </div>
                         ) : (
                           <div
                             style={{

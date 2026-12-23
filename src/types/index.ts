@@ -47,9 +47,22 @@ export interface Template {
 // Site (user-created micro-site)
 export type SiteStatus = 'draft' | 'pending_payment' | 'published';
 
+export interface PhotoFrameConfig {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
 export interface SiteCustomization {
-  // Allow any JSON-serializable value per field (strings, nested records for fieldFonts, etc.)
-  [fieldId: string]: string | string[] | number | Record<string, string> | null | undefined;
+  // Allow any JSON-serializable value per field (strings, nested records for fieldFonts/photoFrames, etc.)
+  [fieldId: string]:
+    | string
+    | string[]
+    | number
+    | Record<string, string>
+    | Record<string, PhotoFrameConfig>
+    | null
+    | undefined;
 }
 
 export interface QRCodeConfig {

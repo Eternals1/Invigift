@@ -615,6 +615,131 @@
   margin-top: 0.45rem;
 }
 
+/* External Floating Photo Quick Control Bar: same card language as the edit panel, frosted glass */
+.floatingPhotoBar {
+  position: absolute;
+  left: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 960;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.5rem 0.45rem 0.55rem;
+  border-radius: 0.9rem;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(212, 212, 220, 0.85);
+  box-shadow: 0 12px 32px rgba(17, 17, 19, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  /* avoid-ai-design-ignore: K3 */
+  backdrop-filter: blur(14px) saturate(160%);
+  /* avoid-ai-design-ignore: K3 */
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  color: var(--text-primary);
+  animation: photoBarIn 220ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+:global([data-theme="dark"]) .floatingPhotoBar {
+  background: rgba(36, 36, 40, 0.7);
+  border-color: rgba(67, 67, 75, 0.9);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+@keyframes photoBarIn {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.floatingPhotoStepBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 0.55rem;
+  border: 1px solid var(--primary-border);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
+}
+
+.floatingPhotoStepBtn:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.floatingPhotoSlider {
+  width: 104px;
+  accent-color: var(--primary);
+  cursor: pointer;
+  height: 4px;
+}
+
+.floatingPhotoPercent {
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  min-width: 40px;
+  text-align: center;
+}
+
+.floatingPhotoResetBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 0.55rem;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 140ms ease-out, color 140ms ease-out;
+}
+
+.floatingPhotoResetBtn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.floatingPhotoDoneBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 0.6rem;
+  border: none;
+  background: var(--primary);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(17, 17, 19, 0.14);
+  transition: background-color 140ms ease-out;
+}
+
+.floatingPhotoDoneBtn:hover {
+  background: var(--primary-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floatingPhotoBar {
+    animation: none;
+  }
+}
+
 /* FontDropdown Component */
 .fontDropdownRoot {
   position: relative;
@@ -1141,8 +1266,27 @@
     bottom: 0;
     z-index: 35;
     overflow: visible;
-    transition: height 280ms var(--ease-ramp);
-    will-change: height;
+    transition: height 280ms var(--ease-ramp), transform 240ms var(--ease-ramp), opacity 200ms ease-out;
+    will-change: height, transform;
+  }
+
+  .mobileBottomSheetHidden {
+    transform: translateY(calc(100% + 28px));
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .floatingPhotoBar {
+    position: fixed;
+    left: 50%;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    max-width: calc(100vw - 1.5rem);
+    padding: 0.48rem 0.56rem 0.48rem 0.68rem;
+  }
+
+  .floatingPhotoSlider {
+    width: 112px;
   }
 
   .mobileSheetSurface {

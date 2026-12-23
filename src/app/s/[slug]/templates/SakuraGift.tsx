@@ -545,15 +545,16 @@ export default function SakuraGift({
 
                         {/* Photo — landscape, fixed height */}
                         {hasPhoto ? (
-                          <img src={g(key)} alt={`Kenangan ${i+1}`}
-                            style={{
-                              width: '100%',
-                              height: PH,
-                              objectFit: 'cover',
-                              display: 'block',
-                              borderRadius: 1,
-                            }}
-                          />
+                          <div style={{ width: '100%', height: PH, overflow: 'hidden', borderRadius: 1 }}>
+                            <img src={g(key)} alt={`Kenangan ${i+1}`}
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                objectFit: 'cover',
+                                display: 'block',
+                              }}
+                            />
+                          </div>
                         ) : (
                           <div style={{
                             width: '100%',
@@ -798,7 +799,9 @@ export default function SakuraGift({
                     style={{ flex: '0 0 auto', width: 'clamp(200px, 40%, 280px)', borderRadius: 20 }}
                   >
                     {isMedia(slide.photo) ? (
-                      <img src={slide.photo} alt={`Slide ${i+1}`} style={{ width: '100%', borderRadius: 20, objectFit: 'cover', border: `3px solid ${col.primary}55`, boxShadow: `0 12px 40px ${col.primary}33, 0 4px 16px rgba(0,0,0,0.4)`, animation: 'sgSlideLeft 0.4s ease forwards' }} />
+                      <div style={{ width: '100%', borderRadius: 20, overflow: 'hidden', border: `3px solid ${col.primary}55`, boxShadow: `0 12px 40px ${col.primary}33, 0 4px 16px rgba(0,0,0,0.4)`, animation: 'sgSlideLeft 0.4s ease forwards' }}>
+                        <img src={slide.photo} alt={`Slide ${i+1}`} style={{ width: '100%', display: 'block', objectFit: 'cover' }} />
+                      </div>
                     ) : (
                       <div style={{ width: '100%', aspectRatio: '3/4', borderRadius: 20, background: `${col.primary}11`, border: `2px dashed ${col.primary}33`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontSize: '3.2rem', opacity: 0.55 }}>
                         <span>📷</span>

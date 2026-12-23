@@ -291,8 +291,6 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
   const [rsvpSuccess, setRsvpSuccess] = useState(false);
   const [wishes, setWishes] = useState<SiteRsvp[]>([]);
 
-  const programmaticScrollUntilRef = useRef(0);
-
   const fontFor = useCallback(
     (fieldId: string, fallbackStack = "'Adelora', Georgia, serif") =>
       resolveFieldFont(fieldId, fieldFonts, globalFont, fallbackStack),
@@ -451,16 +449,6 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
       active = false;
     };
   }, [site.id]);
-
-  const activeEditorPage = editorBridge?.activePageId;
-  useEffect(() => {
-    if (!editorBridge || !activeEditorPage) return;
-    const targetEl = sectionRefs.current[activeEditorPage as SageSectionId];
-    if (!targetEl) return;
-    programmaticScrollUntilRef.current = performance.now() + 850;
-    targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeEditorPage]);
 
   // Continuous Scroll-Driven Choreography (preserving exact Figma rest transforms when p = 0!)
   useEffect(() => {
@@ -629,7 +617,7 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
         setCalendarMarked(true);
       }
 
-      if (editorBridge && performance.now() > programmaticScrollUntilRef.current) {
+      if (editorBridge) {
         let bestId: SageSectionId = 'hero';
         let bestDist = Infinity;
         const anchorLine = viewTop + viewH * 0.34;
@@ -666,6 +654,77 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
       if (settleTimer) window.clearTimeout(settleTimer);
     };
   }, [editorBridge]);
+
+  // Botanical & Editorial Scroll-Reveal Choreography:
+  // Uses CSS individual `translate` + `scale` + `opacity` properties so 1:1 Figma `transform`
+  // rotations, flips, and scroll parallax remain completely untouched at rest.
+  useEffect(() => {
+    const rootEl = rootRef.current;
+    if (!rootEl) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) return;
+
+    const scrollParent = findScrollParent(rootEl);
+    const ioRoot = scrollParent === window ? null : (scrollParent as Element);
+
+    const targets = Array.from(rootEl.querySelectorAll<HTMLElement>('[data-sl-motion]'));
+    if (targets.length === 0) return;
+
+    rootEl.dataset.slArmed = '1';
+
+    const viewTop = ioRoot ? ioRoot.getBoundingClientRect().top : 0;
+    const viewBottom = ioRoot
+      ? ioRoot.getBoundingClientRect().bottom
+      : window.innerHeight || 800;
+
+    let raf1 = 0;
+    let raf2 = 0;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const el = entry.target as HTMLElement;
+            el.dataset.slIn = '1';
+            observer.unobserve(el);
+          }
+        }
+      },
+      {
+        root: ioRoot,
+        rootMargin: '0px 0px -6% 0px',
+        threshold: 0.06,
+      }
+    );
+
+    const pendingVisible: HTMLElement[] = [];
+    for (const el of targets) {
+      if (el.dataset.slIn === '1') continue;
+      const r = el.getBoundingClientRect();
+      if (r.top < viewBottom * 0.96 && r.bottom > viewTop) {
+        pendingVisible.push(el);
+      } else {
+        observer.observe(el);
+      }
+    }
+
+    if (pendingVisible.length > 0) {
+      raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          for (const el of pendingVisible) {
+            el.dataset.slIn = '1';
+          }
+        });
+      });
+    }
+
+    return () => {
+      observer.disconnect();
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
+  }, [wishes.length]);
 
   const stopSynth = useCallback(() => {
     if (synthTimerRef.current) {
@@ -923,12 +982,16 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
             src="/images/sage-lily/white-lily-1.png"
             alt=""
             aria-hidden="true"
+            data-sl-motion="bloom-corner-left"
+            style={{ '--sl-d': '40ms' } as React.CSSProperties}
             className={styles.heroTopLilyLeft}
           />
           <img
             src="/images/sage-lily/white-lily-1.png"
             alt=""
             aria-hidden="true"
+            data-sl-motion="bloom-corner-right"
+            style={{ '--sl-d': '100ms' } as React.CSSProperties}
             className={styles.heroTopLilyRight}
           />
 
@@ -950,9 +1013,10 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
             />
 
             <h1
-              className={styles.heroCoupleNames}
+              data-sl-motion="plaque-rise"
               style={
                 {
+                  '--sl-d': '80ms',
                   '--fit': calcTextScale(
                     `${brideNickname} & ${groomNickname}`,
                     14,
@@ -961,6 +1025,7 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                   ),
                 } as React.CSSProperties
               }
+              className={styles.heroCoupleNames}
             >
               <CanvasEditableText
                 fieldId="bride_nickname"
@@ -983,10 +1048,20 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
               />
             </h1>
 
-            <p className={styles.heroDateLine}>{formattedDateDots}</p>
+            <p
+              data-sl-motion="plaque-rise"
+              style={{ '--sl-d': '130ms' } as React.CSSProperties}
+              className={styles.heroDateLine}
+            >
+              {formattedDateDots}
+            </p>
 
             {/* 34:35 Arch Frame + 32:199 Left Dove + 32:200 Right Dove + Frame Lilies */}
-            <div className={styles.heroArchShowcaseRow}>
+            <div
+              data-sl-motion="portrait-settle"
+              style={{ '--sl-d': '170ms' } as React.CSSProperties}
+              className={styles.heroArchShowcaseRow}
+            >
               <img
                 ref={heroDoveLeftRef}
                 src="/images/sage-lily/doves-1.png"
@@ -1024,19 +1099,27 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                   src="/images/sage-lily/lily-cluster.png"
                   alt=""
                   aria-hidden="true"
+                  data-sl-motion="bloom-right"
+                  style={{ '--sl-d': '260ms' } as React.CSSProperties}
                   className={styles.archFlowerTopRight}
                 />
                 <img
                   src="/images/sage-lily/white-lily-1.png"
                   alt=""
                   aria-hidden="true"
+                  data-sl-motion="bloom-left"
+                  style={{ '--sl-d': '300ms' } as React.CSSProperties}
                   className={styles.archFlowerBottomLeft}
                 />
               </div>
             </div>
 
             {/* 34:42 sec_but Guest Plaque ("Untuk / Tamu & Rekan") with automatic text fit */}
-            <div className={styles.guestCreamPlaque}>
+            <div
+              data-sl-motion="plaque-rise"
+              style={{ '--sl-d': '240ms' } as React.CSSProperties}
+              className={styles.guestCreamPlaque}
+            >
               <img
                 src="/images/sage-lily/guest-cream-card.png"
                 alt=""
@@ -1110,16 +1193,22 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
             <img
               src="/images/sage-lily/hydrangea-1.png"
               alt=""
+              data-sl-motion="plaque-rise"
+              style={{ '--sl-d': '160ms' } as React.CSSProperties}
               className={styles.rangkHydrangeaCenter}
             />
             <img
               src="/images/sage-lily/white-lily-2.png"
               alt=""
+              data-sl-motion="bloom-right"
+              style={{ '--sl-d': '220ms' } as React.CSSProperties}
               className={styles.rangkLilyRight}
             />
             <img
               src="/images/sage-lily/hero-lily-garland-54.png"
               alt=""
+              data-sl-motion="bloom-left"
+              style={{ '--sl-d': '260ms' } as React.CSSProperties}
               className={styles.rangkGarland54Left}
             />
           </div>
@@ -1136,7 +1225,7 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
           className={styles.openingSection}
         >
           {/* 32:201 Music_Card + 34:57 Disc + 34:59 Tonearm */}
-          <div className={styles.musicBarShell}>
+          <div data-sl-motion="plaque-rise" className={styles.musicBarShell}>
             <img
               src="/images/sage-lily/music-card.png"
               alt=""
@@ -1196,6 +1285,8 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
               src="/images/sage-lily/hydrangea-2.png"
               alt=""
               aria-hidden="true"
+              data-sl-motion="bloom-left"
+              style={{ '--sl-d': '60ms' } as React.CSSProperties}
               className={styles.monoHydrangeaLeft}
             />
             <img
@@ -1210,7 +1301,11 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
               value={typeof c.couple_monogram === 'string' ? c.couple_monogram : ''}
               fallback={`${monogramPair[0]}${monogramPair[1]}`}
               displayValue={
-                <span className={styles.joinedMonogramBox} style={{ display: 'block' }}>
+                <span
+                  data-sl-motion="portrait-settle"
+                  style={{ display: 'block', '--sl-d': '90ms' } as React.CSSProperties}
+                  className={styles.joinedMonogramBox}
+                >
                   <span className={styles.monoLetterFirst}>{monogramPair[0]}</span>
                   <span className={styles.monoLetterSecond}>{monogramPair[1]}</span>
                 </span>
@@ -1225,6 +1320,8 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
               src="/images/sage-lily/eucalyptus-1.png"
               alt=""
               aria-hidden="true"
+              data-sl-motion="bloom-right"
+              style={{ '--sl-d': '90ms' } as React.CSSProperties}
               className={styles.monoEucalyptusRight}
             />
             <img
@@ -1237,12 +1334,14 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
               src="/images/sage-lily/hydrangea-1.png"
               alt=""
               aria-hidden="true"
+              data-sl-motion="bloom-right"
+              style={{ '--sl-d': '160ms' } as React.CSSProperties}
               className={styles.monoHydrangeaRight}
             />
           </div>
 
           {/* 32:210 Unstretched Landscape Quote_Card + Orange Avenue Typography + AutoFit */}
-          <div className={styles.quoteCardExactBox}>
+          <div data-sl-motion="plaque-rise" className={styles.quoteCardExactBox}>
             <img
               src="/images/sage-lily/quote-card.png"
               alt=""
@@ -1332,36 +1431,48 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
             src="/images/sage-lily/cream-rose-sprig.png"
             alt=""
             aria-hidden="true"
+            data-sl-motion="bloom-left"
+            style={{ '--sl-d': '40ms' } as React.CSSProperties}
             className={styles.coupleMidRoseLeft}
           />
           <img
             src="/images/sage-lily/sage-leaf.png"
             alt=""
             aria-hidden="true"
+            data-sl-motion="bloom-left"
+            style={{ '--sl-d': '120ms' } as React.CSSProperties}
             className={styles.coupleMidLeafLeft}
           />
           <img
             src="/images/sage-lily/sage-leaf.png"
             alt=""
             aria-hidden="true"
+            data-sl-motion="bloom-right"
+            style={{ '--sl-d': '60ms' } as React.CSSProperties}
             className={styles.coupleMidLeafRight}
           />
           <img
             src="/images/sage-lily/cream-rose-sprig.png"
             alt=""
             aria-hidden="true"
+            data-sl-motion="bloom-right"
+            style={{ '--sl-d': '140ms' } as React.CSSProperties}
             className={styles.coupleMidRoseRight}
           />
           <img
             src="/images/sage-lily/white-lily-3.png"
             alt=""
             aria-hidden="true"
+            data-sl-motion="bloom-left"
+            style={{ '--sl-d': '80ms' } as React.CSSProperties}
             className={styles.coupleBotLilyLeft}
           />
           <img
             src="/images/sage-lily/white-lily-3.png"
             alt=""
             aria-hidden="true"
+            data-sl-motion="bloom-right"
+            style={{ '--sl-d': '140ms' } as React.CSSProperties}
             className={styles.coupleBotLilyRight}
           />
 
@@ -1376,7 +1487,7 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                   className={styles.personDoveLeft}
                 />
 
-                <div className={styles.coupleOvalBox}>
+                <div data-sl-motion="portrait-settle" className={styles.coupleOvalBox}>
                   <CanvasEditablePhoto
                     fieldId="bride_photo"
                     bridge={editorBridge}
@@ -1398,12 +1509,16 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                     src="/images/sage-lily/couple-lily-57.png"
                     alt=""
                     aria-hidden="true"
+                    data-sl-motion="bloom-left"
+                    style={{ '--sl-d': '160ms' } as React.CSSProperties}
                     className={styles.brideFlowerUpperLeft}
                   />
                   <img
                     src="/images/sage-lily/couple-lily-58.png"
                     alt=""
                     aria-hidden="true"
+                    data-sl-motion="bloom-right"
+                    style={{ '--sl-d': '220ms' } as React.CSSProperties}
                     className={styles.brideFlowerLowerRight}
                   />
                 </div>
@@ -1455,7 +1570,7 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                   className={styles.personDoveRight}
                 />
 
-                <div className={styles.coupleOvalBox}>
+                <div data-sl-motion="portrait-settle" className={styles.coupleOvalBox}>
                   <CanvasEditablePhoto
                     fieldId="groom_photo"
                     bridge={editorBridge}
@@ -1477,12 +1592,16 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                     src="/images/sage-lily/couple-lily-57.png"
                     alt=""
                     aria-hidden="true"
+                    data-sl-motion="bloom-right"
+                    style={{ '--sl-d': '160ms' } as React.CSSProperties}
                     className={styles.groomFlowerUpperRight}
                   />
                   <img
                     src="/images/sage-lily/couple-lily-58.png"
                     alt=""
                     aria-hidden="true"
+                    data-sl-motion="bloom-left"
+                    style={{ '--sl-d': '220ms' } as React.CSSProperties}
                     className={styles.groomFlowerLowerLeft}
                   />
                 </div>
@@ -1537,11 +1656,12 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
             src="/images/sage-lily/cream-rose-sprig.png"
             alt=""
             aria-hidden="true"
+            data-sl-motion="bloom-left"
             className={styles.saveDateEdgeRoseLeft}
           />
 
           <div className={styles.sectionInner}>
-            <header className={styles.sectionHeader}>
+            <header data-sl-motion="plaque-rise" className={styles.sectionHeader}>
               <h2 className={styles.sectionTitle}>Save The Date</h2>
               <img
                 src="/images/sage-lily/sprig-divider.png"
@@ -1553,7 +1673,7 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
 
             <div className={styles.saveDateSpread}>
               {/* 34:146 Kalender + 34:155 Wax Seal + 34:178 Mirrored Calendar Lily Wreath */}
-              <div className={styles.calendarPadWrap}>
+              <div data-sl-motion="portrait-settle" className={styles.calendarPadWrap}>
                 <CanvasEditablePhoto
                   fieldId="calendar_mini_photo"
                   bridge={editorBridge}
@@ -1639,12 +1759,14 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                   src="/images/sage-lily/calendar-lily-wreath.png"
                   alt=""
                   aria-hidden="true"
+                  data-sl-motion="bloom-right"
+                  style={{ '--sl-d': '200ms' } as React.CSSProperties}
                   className={styles.calendarCornerWreath}
                 />
               </div>
 
               {/* 34:158 CountDown_Frame + 34:166..34:169 4 Countdown Cards */}
-              <div className={styles.countdownColumn}>
+              <div data-sl-motion="plaque-rise" className={styles.countdownColumn}>
                 <div className={styles.dateBannerPlaque}>
                   <img
                     src="/images/sage-lily/countdown-frame.png"
@@ -1707,12 +1829,16 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
             src="/images/sage-lily/cream-rose-sprig.png"
             alt=""
             aria-hidden="true"
+            data-sl-motion="bloom-left"
+            style={{ '--sl-d': '40ms' } as React.CSSProperties}
             className={styles.venueEdgeRoseLeft}
           />
           <img
             src="/images/sage-lily/eucalyptus-2.png"
             alt=""
             aria-hidden="true"
+            data-sl-motion="bloom-right"
+            style={{ '--sl-d': '90ms' } as React.CSSProperties}
             className={styles.venueEdgeLeafRight}
           />
           <img
@@ -1724,7 +1850,7 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
           />
 
           <div className={styles.sectionInner}>
-            <header className={styles.sectionHeader}>
+            <header data-sl-motion="plaque-rise" className={styles.sectionHeader}>
               <h2 className={styles.sectionTitle}>Lokasi &amp; Rangkaian Acara</h2>
               <img
                 src="/images/sage-lily/sprig-divider.png"
@@ -1744,7 +1870,7 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                   />
                 </div>
 
-                <div className={styles.venueCardBox}>
+                <div data-sl-motion="plaque-rise" className={styles.venueCardBox}>
                   <img
                     src="/images/sage-lily/venue-card.png"
                     alt=""
@@ -1755,6 +1881,8 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                     src="/images/sage-lily/couple-lily-57.png"
                     alt=""
                     aria-hidden="true"
+                    data-sl-motion="bloom-left"
+                    style={{ '--sl-d': '180ms' } as React.CSSProperties}
                     className={styles.venueCardCornerFlower}
                   />
                   <div className={styles.venueCardInner}>
@@ -1828,7 +1956,12 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                 </div>
               </div>
 
-              <div ref={timelineSectionRef} className={styles.rundownCardBox}>
+              <div
+                ref={timelineSectionRef}
+                data-sl-motion="plaque-rise"
+                style={{ '--sl-d': '90ms' } as React.CSSProperties}
+                className={styles.rundownCardBox}
+              >
                 <img
                   src="/images/sage-lily/rundown-card.png"
                   alt=""
@@ -1839,6 +1972,8 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                   src="/images/sage-lily/couple-lily-58.png"
                   alt=""
                   aria-hidden="true"
+                  data-sl-motion="bloom-right"
+                  style={{ '--sl-d': '210ms' } as React.CSSProperties}
                   className={styles.rundownBotFlower}
                 />
 
@@ -1922,7 +2057,7 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
           className={styles.storySection}
         >
           <div className={styles.storyStageInner}>
-            <header className={styles.sectionHeader}>
+            <header data-sl-motion="plaque-rise" className={styles.sectionHeader}>
               <h2 className={styles.sectionTitle}>Kisah Cinta Kami</h2>
               <img
                 src="/images/sage-lily/sprig-divider.png"
@@ -1961,12 +2096,16 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                           src="/images/sage-lily/eucalyptus-1.png"
                           alt=""
                           aria-hidden="true"
+                          data-sl-motion="bloom-right"
+                          style={{ '--sl-d': '80ms' } as React.CSSProperties}
                           className={styles.storyRow1EucalyptusRight}
                         />
                         <img
                           src="/images/sage-lily/lily-cluster.png"
                           alt=""
                           aria-hidden="true"
+                          data-sl-motion="bloom-right"
+                          style={{ '--sl-d': '150ms' } as React.CSSProperties}
                           className={styles.storyRow1LilyRight}
                         />
                       </>
@@ -1976,6 +2115,8 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                         src="/images/sage-lily/calendar-lily-wreath.png"
                         alt=""
                         aria-hidden="true"
+                        data-sl-motion="bloom-left"
+                        style={{ '--sl-d': '120ms' } as React.CSSProperties}
                         className={styles.storyRow2WreathLeft}
                       />
                     )}
@@ -1984,12 +2125,15 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                         src="/images/sage-lily/calendar-lily-wreath.png"
                         alt=""
                         aria-hidden="true"
+                        data-sl-motion="bloom-right"
+                        style={{ '--sl-d': '120ms' } as React.CSSProperties}
                         className={styles.storyRow3WreathRight}
                       />
                     )}
 
                     {/* Tilted Polaroid Photo Frame (Left on Row 1 & 3, Right on Row 2) */}
                     <div
+                      data-sl-motion={isReversed ? 'polaroid-right' : 'polaroid-left'}
                       className={`${styles.storyPolaroidWrap} ${
                         isReversed ? styles.storyPolaroidRight : styles.storyPolaroidLeft
                       }`}
@@ -2042,6 +2186,8 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
 
                     {/* Unstretched Landscape Story_Card (Right on Row 1 & 3, Left on Row 2) */}
                     <div
+                      data-sl-motion={isReversed ? 'paper-left' : 'paper-right'}
+                      style={{ '--sl-d': '110ms' } as React.CSSProperties}
                       className={`${styles.storyLandscapeCard} ${
                         isReversed ? styles.storyCardAlignLeft : styles.storyCardAlignRight
                       }`}
@@ -2120,7 +2266,7 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
           <div className={styles.dresscodePulpLayer} aria-hidden="true" />
           <div className={styles.dresscodeSageSurface}>
             <div className={styles.dresscodeInnerStage}>
-              <div className={styles.dresscodePaperStage}>
+              <div data-sl-motion="plaque-rise" className={styles.dresscodePaperStage}>
                 <span className={styles.sectionKicker}>Panduan Busana Tamu</span>
                 <h2 className={styles.dresscodeTitle}>Dress Code</h2>
                 <p className={styles.dresscodeHint}>
@@ -2219,7 +2365,7 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
           className={styles.gallerySection}
         >
           <div className={styles.galleryStageInner}>
-            <header className={styles.galleryHeader}>
+            <header data-sl-motion="plaque-rise" className={styles.galleryHeader}>
               <h2 className={styles.sectionTitle}>Galeri Prewedding</h2>
             </header>
 
@@ -2231,6 +2377,8 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                   ref={(el) => {
                     scrapItemRefs.current[idx] = el;
                   }}
+                  data-sl-motion={idx % 2 === 0 ? 'polaroid-left' : 'polaroid-right'}
+                  style={{ '--sl-d': `${idx * 65}ms` } as React.CSSProperties}
                   className={`${styles.galSlot} ${styles[`galSlot${idx + 1}`]}`}
                 >
                   {item.kind === 'coupleOval' ? (
@@ -2298,11 +2446,18 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                 src="/images/sage-lily/gallery-rings.png"
                 alt=""
                 aria-hidden="true"
+                data-sl-motion="portrait-settle"
+                style={{ '--sl-d': '120ms' } as React.CSSProperties}
                 className={styles.galRingsCluster}
               />
 
               {/* 39:373 Tilted Deckle Monogram Card + Green Botanical Wax Seal */}
-              <div className={styles.galMonogramCard} aria-hidden="true">
+              <div
+                data-sl-motion="plaque-rise"
+                style={{ '--sl-d': '150ms' } as React.CSSProperties}
+                className={styles.galMonogramCard}
+                aria-hidden="true"
+              >
                 <img
                   src="/images/sage-lily/wish-paper-deckle.png"
                   alt=""
@@ -2328,6 +2483,8 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                 src="/images/sage-lily/cream-rose-sprig.png"
                 alt=""
                 aria-hidden="true"
+                data-sl-motion="bloom-left"
+                style={{ '--sl-d': '180ms' } as React.CSSProperties}
                 className={styles.galRoseMidCenter}
               />
 
@@ -2360,7 +2517,7 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
         >
           <div className={styles.giftRsvpContainer}>
             {/* 39:394..39:407 Tanda Kasih Vintage Filigree Card + Tilted Corner Gift Box */}
-            <div className={styles.giftVintageStage}>
+            <div data-sl-motion="plaque-rise" className={styles.giftVintageStage}>
               <img
                 src="/images/sage-lily/gift-card-vintage.jpg"
                 alt=""
@@ -2477,7 +2634,11 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
             </div>
 
             {/* 39:408 Rounded Sage Paper RSVP Card (natural fluid height, zero image distortion) */}
-            <div className={styles.rsvpSageCard}>
+            <div
+              data-sl-motion="plaque-rise"
+              style={{ '--sl-d': '80ms' } as React.CSSProperties}
+              className={styles.rsvpSageCard}
+            >
               <form onSubmit={handleRsvpSubmit} className={styles.rsvpSageForm}>
                 <h3 className={styles.rsvpSageHeading}>Konfirmasi Kehadiran</h3>
                 <p className={styles.rsvpSageSub}>
@@ -2587,12 +2748,12 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
             {/* 39:415..39:427 Ucapan Tamu — Deckle Cotton Paper + Top-Center Sage Botanical Wax Seal */}
             {wishes.length > 0 && (
               <div className={styles.wishesWallSection}>
-                <header className={styles.wishesWallHeader}>
+                <header data-sl-motion="plaque-rise" className={styles.wishesWallHeader}>
                   <h3 className={styles.sectionTitle}>Ucapan Tamu</h3>
                 </header>
 
                 <div className={styles.wishesDeckleGrid}>
-                  {wishes.slice(0, 8).map((w) => {
+                  {wishes.slice(0, 8).map((w, wIdx) => {
                     const msgText =
                       w.message || 'Selamat berbahagia untuk kedua mempelai!';
                     const wishScale = calcTextScale(
@@ -2603,7 +2764,12 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                     );
 
                     return (
-                      <article key={w.id} className={styles.wishDeckleCard}>
+                      <article
+                        key={w.id}
+                        data-sl-motion="plaque-rise"
+                        style={{ '--sl-d': `${Math.min(wIdx, 5) * 60}ms` } as React.CSSProperties}
+                        className={styles.wishDeckleCard}
+                      >
                         <img
                           src="/images/sage-lily/wish-paper-deckle.png"
                           alt=""
@@ -2645,7 +2811,7 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
 
           {/* 39:428 Final Closing Sage Paper Section ("di card terakhir saja yang section sage") */}
           <footer className={styles.closingSageFooter}>
-            <div className={styles.closingSageInner}>
+            <div data-sl-motion="plaque-rise" className={styles.closingSageInner}>
               <CanvasEditableText
                 fieldId="closing_message"
                 value={typeof c.closing_message === 'string' ? c.closing_message : ''}

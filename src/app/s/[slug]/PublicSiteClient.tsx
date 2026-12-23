@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { Lock } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import * as storage from '@/lib/storage';
+import { PhotoFramesProvider, type PhotoFrame } from '@/components/CanvasEditable';
 import type { Site } from '@/types';
 import SakuraGift from './templates/SakuraGift';
 import VelvetLetter from './templates/VelvetLetter';
@@ -130,7 +131,15 @@ function PublicSiteInner({ slug }: { slug: string }) {
     );
   }
 
-  return <>{renderTemplate(site)}</>;
+  const photoFrames = site.customization?.photoFrames as
+    | Record<string, PhotoFrame>
+    | undefined;
+
+  return (
+    <PhotoFramesProvider frames={photoFrames}>
+      {renderTemplate(site)}
+    </PhotoFramesProvider>
+  );
 }
 
 function renderTemplate(site: Site) {

@@ -1,17 +1,14 @@
 /**
- * Client & Background Image Transcoding + Compression Pipeline:
- * 1. Detects HEIC/HEIF files via MIME, filename extension, AND ISO-BMFF magic bytes
- *    (even when browsers/OS leave file.type empty or rename .heic -> .jpg).
- * 2. Converts HEIC/HEIF in the background to browser-universal .jpg (JPEG):
- *    - Tier 1: Native hardware decode (Safari / iOS WebKit) -> Canvas JPEG.
- *    - Tier 2: Client Web Worker transcode via dynamically loaded `heic2any`
- *      (serialized queue so batch uploads stay lightweight on mobile RAM & zero server CPU).
- * 3. Compresses oversized images (up to 15MB raw) cleanly into fast-loading JPG/PNG
- *    targeting <= maxDimension px.
+ * Lightweight Native Client Image Compression + iPhone Mini-JPEG Pipeline:
+ * - Standard JPG / PNG / WebP photos are resized (<= 1280px) and adaptively compressed
+ *   into fast-loading mini JPEGs (~80-220 KB), preserving PNG transparency when present.
+ * - On iPhone / iPad / macOS (and any OS with native HEIF codec), HEIC/HEIF photos picked
+ *   from Photos or Files are decoded natively by the browser engine and automatically
+ *   transcoded into universal mini `.jpg` files so every visitor device can view them.
  */
 
-const HEIC_EXT_RE = /\.(heic|heif)$/i;
-const IMAGE_EXT_RE = /\.(jpe?g|png|webp|gif|bmp|avif|svg|heic|heif)$/i;
+const HEIC_EXT_RE = /\.(heic|heif|hif)$/i;
+const IMAGE_EXT_RE = /\.(jpe?g|png|webp|gif|bmp|avif|svg|heic|heif|hif)$/i;
 
 const HEIC_MIME_SET = new Set([
   'image/heic',
@@ -35,18 +32,7 @@ const HEIC_BRAND_SET = new Set([
   'msf1',
 ]);
 
-// Serializes client Web Worker HEIC decodes to prevent mobile RAM spikes when
-// users upload multiple iPhone photos back-to-back in the background.
-let heicWorkerQueue: Promise<unknown> = Promise.resolve();
-
-function enqueueHeicWorkerTask<T>(task: () => Promise<T>): Promise<T> {
-  const next = heicWorkerQueue.then(task, task);
-  heicWorkerQueue = next.then(
-    () => undefined,
-    () => undefined
-  );
-  return next;
-}
+const TARGET_MINI_JPEG_BYTES = 220 * 1024;
 
 export function isHeicSignatureFast(file: File): boolean {
   const mime = (file.type || '').toLowerCase().trim();
@@ -59,26 +45,21 @@ export function isAcceptedImageFile(file: File): boolean {
   const mime = (file.type || '').toLowerCase().trim();
   if (mime.startsWith('image/')) return true;
   if (IMAGE_EXT_RE.test(file.name || '')) return true;
+  if (!mime && file.size > 12) return true;
   return false;
 }
 
-/**
- * Reads the first 32 bytes to detect an ISO-BMFF HEIC/HEIF container
- * (major brand or compatible brands) even if the OS omitted MIME type
- * or renamed the file extension.
- */
 async function detectHeicByMagicBytes(file: File): Promise<boolean> {
   if (isHeicSignatureFast(file)) return true;
   if (typeof Blob === 'undefined' || file.size < 12) return false;
   try {
-    const headerLen = Math.min(32, file.size);
+    const headerLen = Math.min(64, file.size);
     const slice = await file.slice(0, headerLen).arrayBuffer();
     const bytes = new Uint8Array(slice);
     const boxType = String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]);
     if (boxType !== 'ftyp') return false;
     const majorBrand = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]).toLowerCase();
     if (HEIC_BRAND_SET.has(majorBrand)) return true;
-    // Skip native AVIF containers, but inspect compatible brands for miaf/mp4 HEIF wrappers
     if (majorBrand === 'avif' || majorBrand === 'avis') return false;
     for (let offset = 16; offset + 4 <= bytes.length; offset += 4) {
       const compat = String.fromCharCode(
@@ -135,7 +116,7 @@ function loadViaNativeImage(blob: Blob): Promise<HTMLImageElement> {
   });
 }
 
-async function encodeCanvasToFile(
+async function encodeCanvasOnce(
   source: HTMLImageElement | ImageBitmap,
   srcWidth: number,
   srcHeight: number,
@@ -144,8 +125,8 @@ async function encodeCanvasToFile(
   quality: number,
   fileName: string
 ): Promise<File> {
-  let width = srcWidth;
-  let height = srcHeight;
+  let width = Math.max(1, srcWidth);
+  let height = Math.max(1, srcHeight);
 
   if (width > maxDimension || height > maxDimension) {
     if (width >= height) {
@@ -166,7 +147,6 @@ async function encodeCanvasToFile(
   }
 
   if (outputType === 'image/jpeg') {
-    // Paint clean white backing before flattening into JPEG
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, width, height);
   }
@@ -176,6 +156,9 @@ async function encodeCanvasToFile(
   const blob = await new Promise<Blob | null>((resolve) => {
     canvas.toBlob((b) => resolve(b), outputType, quality);
   });
+
+  canvas.width = 0;
+  canvas.height = 0;
 
   if (!blob) {
     throw new Error('Canvas encoding returned empty blob');
@@ -187,76 +170,92 @@ async function encodeCanvasToFile(
   });
 }
 
-async function transcodeHeicInBackground(
+async function encodeAdaptiveMiniJpeg(
+  source: HTMLImageElement | ImageBitmap,
+  srcWidth: number,
+  srcHeight: number,
+  maxDimension: number,
+  initialQuality: number,
+  fileName: string,
+  targetBytes = TARGET_MINI_JPEG_BYTES
+): Promise<File> {
+  const attempts: Array<{ dim: number; q: number }> = [
+    { dim: maxDimension, q: Math.min(0.82, initialQuality) },
+    { dim: maxDimension, q: 0.7 },
+    { dim: Math.min(maxDimension, 1080), q: 0.62 },
+    { dim: Math.min(maxDimension, 920), q: 0.54 },
+  ];
+
+  let smallest: File | null = null;
+  for (const step of attempts) {
+    const candidate = await encodeCanvasOnce(
+      source,
+      srcWidth,
+      srcHeight,
+      step.dim,
+      'image/jpeg',
+      step.q,
+      fileName
+    );
+    if (!smallest || candidate.size < smallest.size) {
+      smallest = candidate;
+    }
+    if (candidate.size <= targetBytes) {
+      return candidate;
+    }
+  }
+  return smallest!;
+}
+
+async function transcodeNativeHeicToMiniJpeg(
   file: File,
   maxDimension: number,
   quality: number
 ): Promise<File> {
   const jpgName = toJpgFilename(file.name);
 
-  // Tier 1: Native OS/Browser decoder (iOS Safari / macOS Safari decodes HEIC natively)
+  if (typeof createImageBitmap === 'function') {
+    let bmp: ImageBitmap | null = null;
+    try {
+      bmp = await createImageBitmap(file);
+      if (bmp.width > 0 && bmp.height > 0) {
+        return await encodeAdaptiveMiniJpeg(
+          bmp,
+          bmp.width,
+          bmp.height,
+          maxDimension,
+          quality,
+          jpgName
+        );
+      }
+    } catch {
+      // Fall through to HTMLImageElement attempt
+    } finally {
+      bmp?.close?.();
+    }
+  }
+
   try {
     const img = await loadViaNativeImage(file);
-    return await encodeCanvasToFile(
+    return await encodeAdaptiveMiniJpeg(
       img,
       img.naturalWidth || img.width,
       img.naturalHeight || img.height,
       maxDimension,
-      'image/jpeg',
       quality,
       jpgName
     );
   } catch {
-    // Expected on Chrome/Windows/Android — proceed to Web Worker / Server pipeline
+    throw new Error(
+      'Format HEIC hanya didukung langsung dari iPhone/Safari. Di perangkat ini, silakan gunakan foto JPG, PNG, atau WebP.'
+    );
   }
-
-  // Tier 2: Client Web Worker background conversion via dynamically loaded heic2any
-  try {
-    const converted = await enqueueHeicWorkerTask(async () => {
-      const heic2anyMod = await import('heic2any');
-      const heic2anyFn =
-        heic2anyMod.default ?? (heic2anyMod as unknown as typeof heic2anyMod.default);
-      return heic2anyFn({
-        blob: file,
-        toType: 'image/jpeg',
-        quality: Math.min(0.95, Math.max(quality, 0.88)),
-      });
-    });
-    const outBlob = Array.isArray(converted) ? converted[0] : converted;
-    if (outBlob && outBlob.size > 0) {
-      const jpgFile = new File([outBlob], jpgName, {
-        type: 'image/jpeg',
-        lastModified: Date.now(),
-      });
-      // Re-run Canvas resize if oversized (> maxDimension or > 450KB)
-      try {
-        const img = await loadViaNativeImage(jpgFile);
-        return await encodeCanvasToFile(
-          img,
-          img.naturalWidth || img.width,
-          img.naturalHeight || img.height,
-          maxDimension,
-          'image/jpeg',
-          quality,
-          jpgName
-        );
-      } catch {
-        return jpgFile;
-      }
-    }
-  } catch (workerErr) {
-    console.warn('[ImagePipeline] Client HEIC worker decode failed:', workerErr);
-  }
-
-  throw new Error(
-    'Format foto HEIC/HEIF tidak dapat didekode oleh perangkat ini. Coba simpan sebagai JPG atau pilih foto lain.'
-  );
 }
 
 export async function compressImageFile(
   file: File,
-  maxDimension = 1400,
-  quality = 0.84
+  maxDimension = 1280,
+  quality = 0.8
 ): Promise<File> {
   if (typeof window === 'undefined') {
     return file;
@@ -264,16 +263,12 @@ export async function compressImageFile(
 
   const isHeic = await detectHeicByMagicBytes(file);
   if (isHeic) {
-    // HEIC/HEIF MUST always be transcoded to .jpg regardless of byte size
-    return transcodeHeicInBackground(file, maxDimension, quality);
+    // Converts natively on iPhone/iPad/Safari into a universal mini .jpg
+    return transcodeNativeHeicToMiniJpeg(file, maxDimension, quality);
   }
 
-  if (!isAcceptedImageFile(file)) {
-    return file;
-  }
+  const mime = (file.type || '').toLowerCase().trim();
 
-  // Skip animated GIFs & vector SVGs to preserve frames and crispness
-  const mime = (file.type || '').toLowerCase();
   if (
     mime === 'image/gif' ||
     mime === 'image/svg+xml' ||
@@ -282,37 +277,47 @@ export async function compressImageFile(
     return file;
   }
 
-  const isJpeg = mime === 'image/jpeg' || /\.(jpe?g)$/i.test(file.name || '');
+  const isJpeg =
+    mime === 'image/jpeg' || mime === 'image/jpg' || /\.(jpe?g)$/i.test(file.name || '');
 
-  // Lightweight standard JPEG/PNG files (< 250KB) pass through instantly
-  if (file.size < 250 * 1024 && (isJpeg || mime === 'image/png' || mime === 'image/webp')) {
+  if (file.size < 180 * 1024 && (isJpeg || mime === 'image/png' || mime === 'image/webp')) {
     return file;
   }
 
   try {
     const img = await loadViaNativeImage(file);
+    const srcW = img.naturalWidth || img.width;
+    const srcH = img.naturalHeight || img.height;
     const isPng = mime === 'image/png' || /\.png$/i.test(file.name || '');
-    // Preserve PNG only when transparent pixels exist; otherwise convert opaque PNG/WebP/BMP -> JPEG
     const keepPng = isPng && imageHasTransparency(img);
-    const outputType: 'image/jpeg' | 'image/png' = keepPng ? 'image/png' : 'image/jpeg';
-    const ext = outputType === 'image/png' ? 'png' : 'jpg';
-    const baseName = (file.name || 'photo').replace(/\.[^.]+$/, '');
 
-    const compressed = await encodeCanvasToFile(
+    if (keepPng) {
+      const baseName = (file.name || 'photo').replace(/\.[^.]+$/, '');
+      const compressedPng = await encodeCanvasOnce(
+        img,
+        srcW,
+        srcH,
+        maxDimension,
+        'image/png',
+        quality,
+        `${baseName}.png`
+      );
+      return compressedPng.size < file.size ? compressedPng : file;
+    }
+
+    const miniJpg = await encodeAdaptiveMiniJpeg(
       img,
-      img.naturalWidth || img.width,
-      img.naturalHeight || img.height,
+      srcW,
+      srcH,
       maxDimension,
-      outputType,
       quality,
-      `${baseName}.${ext}`
+      toJpgFilename(file.name)
     );
 
-    // Keep smaller of the two when original format is already JPEG or transparent PNG
-    if (compressed.size >= file.size && (isJpeg || keepPng)) {
+    if (isJpeg && miniJpg.size >= file.size) {
       return file;
     }
-    return compressed;
+    return miniJpg;
   } catch {
     return file;
   }

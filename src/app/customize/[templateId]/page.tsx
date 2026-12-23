@@ -17,6 +17,7 @@ import {
   Music,
   PenLine,
   QrCode,
+  RotateCcw,
   Save,
   Smartphone,
   Square,
@@ -36,7 +37,14 @@ import {
   type EditorPageGroup,
   type EditorSubsectionGroup,
 } from '@/lib/templatePages';
-import type { TemplateEditorBridge } from '@/components/CanvasEditable';
+import {
+  DEFAULT_PHOTO_FRAME,
+  isDefaultPhotoFrame,
+  normalizePhotoFrame,
+  PhotoFramesProvider,
+  type PhotoFrame,
+  type TemplateEditorBridge,
+} from '@/components/CanvasEditable';
 import * as storage from '@/lib/storage';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import {
@@ -68,6 +76,7 @@ function buildMockSite(
   templateId: string,
   formData: Record<string, any>,
   fieldFonts: Record<string, string>,
+  photoFrames: Record<string, PhotoFrame>,
   qrShape: QrShapeId
 ): Site {
   const template = getTemplateById(templateId);
@@ -84,7 +93,7 @@ function buildMockSite(
     userId: 'preview',
     templateId,
     slug: 'preview',
-    customization: { ...formData, fieldFonts },
+    customization: { ...formData, fieldFonts, photoFrames },
     colorScheme: scheme,
     font: formData.fontFamily ?? (templateId === 'sage-lily' ? 'Adelora' : 'Gilroy'),
     qrConfig: {
@@ -108,37 +117,39 @@ function LiveTemplatePreview({
   site: Site;
   editorBridge: TemplateEditorBridge;
 }) {
+  const frames = site.customization?.photoFrames as Record<string, PhotoFrame> | undefined;
+  let content: React.ReactNode;
   if (templateId === 'sakura-gift') {
-    return <SakuraGift site={site} editorBridge={editorBridge} />;
+    content = <SakuraGift site={site} editorBridge={editorBridge} />;
+  } else if (templateId === 'velvet-letter') {
+    content = <VelvetLetter site={site} editorBridge={editorBridge} />;
+  } else if (templateId === 'sage-lily') {
+    content = <SageLily site={site} editorBridge={editorBridge} />;
+  } else {
+    const col = site.colorScheme;
+    const c = site.customization;
+    content = (
+      <div
+        style={{
+          minHeight: '100%',
+          background: col.background,
+          color: col.text,
+          fontFamily: `"${site.font}", sans-serif`,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '3rem 1.5rem',
+          textAlign: 'center',
+        }}
+      >
+        <p style={{ fontSize: '2.25rem', fontWeight: 700, color: col.primary }}>
+          {String(c.recipient_name || c.title || 'Invigift Preview')}
+        </p>
+      </div>
+    );
   }
-  if (templateId === 'velvet-letter') {
-    return <VelvetLetter site={site} editorBridge={editorBridge} />;
-  }
-  if (templateId === 'sage-lily') {
-    return <SageLily site={site} editorBridge={editorBridge} />;
-  }
-  const col = site.colorScheme;
-  const c = site.customization;
-  return (
-    <div
-      style={{
-        minHeight: '100%',
-        background: col.background,
-        color: col.text,
-        fontFamily: `"${site.font}", sans-serif`,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '3rem 1.5rem',
-        textAlign: 'center',
-      }}
-    >
-      <p style={{ fontSize: '2.25rem', fontWeight: 700, color: col.primary }}>
-        {String(c.recipient_name || c.title || 'Invigift Preview')}
-      </p>
-    </div>
-  );
+  return <PhotoFramesProvider frames={frames}>{content}</PhotoFramesProvider>;
 }
 
 const isUploadedMedia = (val: unknown): val is string =>
@@ -424,6 +435,7 @@ function CustomizeInner() {
   const [existingSiteRecord, setExistingSiteRecord] = useState<Site | null>(null);
   const [formData, setFormData] = useState<Record<string, any>>({});
   const [fieldFonts, setFieldFonts] = useState<Record<string, string>>({});
+  const [photoFrames, setPhotoFrames] = useState<Record<string, PhotoFrame>>({});
   const [slug, setSlug] = useState('');
   const [qrShape, setQrShape] = useState<QrShapeId>('rounded');
 
@@ -449,6 +461,7 @@ function CustomizeInner() {
 
   const [selectedFieldId, setSelectedFieldId] = useState<string | null>(null);
   const [editingFieldId, setEditingFieldId] = useState<string | null>(null);
+  const [adjustingPhotoFieldId, setAdjustingPhotoFieldId] = useState<string | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [uploadingFields, setUploadingFields] = useState<
@@ -471,6 +484,7 @@ function CustomizeInner() {
   const suppressTabClickRef = useRef<boolean>(false);
   const wheelCooldownRef = useRef<number>(0);
   const scrollHideTimerRef = useRef<number | null>(null);
+  const sheetBeforePhotoAdjustRef = useRef<MobileSheetState | null>(null);
 
   useEffect(() => {
     return () => {
@@ -743,6 +757,7 @@ function CustomizeInner() {
           setFormData(initial);
           setSlug(found.slug);
           setFieldFonts((custom.fieldFonts as Record<string, string>) || {});
+          setPhotoFrames((custom.photoFrames as Record<string, PhotoFrame>) || {});
           if (
             found.qrConfig?.shape &&
             QR_SHAPE_OPTIONS.some((s) => s.id === found!.qrConfig.shape)
@@ -775,6 +790,7 @@ function CustomizeInner() {
               setQrShape(saved.qrShape as QrShapeId);
             }
             if (saved.fieldFonts) setFieldFonts(saved.fieldFonts);
+            if (saved.photoFrames) setPhotoFrames(saved.photoFrames);
           }
         }
       } catch {}
@@ -798,6 +814,7 @@ function CustomizeInner() {
         slug,
         qrShape,
         fieldFonts,
+        photoFrames,
         userId: user?.id,
       };
       for (const f of storage.MEDIA_FIELDS) {
@@ -811,7 +828,7 @@ function CustomizeInner() {
       } catch {}
     }, 800);
     return () => clearTimeout(timer);
-  }, [formData, slug, qrShape, fieldFonts, templateId, editSiteId, user?.id]);
+  }, [formData, slug, qrShape, fieldFonts, photoFrames, templateId, editSiteId, user?.id]);
 
   const tr = useCallback(
     (id: string, en: string) => (language === 'id' ? id : en),
@@ -828,6 +845,28 @@ function CustomizeInner() {
 
   const clearFieldFont = useCallback((fieldId: string) => {
     setFieldFonts((prev) => {
+      const next = { ...prev };
+      delete next[fieldId];
+      return next;
+    });
+  }, []);
+
+  const handleChangePhotoFrame = useCallback((fieldId: string, frame: PhotoFrame) => {
+    const normalized = normalizePhotoFrame(frame);
+    setPhotoFrames((prev) => {
+      if (isDefaultPhotoFrame(normalized)) {
+        if (!(fieldId in prev)) return prev;
+        const next = { ...prev };
+        delete next[fieldId];
+        return next;
+      }
+      return { ...prev, [fieldId]: normalized };
+    });
+  }, []);
+
+  const resetPhotoFrame = useCallback((fieldId: string) => {
+    setPhotoFrames((prev) => {
+      if (!(fieldId in prev)) return prev;
       const next = { ...prev };
       delete next[fieldId];
       return next;
@@ -857,7 +896,7 @@ function CustomizeInner() {
       if (!rawFile) return;
 
       const isAudioField = fieldsById.get(fieldId)?.type === 'audio';
-      const maxSizeMb = isAudioField ? 10 : 15;
+      const maxSizeMb = isAudioField ? 10 : 25;
       if (rawFile.size > maxSizeMb * 1024 * 1024) {
         alert(
           tr(
@@ -872,8 +911,8 @@ function CustomizeInner() {
       if (!isAudioField && !isImage) {
         alert(
           tr(
-            'Format file tidak didukung. Gunakan foto JPG, PNG, WebP, atau HEIC.',
-            'Unsupported file format. Please use JPG, PNG, WebP, or HEIC photos.'
+            'Format file tidak didukung. Gunakan foto JPG, PNG, atau WebP.',
+            'Unsupported file format. Please use JPG, PNG, or WebP photos.'
           )
         );
         return;
@@ -889,7 +928,7 @@ function CustomizeInner() {
       let file: File = rawFile;
       if (isImage) {
         try {
-          file = await compressImageFile(rawFile, 1400, 0.84);
+          file = await compressImageFile(rawFile, 1280, 0.8);
           if (!isCurrentJob()) return;
           setFieldUploadStage(fieldId, 'uploading');
         } catch (err) {
@@ -927,6 +966,7 @@ function CustomizeInner() {
               const r2Data = (await r2Res.json()) as { url?: string };
               if (r2Data.url) {
                 handleChange(fieldId, r2Data.url);
+                if (isImage) resetPhotoFrame(fieldId);
                 setFieldUploadStage(fieldId, null);
                 return;
               }
@@ -962,6 +1002,7 @@ function CustomizeInner() {
           if (!uploadError) {
             const { data } = supabase.storage.from('site-media').getPublicUrl(filePath);
             handleChange(fieldId, data.publicUrl);
+            if (isImage) resetPhotoFrame(fieldId);
             setFieldUploadStage(fieldId, null);
             return;
           }
@@ -977,6 +1018,7 @@ function CustomizeInner() {
       reader.onload = (e) => {
         if (!isCurrentJob()) return;
         handleChange(fieldId, e.target?.result);
+        if (isImage) resetPhotoFrame(fieldId);
         setFieldUploadStage(fieldId, null);
       };
       reader.onerror = () => {
@@ -985,13 +1027,14 @@ function CustomizeInner() {
       };
       reader.readAsDataURL(file);
     },
-    [fieldsById, handleChange, setFieldUploadStage, tr, user]
+    [fieldsById, handleChange, resetPhotoFrame, setFieldUploadStage, tr, user]
   );
 
   // Auto-expand parent Page/Subsection and auto-scroll directly to the selected field card
   const selectAndScrollToField = useCallback(
     (fieldId: string) => {
       setSelectedFieldId(fieldId);
+      setAdjustingPhotoFieldId((curr) => (curr === fieldId ? curr : null));
       setActiveSection('content');
 
       if (typeof window !== 'undefined') {
@@ -1037,16 +1080,68 @@ function CustomizeInner() {
     [selectAndScrollToField]
   );
 
+  const startPhotoAdjust = useCallback(
+    (fieldId: string) => {
+      setEditingFieldId(null);
+      setSelectedFieldId(fieldId);
+      setAdjustingPhotoFieldId((prev) => {
+        if (!prev && typeof window !== 'undefined' && window.innerWidth <= 900) {
+          sheetBeforePhotoAdjustRef.current = mobileSheetState;
+        }
+        return fieldId;
+      });
+    },
+    [mobileSheetState]
+  );
+
+  const endPhotoAdjust = useCallback(() => {
+    setAdjustingPhotoFieldId(null);
+    if (sheetBeforePhotoAdjustRef.current !== null) {
+      setMobileSheetState(sheetBeforePhotoAdjustRef.current);
+      sheetBeforePhotoAdjustRef.current = null;
+    }
+  }, []);
+
+  // Close floating photo control bar on Esc / Enter or tap/click outside the bar & edited photo
+  useEffect(() => {
+    if (!adjustingPhotoFieldId) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.key === 'Enter') {
+        e.preventDefault();
+        endPhotoAdjust();
+      }
+    };
+
+    const onPointerDownCapture = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('[data-photo-adjust-bar="1"]')) return;
+      if (target.closest(`[data-canvas-field="${adjustingPhotoFieldId}"]`)) return;
+      endPhotoAdjust();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDownCapture, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDownCapture, true);
+    };
+  }, [adjustingPhotoFieldId, endPhotoAdjust]);
+
   const editorBridge: TemplateEditorBridge = useMemo(
     () => ({
       activePageId,
       activeSlideIndex,
       selectedFieldId,
       editingFieldId,
+      photoFrames,
+      adjustingPhotoFieldId,
       onSelectField: (fid: string) => {
         selectAndScrollToField(fid);
       },
       onStartInlineEdit: (fid: string) => {
+        endPhotoAdjust();
         setEditingFieldId(fid);
       },
       onEndInlineEdit: () => {
@@ -1058,11 +1153,24 @@ function CustomizeInner() {
       onTriggerPhotoUpload: (fid: string) => {
         triggerPhotoOrAudioUpload(fid);
       },
+      onStartPhotoAdjust: (fid: string) => {
+        startPhotoAdjust(fid);
+      },
+      onEndPhotoAdjust: () => {
+        endPhotoAdjust();
+      },
+      onChangePhotoFrame: (fid: string, frame: PhotoFrame) => {
+        handleChangePhotoFrame(fid, frame);
+      },
       onActivePageChange: (nextPageId: string) => {
+        if (templateId !== 'sage-lily') {
+          endPhotoAdjust();
+        }
         setActivePageId(nextPageId);
         setOpenPages((prev) => ({ ...prev, [nextPageId]: true }));
       },
       onActiveSlideChange: (nextIdx: number) => {
+        endPhotoAdjust();
         setActiveSlideIndex(nextIdx);
       },
     }),
@@ -1071,15 +1179,21 @@ function CustomizeInner() {
       activeSlideIndex,
       selectedFieldId,
       editingFieldId,
+      photoFrames,
+      adjustingPhotoFieldId,
       selectAndScrollToField,
       handleChange,
       triggerPhotoOrAudioUpload,
+      startPhotoAdjust,
+      endPhotoAdjust,
+      handleChangePhotoFrame,
+      templateId,
     ]
   );
 
   const mockSite = useMemo(
-    () => buildMockSite(templateId, formData, fieldFonts, qrShape),
-    [templateId, formData, fieldFonts, qrShape]
+    () => buildMockSite(templateId, formData, fieldFonts, photoFrames, qrShape),
+    [templateId, formData, fieldFonts, photoFrames, qrShape]
   );
 
   if (loading || !user) {
@@ -1197,7 +1311,11 @@ function CustomizeInner() {
 
     setSaving(true);
 
-    const customizationPayload: Record<string, any> = { ...formData, fieldFonts };
+    const customizationPayload: Record<string, any> = {
+      ...formData,
+      fieldFonts,
+      photoFrames,
+    };
     const schemeIdx = typeof formData.colorScheme === 'number' ? formData.colorScheme : 0;
     const scheme = template.colorSchemes[schemeIdx] ?? {
       primary: '#E8547A',
@@ -1311,9 +1429,10 @@ function CustomizeInner() {
 
     if (field.type === 'photo') {
       const isDragging = draggingFieldId === field.id;
+      const currentFrame = normalizePhotoFrame(photoFrames[field.id] ?? DEFAULT_PHOTO_FRAME);
       const uploadStatusLabel =
         uploadStage === 'converting'
-          ? tr('Mengonversi HEIC ke JPG...', 'Converting HEIC to JPG...')
+          ? tr('Memproses foto...', 'Processing photo...')
           : tr('Mengompresi & mengunggah...', 'Compressing & uploading...');
       return (
         <div
@@ -1354,7 +1473,7 @@ function CustomizeInner() {
               e.stopPropagation();
               setDraggingFieldId(null);
               const dropped = e.dataTransfer.files?.[0] ?? null;
-              if (dropped && isAcceptedImageFile(dropped)) {
+              if (dropped) {
                 setSelectedFieldId(field.id);
                 handleFile(field.id, dropped);
               }
@@ -1362,7 +1481,12 @@ function CustomizeInner() {
           >
             {isUploadedMedia(val) ? (
               <>
-                <img src={val} alt={label} className={styles.uploadThumb} />
+                <img
+                  src={val}
+                  alt={label}
+                  className={styles.uploadThumb}
+                  style={{ objectPosition: `${currentFrame.x}% ${currentFrame.y}%` }}
+                />
                 <div className={styles.uploadInfo}>
                   <p className={styles.uploadSuccess}>
                     {isUploading
@@ -1395,8 +1519,8 @@ function CustomizeInner() {
                     {isUploading
                       ? tr('Berjalan di latar belakang, tetap bisa lanjut edit', 'Running in background, keep editing')
                       : tr(
-                          'JPG, PNG, WebP, HEIC (otomatis ke JPG, maks. 15MB)',
-                          'JPG, PNG, WebP, HEIC (auto JPG, max 15MB)'
+                          'JPG, PNG, WebP (otomatis dikompresi, maks. 25MB)',
+                          'JPG, PNG, WebP (auto compressed, max 25MB)'
                         )}
                   </p>
                 </div>
@@ -1806,7 +1930,7 @@ function CustomizeInner() {
                 fileInputRefs.current[f.id] = el;
               }}
               type="file"
-              accept={f.type === 'audio' ? 'audio/*' : 'image/*,.heic,.heif'}
+              accept={f.type === 'audio' ? 'audio/*' : 'image/*'}
               onChange={(e) => {
                 const chosen = e.target.files?.[0] ?? null;
                 e.currentTarget.value = '';
@@ -2078,8 +2202,8 @@ function CustomizeInner() {
             </div>
             <span className={styles.canvasTip}>
               {tr(
-                'Klik elemen untuk pilih • Klik 2x teks untuk edit langsung',
-                'Click element to select • Double-click text to edit inline'
+                'Seret foto untuk atur posisi • Klik 2x foto/teks untuk edit',
+                'Drag photo to reposition • Double-click photo or text to edit'
               )}
             </span>
           </div>
@@ -2093,7 +2217,7 @@ function CustomizeInner() {
                   : styles.floatingCanvasDesktop
               }`}
             >
-              <div className={styles.canvasViewport}>
+              <div className={styles.canvasViewport} data-canvas-viewport="1">
                 <LiveTemplatePreview
                   templateId={templateId}
                   site={mockSite}
@@ -2114,6 +2238,98 @@ function CustomizeInner() {
               />
             </div>
           </div>
+
+          {adjustingPhotoFieldId && (() => {
+            const activeFrame = normalizePhotoFrame(
+              photoFrames[adjustingPhotoFieldId] ?? DEFAULT_PHOTO_FRAME
+            );
+            const canResetActive = !isDefaultPhotoFrame(activeFrame);
+            return (
+              <div
+                data-photo-adjust-bar="1"
+                className={styles.floatingPhotoBar}
+                role="toolbar"
+                aria-label={tr('Kontrol cepat foto', 'Photo quick controls')}
+              >
+                <button
+                  type="button"
+                  className={styles.floatingPhotoStepBtn}
+                  onClick={() =>
+                    handleChangePhotoFrame(adjustingPhotoFieldId, {
+                      ...activeFrame,
+                      zoom: activeFrame.zoom - 0.15,
+                    })
+                  }
+                  aria-label={tr('Perkecil foto', 'Zoom out')}
+                >
+                  -
+                </button>
+                <input
+                  type="range"
+                  min={100}
+                  max={260}
+                  step={5}
+                  value={Math.round(activeFrame.zoom * 100)}
+                  onChange={(e) =>
+                    handleChangePhotoFrame(adjustingPhotoFieldId, {
+                      ...activeFrame,
+                      zoom: Number(e.target.value) / 100,
+                    })
+                  }
+                  className={styles.floatingPhotoSlider}
+                  aria-label={tr('Skala zoom foto', 'Photo zoom level')}
+                />
+                <button
+                  type="button"
+                  className={styles.floatingPhotoStepBtn}
+                  onClick={() =>
+                    handleChangePhotoFrame(adjustingPhotoFieldId, {
+                      ...activeFrame,
+                      zoom: activeFrame.zoom + 0.15,
+                    })
+                  }
+                  aria-label={tr('Perbesar foto', 'Zoom in')}
+                >
+                  +
+                </button>
+                <span className={styles.floatingPhotoPercent}>
+                  {Math.round(activeFrame.zoom * 100)}%
+                </span>
+                {canResetActive && (
+                  <button
+                    type="button"
+                    className={styles.floatingPhotoResetBtn}
+                    onClick={() => resetPhotoFrame(adjustingPhotoFieldId)}
+                    title={tr('Kembalikan posisi awal', 'Reset photo framing')}
+                    aria-label={tr('Reset posisi foto', 'Reset photo framing')}
+                  >
+                    <RotateCcw size={13} strokeWidth={2.1} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={styles.floatingPhotoDoneBtn}
+                  onClick={endPhotoAdjust}
+                  title={tr('Selesai (Esc)', 'Done (Esc)')}
+                  aria-label={tr('Selesai atur foto', 'Finish adjusting photo')}
+                >
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </button>
+              </div>
+            );
+          })()}
         </main>
 
         {/* 4. Mobile Draggable 3-Tier Bottom Sheet (Down / Mid / Full Top) */}
@@ -2122,6 +2338,8 @@ function CustomizeInner() {
             mobileSheetRef.current = el;
           }}
           className={`${styles.mobileBottomSheet} ${
+            adjustingPhotoFieldId ? styles.mobileBottomSheetHidden : ''
+          } ${
             dragSheetHeight !== null ? styles.mobileBottomSheetDragging : ''
           } ${
             mobileSheetState === 'collapsed'
