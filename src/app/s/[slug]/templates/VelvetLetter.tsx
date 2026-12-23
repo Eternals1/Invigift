@@ -111,35 +111,39 @@ const MOBILE_EXTRA_FALLING_PETALS = [
   { id: 'mf7', img: PETAL_ASSETS[2], left: 78, size: 13, dur: 12.9, delay: -6.5, sway: -9, op: 0.45 },
 ];
 
-// 56 lightweight falling petals with sparse dried roses (smooth 60fps straight-down curtain)
-const CURTAIN_AVALANCHE_FLOWERS = Array.from({ length: 56 }, (_, i) => {
-  const petalPool = [
-    '/images/velvet-letter/petal-1.png',
-    '/images/velvet-letter/petal-3.png',
-    '/images/velvet-letter/petal-4.png',
-  ];
-  const isDriedRose = i % 6 === 2;
-  const img = isDriedRose
-    ? '/images/velvet-letter/dried-rose.png'
-    : petalPool[i % petalPool.length];
-  const size = isDriedRose
-    ? 124 + (i % 3) * 18
-    : 94 + (i % 4) * 18;
-  // Golden-angle horizontal spread keeps full edge-to-edge coverage without crowding
-  const leftPct = -10 + ((i * 37.618) % 112);
-  const wave = Math.floor(i / 18);
-  const rot0 = ((i * 47) % 100) - 50;
-  const rot1 = rot0 + (i % 2 === 0 ? 1 : -1) * (85 + (i % 3) * 28);
+// Deterministic Sakura-style "pile up & wind blow" curtain using ONLY fresh red roses & red petals (no dried roses)
+const CURTAIN_AVALANCHE_FLOWERS = Array.from({ length: 140 }, (_, i) => {
+  const hash = (seed: number) => {
+    const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  const isFlower = i % 3 === 0; // 33% lush fresh red roses, 67% fresh red rose petals
+  const img = isFlower
+    ? '/images/velvet-letter/floral-corner-br.png'
+    : PETAL_ASSETS[i % PETAL_ASSETS.length];
+  const size = isFlower
+    ? Math.round(hash(i * 3 + 1) * 145 + 150)
+    : Math.round(hash(i * 3 + 2) * 58 + 56);
+  const left = Number((hash(i * 5 + 3) * 140 - 20).toFixed(2));
+  const top = Number((hash(i * 7 + 4) * 140 - 20).toFixed(2));
+  const rot = Math.round(hash(i * 11 + 5) * 360);
+  const enterDelay = Number((hash(i * 13 + 6) * 0.7).toFixed(3));
+  const windDelay = Number((1.3 + hash(i * 17 + 7) * 0.5).toFixed(3));
+  const windX = Number((hash(i * 19 + 8) * 80 + 100).toFixed(1));
+  const windY = Number(((hash(i * 23 + 9) * 100 - 50) - 40).toFixed(1));
+  const windRot = Math.round(hash(i * 29 + 10) * 720);
   return {
     id: i,
     img,
-    left: Number(leftPct.toFixed(1)),
     size,
-    dur: Number((1.16 + (i % 5) * 0.065).toFixed(3)),
-    delay: Number((wave * 0.11 + (i % 11) * 0.018).toFixed(3)),
-    sway: 0,
-    rot0,
-    rot1,
+    left,
+    top,
+    rot,
+    enterDelay,
+    windDelay,
+    windX,
+    windY,
+    windRot,
   };
 });
 
@@ -551,18 +555,18 @@ export default function VelvetLetter({
       setFlowerCurtainPhase('covering');
     }, 780);
 
-    // Swap to Page 2 cleanly as the straight-down petal curtain sweeps past mid-screen
+    // Swap to Page 2 cleanly right at full pile-up coverage (+1200ms) right before the wind sweeps them away (+1300ms)
     const tPeakSwitch = window.setTimeout(() => {
       setUnsealStage(0);
       if (!(editorBridge && stayOnPageInEditor)) {
         navigateToPage('counter');
       }
       setFlowerCurtainPhase('clearing');
-    }, 1480);
+    }, 1980);
 
     const tClearDone = window.setTimeout(() => {
       setFlowerCurtainPhase('idle');
-    }, 2680);
+    }, 3450);
 
     timersRef.current.push(tFlap, tRiseAndAvalanche, tPeakSwitch, tClearDone);
   };
@@ -797,7 +801,7 @@ export default function VelvetLetter({
           ))}
       </div>
 
-      {/* Pure Dense Speed-Ramped Flower Curtain Transition (Zero Backdrop Tint #3) */}
+      {/* Sakura-Style Pile-Up & Wind-Blow Red Rose Curtain Transition */}
       {flowerCurtainPhase !== 'idle' && (
         <div
           key={`curtain-${curtainRunKey}`}
@@ -805,23 +809,41 @@ export default function VelvetLetter({
           aria-hidden="true"
         >
           {CURTAIN_AVALANCHE_FLOWERS.map((cf) => (
-            <img
+            <div
               key={cf.id}
-              src={cf.img}
-              alt=""
-              className={styles.curtainFlowerItem}
+              className={styles.curtainPileAnchor}
               style={
                 {
-                  '--cf-left': `${cf.left}%`,
-                  '--cf-size': `${cf.size}px`,
-                  '--cf-dur': `${cf.dur}s`,
-                  '--cf-delay': `${cf.delay}s`,
-                  '--cf-sway': `${cf.sway}px`,
-                  '--cf-rot0': `${cf.rot0}deg`,
-                  '--cf-rot1': `${cf.rot1}deg`,
+                  top: `${cf.top}%`,
+                  left: `${cf.left}%`,
+                  animationDelay: `${cf.enterDelay}s`,
                 } as React.CSSProperties
               }
-            />
+            >
+              <div
+                className={styles.curtainWindActor}
+                style={
+                  {
+                    animationDelay: `${cf.windDelay}s`,
+                    '--wx': `${cf.windX}vw`,
+                    '--wy': `${cf.windY}vh`,
+                    '--wrot': `${cf.windRot}deg`,
+                  } as React.CSSProperties
+                }
+              >
+                <img
+                  src={cf.img}
+                  alt=""
+                  loading="eager"
+                  className={styles.curtainFlowerItem}
+                  style={{
+                    width: `${cf.size}px`,
+                    height: `${cf.size}px`,
+                    transform: `rotate(${cf.rot}deg)`,
+                  }}
+                />
+              </div>
+            </div>
           ))}
         </div>
       )}

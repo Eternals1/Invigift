@@ -306,7 +306,7 @@
   }
 }
 
-/* Lightweight Straight-Down Flower Curtain Transition (Zero Mid-Screen Pause) */
+/* Sakura-Style Pile-Up & Wind-Blow Red Rose Curtain Transition */
 .flowerCurtainOverlay {
   position: fixed;
   inset: 0;
@@ -315,23 +315,41 @@
   overflow: hidden;
 }
 
-.curtainFlowerItem {
+.curtainPileAnchor {
   position: absolute;
-  top: 0;
-  left: var(--cf-left, 50%);
-  width: var(--cf-size, 108px);
-  height: var(--cf-size, 108px);
-  object-fit: contain;
-  animation: vlCurtainStraightFall var(--cf-dur, 1.25s) var(--cf-delay, 0s) linear forwards;
-  will-change: transform;
+  animation: vlPileEnter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  will-change: transform, opacity;
 }
 
-@keyframes vlCurtainStraightFall {
+.curtainWindActor {
+  animation: vlWindBlow 0.8s cubic-bezier(0.6, 0.02, 0.7, 0.05) both;
+  will-change: transform, opacity;
+}
+
+.curtainFlowerItem {
+  display: block;
+  object-fit: contain;
+}
+
+@keyframes vlPileEnter {
+  from {
+    transform: translateY(-120vh);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes vlWindBlow {
   0% {
-    transform: translate3d(0, -240px, 0) rotate(var(--cf-rot0, 0deg));
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 1;
   }
   100% {
-    transform: translate3d(0, calc(100vh + 260px), 0) rotate(var(--cf-rot1, 90deg));
+    transform: translate(var(--wx, 100vw), var(--wy, -20vh)) rotate(var(--wrot, 360deg)) scale(1.2);
+    opacity: 0;
   }
 }
 
