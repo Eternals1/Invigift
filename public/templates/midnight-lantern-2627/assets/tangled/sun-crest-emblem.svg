@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <defs>
+    <linearGradient id="sunGold" x1="20" y1="16" x2="180" y2="184" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF2C2" />
+      <stop offset="48%" stop-color="#E5B968" />
+      <stop offset="100%" stop-color="#B88435" />
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFF6D6" stop-opacity="0.95" />
+      <stop offset="55%" stop-color="#F2C46D" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#E5B968" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <circle cx="100" cy="100" r="88" fill="url(#sunGlow)" opacity="0.45" />
+  <!-- 8 Major Curved Tangled-Inspired Sunbeams -->
+  <g fill="url(#sunGold)">
+    <path d="M100 12 C106 36 94 48 100 62 C93 48 93 34 100 12 Z" />
+    <path d="M100 188 C94 164 106 152 100 138 C107 152 107 166 100 188 Z" />
+    <path d="M12 100 C36 94 48 106 62 100 C48 107 34 107 12 100 Z" />
+    <path d="M188 100 C164 106 152 94 138 100 C152 93 166 93 188 100 Z" />
+    <path d="M37.8 37.8 C58 51 58 66 69 71 C55 64 46 53 37.8 37.8 Z" />
+    <path d="M162.2 162.2 C142 149 142 134 131 129 C145 136 154 147 162.2 162.2 Z" />
+    <path d="M162.2 37.8 C149 58 134 58 129 69 C136 55 147 46 162.2 37.8 Z" />
+    <path d="M37.8 162.2 C51 142 66 142 71 131 C64 145 53 154 37.8 162.2 Z" />
+  </g>
+  <!-- 8 Secondary Fine Rays -->
+  <g stroke="url(#sunGold)" stroke-width="1.8" stroke-linecap="round" opacity="0.85">
+    <line x1="100" y1="60" x2="100" y2="26" transform="rotate(22.5 100 100)" />
+    <line x1="100" y1="60" x2="100" y2="26" transform="rotate(67.5 100 100)" />
+    <line x1="100" y1="60" x2="100" y2="26" transform="rotate(112.5 100 100)" />
+    <line x1="100" y1="60" x2="100" y2="26" transform="rotate(157.5 100 100)" />
+    <line x1="100" y1="60" x2="100" y2="26" transform="rotate(202.5 100 100)" />
+    <line x1="100" y1="60" x2="100" y2="26" transform="rotate(247.5 100 100)" />
+    <line x1="100" y1="60" x2="100" y2="26" transform="rotate(292.5 100 100)" />
+    <line x1="100" y1="60" x2="100" y2="26" transform="rotate(337.5 100 100)" />
+  </g>
+  <circle cx="100" cy="100" r="34" stroke="url(#sunGold)" stroke-width="2.2" fill="rgba(255, 240, 194, 0.14)" />
+  <circle cx="100" cy="100" r="27" stroke="url(#sunGold)" stroke-width="1" stroke-dasharray="3 3" />
+  <path d="M100 78 L105 95 L122 100 L105 105 L100 122 L95 105 L78 100 L95 95 Z" fill="url(#sunGold)" />
+</svg>

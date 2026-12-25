@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 112" fill="none">
+  <defs>
+    <linearGradient id="plaqueNavy" x1="0" y1="0" x2="440" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#101B3B" />
+      <stop offset="50%" stop-color="#16244D" />
+      <stop offset="100%" stop-color="#0D1632" />
+    </linearGradient>
+    <linearGradient id="plaqueGold" x1="16" y1="10" x2="424" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCE9B5" />
+      <stop offset="48%" stop-color="#E3B664" />
+      <stop offset="100%" stop-color="#AD7C32" />
+    </linearGradient>
+  </defs>
+
+  <!-- Scalloped Storybook Royal Plaque Body -->
+  <path
+    d="M38 14 H402 C408 26 418 34 428 56 C418 78 408 86 402 98 H38 C32 86 22 78 12 56 C22 34 32 26 38 14 Z"
+    fill="url(#plaqueNavy)"
+    stroke="url(#plaqueGold)"
+    stroke-width="2.2"
+  />
+  <path
+    d="M45 21 H395 C400 31 408 38 417 56 C408 74 400 81 395 91 H45 C40 81 32 74 23 56 C32 38 40 31 45 21 Z"
+    stroke="url(#plaqueGold)"
+    stroke-width="0.9"
+    stroke-opacity="0.58"
+  />
+
+  <!-- Left & Right Golden Starlight Accents -->
+  <path d="M36 56 L41 53.5 L43.5 48.5 L46 53.5 L51 56 L46 58.5 L43.5 63.5 L41 58.5 Z" fill="url(#plaqueGold)" />
+  <path d="M389 56 L394 53.5 L396.5 48.5 L399 53.5 L404 56 L399 58.5 L396.5 63.5 L394 58.5 Z" fill="url(#plaqueGold)" />
+</svg>

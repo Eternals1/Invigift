@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 560" fill="none">
+  <defs>
+    <linearGradient id="tagBackBg" x1="0" y1="0" x2="220" y2="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14224A" />
+      <stop offset="50%" stop-color="#0D1736" />
+      <stop offset="100%" stop-color="#091026" />
+    </linearGradient>
+    <linearGradient id="tagGold" x1="16" y1="16" x2="204" y2="544" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCEAB8" />
+      <stop offset="50%" stop-color="#DFAF5D" />
+      <stop offset="100%" stop-color="#A6762D" />
+    </linearGradient>
+  </defs>
+
+  <path
+    d="M36 16 H184 L208 42 V534 C208 543 201 550 192 550 H28 C19 550 12 543 12 534 V42 L36 16 Z"
+    fill="url(#tagBackBg)"
+    stroke="url(#tagGold)"
+    stroke-width="2.4"
+  />
+  <path
+    d="M42 25 H178 L199 47 V529 C199 535 194 540 188 540 H32 C26 540 21 535 21 529 V47 L42 25 Z"
+    stroke="url(#tagGold)"
+    stroke-width="1"
+    stroke-opacity="0.58"
+  />
+
+  <!-- Top Brass Eyelet -->
+  <circle cx="110" cy="36" r="6.5" fill="#091026" stroke="url(#tagGold)" stroke-width="2.4" />
+
+  <!-- Center Royal Sun & Vine Filigree -->
+  <g transform="translate(110, 280)">
+    <circle cx="0" cy="0" r="56" stroke="url(#tagGold)" stroke-width="1.2" stroke-opacity="0.45" />
+    <circle cx="0" cy="0" r="42" stroke="url(#tagGold)" stroke-width="1.4" stroke-dasharray="4 4" />
+    <g fill="url(#tagGold)">
+      <path d="M0 -72 C5 -48 -5 -36 0 -24 C-6 -38 -6 -50 0 -72 Z" />
+      <path d="M0 72 C-5 48 5 36 0 24 C6 38 6 50 0 72 Z" />
+      <path d="M-72 0 C-48 -5 -36 5 -24 0 C-38 6 -50 6 -72 0 Z" />
+      <path d="M72 0 C48 5 36 -5 24 0 C38 -6 50 -6 72 0 Z" />
+      <path d="M-48 -48 C-30 -35 -30 -24 -20 -18 C-32 -25 -40 -35 -48 -48 Z" />
+      <path d="M48 48 C30 35 30 24 20 18 C32 25 40 35 48 48 Z" />
+      <path d="M48 -48 C35 -30 24 -30 18 -20 C25 -32 35 -40 48 -48 Z" />
+      <path d="M-48 48 C-35 30 -24 30 -18 20 C-25 32 -35 40 -48 48 Z" />
+      <path d="M0 -18 L4.5 -4.5 L18 0 L4.5 4.5 L0 18 L-4.5 4.5 L-18 0 L-4.5 -4.5 Z" />
+    </g>
+    <!-- Vertical Botanical Stem Lines -->
+    <line x1="0" y1="-165" x2="0" y2="-92" stroke="url(#tagGold)" stroke-width="1.2" stroke-opacity="0.55" />
+    <line x1="0" y1="92" x2="0" y2="165" stroke="url(#tagGold)" stroke-width="1.2" stroke-opacity="0.55" />
+    <circle cx="0" cy="-172" r="3.5" fill="url(#tagGold)" />
+    <circle cx="0" cy="172" r="3.5" fill="url(#tagGold)" />
+  </g>
+</svg>

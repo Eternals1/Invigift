@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" fill="none">
+  <defs>
+    <radialGradient id="lotusHalo" cx="50%" cy="48%" r="50%">
+      <stop offset="0%" stop-color="#FFF7D6" stop-opacity="0.95" />
+      <stop offset="38%" stop-color="#FFC96B" stop-opacity="0.52" />
+      <stop offset="100%" stop-color="#E88A38" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="petalOuter" x1="120" y1="30" x2="120" y2="124" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF6DF" />
+      <stop offset="55%" stop-color="#F9CFA0" />
+      <stop offset="100%" stop-color="#D6835C" />
+    </linearGradient>
+    <linearGradient id="petalInner" x1="120" y1="24" x2="120" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFDF2" />
+      <stop offset="60%" stop-color="#FFE19C" />
+      <stop offset="100%" stop-color="#E89E54" />
+    </linearGradient>
+    <linearGradient id="lilyPad" x1="40" y1="112" x2="200" y2="134" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#17383B" />
+      <stop offset="50%" stop-color="#26524B" />
+      <stop offset="100%" stop-color="#112A30" />
+    </linearGradient>
+  </defs>
+
+  <!-- Warm Candle Halo -->
+  <ellipse cx="120" cy="84" rx="98" ry="62" fill="url(#lotusHalo)" />
+
+  <!-- Water Reflection Shimmer -->
+  <ellipse cx="120" cy="134" rx="76" ry="11" fill="#FFB95E" opacity="0.28" />
+  <ellipse cx="120" cy="122" rx="84" ry="16" fill="url(#lilyPad)" stroke="#D9A85C" stroke-opacity="0.35" stroke-width="1" />
+
+  <!-- Back & Side Translucent Petals -->
+  <path d="M120 44 C98 58 88 86 100 114 C112 118 128 118 140 114 C152 86 142 58 120 44 Z" fill="url(#petalOuter)" opacity="0.9" />
+  <path d="M74 62 C72 86 84 108 108 116 C98 94 94 74 74 62 Z" fill="url(#petalOuter)" opacity="0.88" />
+  <path d="M166 62 C168 86 156 108 132 116 C142 94 146 74 166 62 Z" fill="url(#petalOuter)" opacity="0.88" />
+  <path d="M48 82 C54 104 76 118 104 118 C86 104 70 90 48 82 Z" fill="url(#petalOuter)" opacity="0.82" />
+  <path d="M192 82 C186 104 164 118 136 118 C154 104 170 90 192 82 Z" fill="url(#petalOuter)" opacity="0.82" />
+
+  <!-- Inner Glowing Petals & Central Flame -->
+  <path d="M94 54 C88 80 98 106 118 116 C112 92 108 70 94 54 Z" fill="url(#petalInner)" />
+  <path d="M146 54 C152 80 142 106 122 116 C128 92 132 70 146 54 Z" fill="url(#petalInner)" />
+  <path d="M120 48 C108 70 108 96 120 116 C132 96 132 70 120 48 Z" fill="url(#petalInner)" />
+  <path d="M120 62 C114 74 115 88 120 95 C125 88 126 74 120 62 Z" fill="#FFFDF5" />
+</svg>

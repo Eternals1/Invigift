@@ -12,7 +12,8 @@ function isStandalonePage(pathname: string): boolean {
   return (
     pathname.startsWith('/s/') ||
     pathname.startsWith('/preview/') ||
-    pathname.startsWith('/customize/')
+    pathname.startsWith('/customize/') ||
+    pathname.startsWith('/demo/')
   );
 }
 

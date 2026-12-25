@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 340" fill="none">
+  <defs>
+    <linearGradient id="armBrass" x1="20" y1="20" x2="160" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF2C2" />
+      <stop offset="48%" stop-color="#DDA953" />
+      <stop offset="100%" stop-color="#8A5E1C" />
+    </linearGradient>
+    <linearGradient id="headShell" x1="20" y1="260" x2="80" y2="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#332216" />
+      <stop offset="100%" stop-color="#17100B" />
+    </linearGradient>
+  </defs>
+  <!-- Pivot at (120, 56) -->
+  <rect x="108" y="8" width="24" height="32" rx="6" fill="url(#armBrass)" stroke="#5A3A0D" stroke-width="1.5" />
+  <circle cx="120" cy="56" r="22" fill="#231811" stroke="url(#armBrass)" stroke-width="3.5" />
+  <circle cx="120" cy="56" r="9" fill="url(#armBrass)" />
+  <!-- S-Curve Brass Tonearm Tube -->
+  <path
+    d="M120 74 C122 138 136 184 106 238 C90 266 72 282 58 296"
+    stroke="#3E270B"
+    stroke-width="12"
+    stroke-linecap="round"
+  />
+  <path
+    d="M120 74 C122 138 136 184 106 238 C90 266 72 282 58 296"
+    stroke="url(#armBrass)"
+    stroke-width="8.5"
+    stroke-linecap="round"
+  />
+  <!-- Vintage Headshell & Finger Lift -->
+  <g transform="translate(52, 298) rotate(36)">
+    <rect x="-14" y="-8" width="28" height="40" rx="5" fill="url(#headShell)" stroke="url(#armBrass)" stroke-width="2.2" />
+    <path d="M14 6 C24 6 28 14 24 22" stroke="url(#armBrass)" stroke-width="2.6" stroke-linecap="round" />
+    <circle cx="0" cy="12" r="4" fill="url(#armBrass)" />
+  </g>
+</svg>

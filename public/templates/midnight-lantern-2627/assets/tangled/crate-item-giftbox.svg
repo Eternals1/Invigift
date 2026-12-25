@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160" fill="none">
+  <defs>
+    <radialGradient id="giftAura" cx="50%" cy="56%" r="50%">
+      <stop offset="0%" stop-color="#FFF5CA" stop-opacity="0.88" />
+      <stop offset="55%" stop-color="#F5B24E" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#D98022" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="boxCream" x1="36" y1="44" x2="144" y2="142" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCF6E8" />
+      <stop offset="55%" stop-color="#EFE2C6" />
+      <stop offset="100%" stop-color="#D2BE98" />
+    </linearGradient>
+    <linearGradient id="ribbonGold" x1="40" y1="30" x2="140" y2="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE8A8" />
+      <stop offset="50%" stop-color="#DCA64E" />
+      <stop offset="100%" stop-color="#9B691E" />
+    </linearGradient>
+  </defs>
+  <ellipse cx="90" cy="96" rx="72" ry="50" fill="url(#giftAura)" />
+  <!-- Box Base -->
+  <path d="M40 74 L90 92 L140 74 L136 128 L90 146 L44 128 Z" fill="url(#boxCream)" stroke="url(#ribbonGold)" stroke-width="2" />
+  <path d="M90 92 V146" stroke="#C5B08A" stroke-width="1.5" />
+  <!-- Vertical Gold Ribbons -->
+  <path d="M62 82 L64 136 L74 140 L72 86 Z" fill="url(#ribbonGold)" />
+  <path d="M118 82 L116 136 L106 140 L108 86 Z" fill="url(#ribbonGold)" />
+  <!-- Box Lid -->
+  <path d="M35 64 L90 46 L145 64 L90 84 Z" fill="#FFF9ED" stroke="url(#ribbonGold)" stroke-width="2" />
+  <path d="M35 64 V75 L90 95 L145 75 V64 L90 84 Z" fill="url(#boxCream)" stroke="url(#ribbonGold)" stroke-width="1.8" />
+  <!-- Lid Cross Ribbons -->
+  <path d="M58 56 L116 76 L116 86 L107 89 L107 79 L49 59 Z" fill="url(#ribbonGold)" />
+  <path d="M122 56 L64 76 L64 86 L73 89 L73 79 L131 59 Z" fill="url(#ribbonGold)" />
+  <!-- Silk Gold Bow on Top -->
+  <path d="M90 64 C70 40 52 50 66 64 C74 70 84 66 90 64 Z" fill="url(#ribbonGold)" stroke="#7A5012" stroke-width="1.4" />
+  <path d="M90 64 C110 40 128 50 114 64 C106 70 96 66 90 64 Z" fill="url(#ribbonGold)" stroke="#7A5012" stroke-width="1.4" />
+  <circle cx="90" cy="64" r="6" fill="#FFF2BE" stroke="#8C5D16" stroke-width="1.5" />
+</svg>

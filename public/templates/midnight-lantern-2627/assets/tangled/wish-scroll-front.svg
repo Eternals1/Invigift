@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 560" fill="none">
+  <defs>
+    <linearGradient id="tagFrontBg" x1="0" y1="0" x2="220" y2="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCF7EC" />
+      <stop offset="55%" stop-color="#F5ECD7" />
+      <stop offset="100%" stop-color="#EBE0C6" />
+    </linearGradient>
+    <linearGradient id="tagFrontGold" x1="16" y1="16" x2="204" y2="544" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DFB364" />
+      <stop offset="50%" stop-color="#C18F3E" />
+      <stop offset="100%" stop-color="#946822" />
+    </linearGradient>
+  </defs>
+
+  <path
+    d="M36 16 H184 L208 42 V534 C208 543 201 550 192 550 H28 C19 550 12 543 12 534 V42 L36 16 Z"
+    fill="url(#tagFrontBg)"
+    stroke="url(#tagFrontGold)"
+    stroke-width="2.4"
+  />
+  <path
+    d="M42 25 H178 L199 47 V529 C199 535 194 540 188 540 H32 C26 540 21 535 21 529 V47 L42 25 Z"
+    stroke="url(#tagFrontGold)"
+    stroke-width="0.9"
+    stroke-opacity="0.58"
+  />
+
+  <circle cx="110" cy="36" r="6.5" fill="#181726" stroke="url(#tagFrontGold)" stroke-width="2.4" />
+
+  <!-- Delicate Bottom Sun-Blossom Ornament -->
+  <g transform="translate(110, 496)" opacity="0.82">
+    <line x1="-46" y1="0" x2="-16" y2="0" stroke="url(#tagFrontGold)" stroke-width="1.1" />
+    <line x1="16" y1="0" x2="46" y2="0" stroke="url(#tagFrontGold)" stroke-width="1.1" />
+    <path d="M0 -13 L3 -3 L13 0 L3 3 L0 13 L-3 3 L-13 0 L-3 -3 Z" fill="url(#tagFrontGold)" />
+  </g>
+</svg>

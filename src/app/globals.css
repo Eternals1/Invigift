@@ -96,6 +96,7 @@
   font-weight: 400 700;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0000-002C, U+002E-200F, U+2016-FFFF;
 }
 @font-face {
   font-family: 'Adelora';
@@ -103,10 +104,18 @@
   font-weight: 400 700;
   font-style: italic;
   font-display: swap;
+  unicode-range: U+0000-002C, U+002E-200F, U+2016-FFFF;
 }
 @font-face {
   font-family: 'Orange Avenue';
   src: local('Orange Avenue DEMO'), local('OrangeAvenueDEMO-Regular'), url('/fonts/OrangeAvenue.otf') format('opentype');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Activists';
+  src: local('Activists'), local('Activists Regular'), url('/fonts/Activists-Regular.otf') format('opentype');
   font-weight: 400 700;
   font-style: normal;
   font-display: swap;

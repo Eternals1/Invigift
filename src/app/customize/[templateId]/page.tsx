@@ -30,7 +30,12 @@ import type { TemplateField } from '@/data/templates';
 import SakuraGift from '@/app/s/[slug]/templates/SakuraGift';
 import VelvetLetter from '@/app/s/[slug]/templates/VelvetLetter';
 import SageLily from '@/app/s/[slug]/templates/SageLily';
+import MidnightLantern from '@/app/s/[slug]/templates/MidnightLantern';
+import defaultMidnightLanternConfig from '@/app/s/[slug]/templates/midnight-lantern-2627/config.json';
 import ShapedQrCode from '@/components/ShapedQrCode';
+import SmartMusicCatchPanel from '@/components/SmartMusicCatchPanel';
+import { extractYouTubeVideoId } from '@/lib/midnightLanternAudio';
+import type { MusicCatchTrack } from '@/app/api/music/search/route';
 import { QR_SHAPE_OPTIONS, type QrShapeId } from '@/lib/shapedQr';
 import {
   getTemplateEditorPages,
@@ -95,7 +100,9 @@ function buildMockSite(
     slug: 'preview',
     customization: { ...formData, fieldFonts, photoFrames },
     colorScheme: scheme,
-    font: formData.fontFamily ?? (templateId === 'sage-lily' ? 'Adelora' : 'Gilroy'),
+    font:
+      formData.fontFamily ??
+      (templateId === 'sage-lily' || templateId === 'midnight-lantern-2627' ? 'Adelora' : 'Gilroy'),
     qrConfig: {
       shape: qrShape,
       foreground: DEFAULT_QR_FG,
@@ -125,6 +132,8 @@ function LiveTemplatePreview({
     content = <VelvetLetter site={site} editorBridge={editorBridge} />;
   } else if (templateId === 'sage-lily') {
     content = <SageLily site={site} editorBridge={editorBridge} />;
+  } else if (templateId === 'midnight-lantern-2627') {
+    content = <MidnightLantern site={site} editorBridge={editorBridge} />;
   } else {
     const col = site.colorScheme;
     const c = site.customization;
@@ -162,6 +171,7 @@ const isUploadedMedia = (val: unknown): val is string =>
 
 const FONT_OPTIONS = [
   { label: 'Adelora (Editorial Serif)', value: 'Adelora' },
+  { label: 'Activists (Storybook Accent)', value: 'Activists' },
   { label: 'Orange Avenue (Classic Verse)', value: 'Orange Avenue' },
   { label: 'Gilroy (Default)', value: 'Gilroy' },
   { label: 'Plus Jakarta Sans', value: 'Plus Jakarta Sans' },
@@ -664,7 +674,7 @@ function CustomizeInner() {
   // Preload all Google Fonts weights once so both dropdowns & canvas overrides render immediately
   useEffect(() => {
     const toLoad = FONT_OPTIONS.map((f) => f.value).filter(
-      (f) => f !== 'Gilroy' && f !== 'Adelora' && f !== 'Orange Avenue'
+      (f) => f !== 'Gilroy' && f !== 'Adelora' && f !== 'Orange Avenue' && f !== 'Activists'
     );
     const paramsStr = toLoad
       .map(
@@ -693,7 +703,7 @@ function CustomizeInner() {
 
     const extraFonts = Array.from(fontsInUse).filter(
       (f) =>
-        !['serif', 'sans-serif', 'monospace', 'Gilroy', 'Outfit', 'Adelora', 'Orange Avenue'].includes(f) &&
+        !['serif', 'sans-serif', 'monospace', 'Gilroy', 'Outfit', 'Adelora', 'Orange Avenue', 'Activists'].includes(f) &&
         !FONT_OPTIONS.some((opt) => opt.value === f)
     );
     if (extraFonts.length === 0) return;
@@ -732,7 +742,8 @@ function CustomizeInner() {
     let active = true;
 
     const initForm = async () => {
-      const defaultFont = templateId === 'sage-lily' ? 'Adelora' : 'Gilroy';
+      const defaultFont =
+        templateId === 'sage-lily' || templateId === 'midnight-lantern-2627' ? 'Adelora' : 'Gilroy';
       const initial: Record<string, any> = { colorScheme: 0, fontFamily: defaultFont };
       fields.forEach((f) => {
         initial[f.id] = '';
@@ -1337,7 +1348,9 @@ function CustomizeInner() {
       slug,
       customization: customizationPayload,
       colorScheme: scheme,
-      font: formData.fontFamily ?? (templateId === 'sage-lily' ? 'Adelora' : 'Gilroy'),
+      font:
+      formData.fontFamily ??
+      (templateId === 'sage-lily' || templateId === 'midnight-lantern-2627' ? 'Adelora' : 'Gilroy'),
       qrConfig: {
         shape: qrShape,
         foreground: DEFAULT_QR_FG,
@@ -1377,7 +1390,8 @@ function CustomizeInner() {
 
   const displayHost = getDisplayHost();
   const globalFontValue = String(
-    formData.fontFamily ?? (templateId === 'sage-lily' ? 'Adelora' : 'Gilroy')
+    formData.fontFamily ??
+      (templateId === 'sage-lily' || templateId === 'midnight-lantern-2627' ? 'Adelora' : 'Gilroy')
   );
   const isPublishedEdit = existingSiteRecord?.status === 'published';
 
@@ -1532,7 +1546,101 @@ function CustomizeInner() {
     }
 
     if (field.type === 'audio') {
+      const isYoutubeOnlyTemplate = templateId === 'midnight-lantern-2627';
       const isDragging = draggingFieldId === field.id;
+      const songSlotMatch = field.id.match(/^song_(\d+)_audio$/);
+      const slotNum = songSlotMatch ? Number(songSlotMatch[1]) : 0;
+      const defMlSong =
+        isYoutubeOnlyTemplate && slotNum >= 1
+          ? defaultMidnightLanternConfig.favoriteSongs.songs[slotNum - 1]
+          : undefined;
+
+      const effectiveAudioVal =
+        typeof val === 'string' && val.trim().length > 0
+          ? val
+          : defMlSong?.audioUrl ?? '';
+      const ytId = extractYouTubeVideoId(effectiveAudioVal);
+      const hasAudioReady = isUploadedMedia(val) || Boolean(ytId);
+
+      const startKey = songSlotMatch ? `song_${songSlotMatch[1]}_start` : `${field.id}_start`;
+      const durKey = songSlotMatch ? `song_${songSlotMatch[1]}_duration` : `${field.id}_duration`;
+      const rawStartVal = formData[startKey];
+      const currentStartSec =
+        typeof rawStartVal === 'number' && Number.isFinite(rawStartVal)
+          ? rawStartVal
+          : typeof rawStartVal === 'string' && rawStartVal.trim()
+            ? Number(rawStartVal) || 0
+            : defMlSong?.startTimeSec ?? 0;
+
+      const rawDurVal = formData[durKey];
+      const currentDurationSec =
+        typeof rawDurVal === 'number' && rawDurVal > 15 ? rawDurVal : 240;
+
+      const currentTitle = songSlotMatch
+        ? String(formData[`song_${songSlotMatch[1]}_title`] || defMlSong?.title || '')
+        : '';
+      const currentArtist = songSlotMatch
+        ? String(formData[`song_${songSlotMatch[1]}_singer`] || defMlSong?.singer || '')
+        : '';
+      const currentCover = songSlotMatch
+        ? String(formData[`song_${songSlotMatch[1]}_cover`] || defMlSong?.coverImage || '')
+        : '';
+
+      const handlePickCaughtTrack = (track: MusicCatchTrack) => {
+        setFormData((prev) => {
+          const next: Record<string, any> = {
+            ...prev,
+            [field.id]: track.audioUrl,
+            [startKey]: track.detectedStartSec ?? 0,
+            [durKey]: track.durationSec || 240,
+          };
+          if (songSlotMatch) {
+            const idx = songSlotMatch[1];
+            next[`song_${idx}_title`] = track.title;
+            next[`song_${idx}_singer`] = track.artist;
+            if (track.coverUrl) {
+              next[`song_${idx}_cover`] = track.coverUrl;
+            }
+          } else if (field.id === 'song') {
+            if (fieldsById.has('song_title')) {
+              next.song_title = `${track.title} — ${track.artist}`;
+            }
+          }
+          return next;
+        });
+        if (songSlotMatch && track.coverUrl) {
+          resetPhotoFrame(`song_${songSlotMatch[1]}_cover`);
+        }
+      };
+
+      // YouTube-Only Mode (Zero MP3 file upload input; Title, Artist, Cover & Audio all pulled from YouTube)
+      if (isYoutubeOnlyTemplate) {
+        return (
+          <div
+            key={field.id}
+            data-editor-field={field.id}
+            className={`${styles.fieldCard} ${isSelected ? styles.fieldCardSelected : ''}`}
+            onClick={() => setSelectedFieldId(field.id)}
+          >
+            <span className={styles.label}>{label}</span>
+            <SmartMusicCatchPanel
+              audioFieldId={field.id}
+              audioValue={effectiveAudioVal}
+              startTimeSec={currentStartSec}
+              durationSec={currentDurationSec}
+              currentTitle={currentTitle}
+              currentArtist={currentArtist}
+              currentCover={currentCover}
+              youtubeOnly
+              allowYouTube
+              language={language}
+              onPickTrack={handlePickCaughtTrack}
+              onChangeStartTime={(sec) => handleChange(startKey, sec)}
+            />
+          </div>
+        );
+      }
+
       return (
         <div
           key={field.id}
@@ -1582,17 +1690,19 @@ function CustomizeInner() {
               <Music size={20} strokeWidth={1.8} />
             </div>
             <div className={styles.uploadInfo}>
-              {isUploadedMedia(val) ? (
+              {hasAudioReady ? (
                 <>
                   <p className={styles.uploadSuccess}>
                     {isUploading
                       ? tr('Mengunggah lagu...', 'Uploading audio...')
                       : isDragging
                       ? tr('Lepaskan file audio di sini', 'Drop audio file here')
+                      : ytId
+                      ? tr('Musik YouTube siap diputar', 'YouTube track ready')
                       : tr('Lagu latar siap diputar', 'Audio track ready')}
                   </p>
                   <p className={styles.uploadMeta}>
-                    {tr('Klik atau seret audio untuk ganti', 'Click or drop audio to replace')}
+                    {tr('Klik untuk upload file MP3 sendiri, atau cari lagu di bawah', 'Click to upload MP3, or search below')}
                   </p>
                 </>
               ) : (
@@ -1602,7 +1712,7 @@ function CustomizeInner() {
                       ? tr('Mengunggah lagu...', 'Uploading audio...')
                       : isDragging
                       ? tr('Lepaskan file audio di sini', 'Drop audio file here')
-                      : tr('Klik atau Seret Lagu', 'Click or Drop Song')}
+                      : tr('Upload File MP3 / M4A Sendiri', 'Upload Custom MP3 / M4A')}
                   </p>
                   <p className={styles.uploadMeta}>MP3, M4A, WAV (maks. 10MB)</p>
                 </>
@@ -1617,6 +1727,15 @@ function CustomizeInner() {
               onClick={(e) => e.stopPropagation()}
             />
           )}
+          <SmartMusicCatchPanel
+            audioFieldId={field.id}
+            audioValue={typeof val === 'string' ? val : ''}
+            startTimeSec={currentStartSec}
+            allowYouTube={false}
+            language={language}
+            onPickTrack={handlePickCaughtTrack}
+            onChangeStartTime={(sec) => handleChange(startKey, sec)}
+          />
         </div>
       );
     }

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160" fill="none">
+  <defs>
+    <linearGradient id="chestWood" x1="20" y1="30" x2="160" y2="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8C4E27" />
+      <stop offset="55%" stop-color="#5B2F15" />
+      <stop offset="100%" stop-color="#331808" />
+    </linearGradient>
+    <linearGradient id="chestGold" x1="20" y1="20" x2="160" y2="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF0BC" />
+      <stop offset="50%" stop-color="#DDA954" />
+      <stop offset="100%" stop-color="#8F601D" />
+    </linearGradient>
+    <radialGradient id="chestGlow" cx="50%" cy="48%" r="50%">
+      <stop offset="0%" stop-color="#FFF5C4" stop-opacity="0.85" />
+      <stop offset="58%" stop-color="#F7AE45" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#E58B28" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <ellipse cx="90" cy="96" rx="76" ry="52" fill="url(#chestGlow)" />
+  <!-- Chest Lower Body -->
+  <path d="M28 74 L90 92 L152 74 L146 128 L90 146 L34 128 Z" fill="url(#chestWood)" stroke="url(#chestGold)" stroke-width="2.6" />
+  <line x1="90" y1="92" x2="90" y2="146" stroke="url(#chestGold)" stroke-width="2.4" />
+  <!-- Domed Treasure Lid -->
+  <path d="M26 74 C30 42 62 32 90 36 C118 32 150 42 154 74 L90 92 Z" fill="url(#chestWood)" stroke="url(#chestGold)" stroke-width="2.8" />
+  <!-- Gold Straps & Royal Sun Lock -->
+  <path d="M56 39 C54 54 54 68 56 82" stroke="url(#chestGold)" stroke-width="4" />
+  <path d="M124 39 C126 54 126 68 124 82" stroke="url(#chestGold)" stroke-width="4" />
+  <rect x="79" y="79" width="22" height="24" rx="5" fill="url(#chestGold)" stroke="#3B2108" stroke-width="1.5" />
+  <circle cx="90" cy="89" r="3.5" fill="#2D1706" />
+  <path d="M88 89 L87 97 H93 L92 89 Z" fill="#2D1706" />
+</svg>

@@ -416,6 +416,85 @@ export default function TemplateQuickPreview({
     );
   }
 
+  if (template.id === 'midnight-lantern-2627') {
+    const sampleRecipient = recipientName || 'Adelsa';
+    const tangledBase = '/templates/midnight-lantern-2627/assets/tangled';
+    const assetBase = '/templates/midnight-lantern-2627/assets';
+
+    return (
+      <div className={`${stageClass} ${styles.midnightStageBg}`}>
+        <img
+          src={`${tangledBase}/river-kingdom-panorama.webp`}
+          alt=""
+          aria-hidden="true"
+          className={styles.midnightPanoramaImg}
+        />
+        <img
+          src={`${assetBase}/firework-burst-png.webp`}
+          alt=""
+          aria-hidden="true"
+          className={styles.midnightFwRight}
+        />
+        <img
+          src={`${tangledBase}/willow-bough-corner.webp`}
+          alt=""
+          aria-hidden="true"
+          className={styles.midnightTreeLeft}
+        />
+        <img
+          src={`${tangledBase}/willow-bough-corner.webp`}
+          alt=""
+          aria-hidden="true"
+          className={styles.midnightTreeRight}
+        />
+        <img
+          src={`${tangledBase}/royal-sky-lantern.webp`}
+          alt=""
+          aria-hidden="true"
+          className={styles.midnightLanternLeft}
+        />
+        <img
+          src={`${tangledBase}/royal-sky-lantern.webp`}
+          alt=""
+          aria-hidden="true"
+          className={styles.midnightLanternRight}
+        />
+        <div className={styles.midnightTextBlock}>
+          <p className={styles.midnightEyebrow}>chapter 2026 • For {sampleRecipient}</p>
+          <p className={styles.midnightHeadline}>Before the Clock Strikes Twelve</p>
+          {!compact && <p className={styles.midnightFrom}>From Aska</p>}
+          <div className={styles.midnightCtaChip}>
+            <img
+              src={`${tangledBase}/golden-lantern-cta.svg`}
+              alt=""
+              aria-hidden="true"
+              className={styles.midnightCtaBg}
+            />
+            <span className={styles.midnightCtaLabel}>Open Our Story</span>
+          </div>
+        </div>
+        <img
+          src={`${tangledBase}/realistic-water-lotus.svg`}
+          alt=""
+          aria-hidden="true"
+          className={styles.midnightLotusLeft}
+        />
+        <img
+          src={`${tangledBase}/realistic-water-lotus.svg`}
+          alt=""
+          aria-hidden="true"
+          className={styles.midnightLotusRight}
+        />
+        <img
+          src={`${tangledBase}/couple-wooden-boat.webp`}
+          alt=""
+          aria-hidden="true"
+          className={styles.midnightBoatCouple}
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       className={stageClass}

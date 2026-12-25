@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" fill="none">
+  <defs>
+    <radialGradient id="waterSubGlow" cx="50%" cy="56%" r="50%">
+      <stop offset="0%" stop-color="#FFB952" stop-opacity="0.52" />
+      <stop offset="48%" stop-color="#D97828" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#071226" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="candleCore" cx="50%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#FFFDF5" stop-opacity="0.98" />
+      <stop offset="32%" stop-color="#FFE08C" stop-opacity="0.72" />
+      <stop offset="70%" stop-color="#F29B38" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#E07A22" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="padSurface" x1="40" y1="126" x2="280" y2="176" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E2930" stop-opacity="0.82" />
+      <stop offset="45%" stop-color="#1D4442" stop-opacity="0.9" />
+      <stop offset="82%" stop-color="#133136" stop-opacity="0.84" />
+      <stop offset="100%" stop-color="#081826" stop-opacity="0.4" />
+    </linearGradient>
+    <linearGradient id="outerPetal" x1="160" y1="54" x2="160" y2="156" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F9E5CB" />
+      <stop offset="52%" stop-color="#E9AE7E" />
+      <stop offset="100%" stop-color="#9E533B" />
+    </linearGradient>
+    <linearGradient id="midPetal" x1="160" y1="42" x2="160" y2="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF6E2" />
+      <stop offset="54%" stop-color="#F8CA86" />
+      <stop offset="100%" stop-color="#C8743C" />
+    </linearGradient>
+    <linearGradient id="innerPetal" x1="160" y1="36" x2="160" y2="142" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFDF5" />
+      <stop offset="52%" stop-color="#FFE6A3" />
+      <stop offset="100%" stop-color="#E29544" />
+    </linearGradient>
+  </defs>
+
+  <!-- Underwater Warm Candle Reflection Blending into Dark River -->
+  <ellipse cx="160" cy="158" rx="138" ry="44" fill="url(#candleCore)" opacity="0.58" />
+  <ellipse cx="160" cy="176" rx="96" ry="14" fill="#FFBE5C" opacity="0.24" />
+  <ellipse cx="160" cy="190" rx="62" ry="7" fill="#FFBE5C" opacity="0.14" />
+
+  <!-- Realistic Notched Lily Pad Half-Submerged in Water -->
+  <path
+    d="M160 126 C224 126 274 140 276 156 C278 171 232 183 174 184 L162 165 L150 184 C90 183 42 171 44 156 C46 140 96 126 160 126 Z"
+    fill="url(#padSurface)"
+    stroke="#E8B86B"
+    stroke-opacity="0.24"
+    stroke-width="1.1"
+  />
+  <!-- Subtle Lily Pad Veins -->
+  <g stroke="#32665E" stroke-opacity="0.42" stroke-width="1" stroke-linecap="round">
+    <path d="M160 156 L84 148" />
+    <path d="M160 156 L102 168" />
+    <path d="M160 156 L236 148" />
+    <path d="M160 156 L218 168" />
+  </g>
+
+  <!-- Back Crown of Outer Blush-Amber Petals -->
+  <g opacity="0.92">
+    <path d="M160 44 C138 66 132 104 146 142 C155 146 165 146 174 142 C188 104 182 66 160 44 Z" fill="url(#outerPetal)" />
+    <path d="M116 56 C106 84 114 120 142 144 C138 114 132 82 116 56 Z" fill="url(#outerPetal)" />
+    <path d="M204 56 C214 84 206 120 178 144 C182 114 188 82 204 56 Z" fill="url(#outerPetal)" />
+    <path d="M78 78 C78 108 98 134 136 148 C120 124 104 98 78 78 Z" fill="url(#outerPetal)" />
+    <path d="M242 78 C242 108 222 134 184 148 C200 124 216 98 242 78 Z" fill="url(#outerPetal)" />
+    <path d="M52 108 C64 134 96 150 136 152 C108 138 82 122 52 108 Z" fill="url(#outerPetal)" opacity="0.86" />
+    <path d="M268 108 C256 134 224 150 184 152 C212 138 238 122 268 108 Z" fill="url(#outerPetal)" opacity="0.86" />
+  </g>
+
+  <!-- Warm Inner Candle Bloom -->
+  <ellipse cx="160" cy="112" rx="88" ry="56" fill="url(#candleCore)" />
+
+  <!-- Middle Ring of Translucent Honey-Cream Petals -->
+  <g>
+    <path d="M134 52 C122 82 128 118 152 148 C148 116 146 82 134 52 Z" fill="url(#midPetal)" />
+    <path d="M186 52 C198 82 192 118 168 148 C172 116 174 82 186 52 Z" fill="url(#midPetal)" />
+    <path d="M96 72 C94 104 112 134 146 150 C130 122 116 94 96 72 Z" fill="url(#midPetal)" />
+    <path d="M224 72 C226 104 208 134 174 150 C190 122 204 94 224 72 Z" fill="url(#midPetal)" />
+    <path d="M66 98 C76 126 106 146 144 152 C118 136 92 116 66 98 Z" fill="url(#midPetal)" opacity="0.94" />
+    <path d="M254 98 C244 126 214 146 176 152 C202 136 228 116 254 98 Z" fill="url(#midPetal)" opacity="0.94" />
+  </g>
+
+  <!-- Glowing Candle Flame Inside Heart of Lotus -->
+  <ellipse cx="160" cy="104" rx="22" ry="28" fill="#FFF6C8" opacity="0.65" />
+  <path d="M160 72 C152 88 153 106 160 116 C167 106 168 88 160 72 Z" fill="#FFFDF7" />
+  <path d="M160 80 C156 90 156 102 160 110 C164 102 164 90 160 80 Z" fill="#FFE28A" />
+
+  <!-- Foreground Cupping Inner Petals (Subsurface Illuminated) -->
+  <g>
+    <path d="M160 58 C144 86 144 122 160 152 C176 122 176 86 160 58 Z" fill="url(#innerPetal)" opacity="0.92" />
+    <path d="M122 84 C120 114 136 140 158 153 C146 128 136 104 122 84 Z" fill="url(#innerPetal)" opacity="0.95" />
+    <path d="M198 84 C200 114 184 140 162 153 C174 128 184 104 198 84 Z" fill="url(#innerPetal)" opacity="0.95" />
+    <path d="M90 116 C106 140 132 152 158 155 C136 144 112 130 90 116 Z" fill="url(#midPetal)" />
+    <path d="M230 116 C214 140 188 152 162 155 C184 144 208 130 230 116 Z" fill="url(#midPetal)" />
+    <path d="M134 124 C142 142 152 154 160 156 C168 154 178 142 186 124 C172 134 148 134 134 124 Z" fill="url(#innerPetal)" />
+  </g>
+</svg>

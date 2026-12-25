@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 440" fill="none">
+  <defs>
+    <linearGradient id="parchmentFill" x1="0" y1="0" x2="360" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBF6EA" />
+      <stop offset="55%" stop-color="#F5ECD8" />
+      <stop offset="100%" stop-color="#ECE0C6" />
+    </linearGradient>
+    <linearGradient id="goldTrim" x1="0" y1="0" x2="360" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E7C278" />
+      <stop offset="50%" stop-color="#C79849" />
+      <stop offset="100%" stop-color="#9E712B" />
+    </linearGradient>
+  </defs>
+
+  <!-- Deckle-Edge Parchment Body with Transparent Cutout Window (x=24..336, y=26..336) -->
+  <path
+    fill-rule="evenodd"
+    clip-rule="evenodd"
+    d="M12 6 L48 4 L96 7 L148 4 L206 6 L264 4 L316 7 L348 5 L355 14 L353 68 L356 132 L354 198 L356 268 L353 338 L356 396 L353 431 L344 436 L292 434 L232 437 L174 434 L112 436 L54 434 L14 436 L5 428 L7 372 L4 306 L7 238 L5 168 L7 96 L5 28 Z M26 28 H334 V334 H26 V28 Z"
+    fill="url(#parchmentFill)"
+  />
+
+  <!-- Outer & Window Gold Hairlines -->
+  <rect x="15" y="15" width="330" height="410" rx="4" stroke="url(#goldTrim)" stroke-width="1.2" stroke-opacity="0.65" />
+  <rect x="25" y="27" width="310" height="308" stroke="url(#goldTrim)" stroke-width="1.8" />
+  <rect x="22" y="24" width="316" height="314" stroke="url(#goldTrim)" stroke-width="0.7" stroke-opacity="0.55" />
+
+  <!-- Corner Gold Filigree Flourishes -->
+  <g stroke="url(#goldTrim)" stroke-width="1.4" stroke-linecap="round" fill="none" opacity="0.82">
+    <path d="M15 35 C15 21 21 15 35 15 M19 25 C23 23 23 19 25 19" />
+    <path d="M345 35 C345 21 339 15 325 15 M341 25 C337 23 337 19 335 19" />
+    <path d="M15 405 C15 419 21 425 35 425 M19 415 C23 417 23 421 25 421" />
+    <path d="M345 405 C345 419 339 425 325 425 M341 415 C337 417 337 421 335 421" />
+  </g>
+
+  <!-- Top Brass Hanging Eyelet -->
+  <circle cx="180" cy="11" r="4.5" fill="#1C1824" stroke="url(#goldTrim)" stroke-width="2.2" />
+
+  <!-- Subtle Caption Divider Ornament -->
+  <g opacity="0.65" stroke="url(#goldTrim)" stroke-width="1">
+    <line x1="118" y1="348" x2="168" y2="348" />
+    <line x1="192" y1="348" x2="242" y2="348" />
+    <path d="M180 343 L183 348 L180 353 L177 348 Z" fill="url(#goldTrim)" stroke="none" />
+  </g>
+</svg>

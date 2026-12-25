@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <defs>
+    <radialGradient id="discBody" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#261E1B" />
+      <stop offset="72%" stop-color="#151217" />
+      <stop offset="96%" stop-color="#0C0A0F" />
+      <stop offset="100%" stop-color="#C89B4F" />
+    </radialGradient>
+    <linearGradient id="discSheen" x1="40" y1="40" x2="360" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE6A8" stop-opacity="0" />
+      <stop offset="44%" stop-color="#FFE6A8" stop-opacity="0.14" />
+      <stop offset="50%" stop-color="#FFF7DB" stop-opacity="0.26" />
+      <stop offset="56%" stop-color="#FFE6A8" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#FFE6A8" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="brassRim" x1="0" y1="0" x2="400" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F9E3AA" />
+      <stop offset="50%" stop-color="#D8A756" />
+      <stop offset="100%" stop-color="#946823" />
+    </linearGradient>
+  </defs>
+
+  <circle cx="200" cy="200" r="194" fill="url(#discBody)" stroke="url(#brassRim)" stroke-width="3.5" />
+  <circle cx="200" cy="200" r="192" fill="url(#discSheen)" />
+
+  <!-- Micro Grooves -->
+  <g stroke="#E9C580" stroke-opacity="0.12" stroke-width="1">
+    <circle cx="200" cy="200" r="176" />
+    <circle cx="200" cy="200" r="162" />
+    <circle cx="200" cy="200" r="148" />
+    <circle cx="200" cy="200" r="134" />
+    <circle cx="200" cy="200" r="118" />
+    <circle cx="200" cy="200" r="102" />
+    <circle cx="200" cy="200" r="88" />
+  </g>
+
+  <!-- Central Royal Cream & Gold Crest Label -->
+  <circle cx="200" cy="200" r="66" fill="#F6EEDB" stroke="url(#brassRim)" stroke-width="3" />
+  <circle cx="200" cy="200" r="59" stroke="url(#brassRim)" stroke-width="1" stroke-dasharray="3 3" />
+
+  <!-- Tangled Sun Crest on Record Center -->
+  <g fill="url(#brassRim)">
+    <path d="M200 148 L204 176 L196 176 Z" />
+    <path d="M200 252 L204 224 L196 224 Z" />
+    <path d="M148 200 L176 204 L176 196 Z" />
+    <path d="M252 200 L224 204 L224 196 Z" />
+    <path d="M163 163 L184 180 L180 184 Z" />
+    <path d="M237 237 L216 220 L220 216 Z" />
+    <path d="M237 163 L220 184 L216 180 Z" />
+    <path d="M163 237 L180 216 L184 220 Z" />
+  </g>
+  <circle cx="200" cy="200" r="21" fill="#181522" stroke="url(#brassRim)" stroke-width="2" />
+  <circle cx="200" cy="200" r="6" fill="#F9E3AA" />
+</svg>

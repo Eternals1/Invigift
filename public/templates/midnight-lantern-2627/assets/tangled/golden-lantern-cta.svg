@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 112" fill="none">
+  <defs>
+    <!-- Exact Warm Honey-Amber & Candlelight Gold Hex Palette of royal-sky-lantern.webp -->
+    <linearGradient id="lanternGoldFill" x1="20" y1="8" x2="420" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE7A4" />
+      <stop offset="32%" stop-color="#F7B955" />
+      <stop offset="68%" stop-color="#E59634" />
+      <stop offset="100%" stop-color="#C8751E" />
+    </linearGradient>
+    <radialGradient id="innerCandleGlow" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#FFF9DC" stop-opacity="0.72" />
+      <stop offset="58%" stop-color="#FFD275" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#E59634" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="lanternRimGold" x1="0" y1="0" x2="440" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFDF2" />
+      <stop offset="50%" stop-color="#FFE08C" />
+      <stop offset="100%" stop-color="#B86919" />
+    </linearGradient>
+  </defs>
+
+  <path
+    d="M38 14 H402 C408 26 418 34 428 56 C418 78 408 86 402 98 H38 C32 86 22 78 12 56 C22 34 32 26 38 14 Z"
+    fill="url(#lanternGoldFill)"
+    stroke="url(#lanternRimGold)"
+    stroke-width="2.4"
+  />
+  <path
+    d="M38 14 H402 C408 26 418 34 428 56 C418 78 408 86 402 98 H38 C32 86 22 78 12 56 C22 34 32 26 38 14 Z"
+    fill="url(#innerCandleGlow)"
+  />
+  <path
+    d="M45 21 H395 C400 31 408 38 417 56 C408 74 400 81 395 91 H45 C40 81 32 74 23 56 C32 38 40 31 45 21 Z"
+    stroke="#5E3308"
+    stroke-width="1"
+    stroke-opacity="0.38"
+  />
+
+  <!-- Left & Right Royal Sun Diamond Sparks -->
+  <path d="M36 56 L41 53.5 L43.5 48.5 L46 53.5 L51 56 L46 58.5 L43.5 63.5 L41 58.5 Z" fill="#4A2605" opacity="0.78" />
+  <path d="M389 56 L394 53.5 L396.5 48.5 L399 53.5 L404 56 L399 58.5 L396.5 63.5 L394 58.5 Z" fill="#4A2605" opacity="0.78" />
+</svg>

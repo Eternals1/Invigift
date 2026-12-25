@@ -447,6 +447,186 @@ const SAGE_LILY_PAGES: EditorPageGroup[] = [
   },
 ];
 
+const MIDNIGHT_LANTERN_PAGES: EditorPageGroup[] = [
+  {
+    id: 'scene1',
+    pageNumber: 1,
+    title: { id: 'Scene 1: Pembuka Langit Malam', en: 'Scene 1: Midnight Opening' },
+    shortTitle: { id: 'Scene 1', en: 'Scene 1' },
+    subsections: [
+      {
+        id: 'ml-s1-main',
+        title: { id: 'Label Bab, Penerima, Judul & Tombol', en: 'Chapter, Names, Headline & CTA' },
+        fieldIds: ['chapter_label', 'recipient_name', 'sender_name', 'headline', 'cta_label'],
+      },
+    ],
+  },
+  {
+    id: 'scene2',
+    pageNumber: 2,
+    title: { id: 'Scene 2: Lagu Favorit & Disc Player', en: 'Scene 2: Favorite Songs & Disc Player' },
+    shortTitle: { id: 'Scene 2', en: 'Scene 2' },
+    subsections: [
+      {
+        id: 'ml-s2-head',
+        title: { id: 'Judul & Tombol Lanjut', en: 'Heading & CTA' },
+        fieldIds: ['songs_section_title', 'songs_cta_label'],
+      },
+      {
+        id: 'ml-s2-track1',
+        title: { id: 'Lagu 1 (YouTube)', en: 'Track 1 (YouTube)' },
+        fieldIds: ['song_1_audio', 'song_1_when'],
+      },
+      {
+        id: 'ml-s2-track2',
+        title: { id: 'Lagu 2 (YouTube)', en: 'Track 2 (YouTube)' },
+        fieldIds: ['song_2_audio', 'song_2_when'],
+      },
+      {
+        id: 'ml-s2-track3',
+        title: { id: 'Lagu 3 (YouTube)', en: 'Track 3 (YouTube)' },
+        fieldIds: ['song_3_audio', 'song_3_when'],
+      },
+      {
+        id: 'ml-s2-track4',
+        title: { id: 'Lagu 4 (YouTube)', en: 'Track 4 (YouTube)' },
+        fieldIds: ['song_4_audio', 'song_4_when'],
+      },
+      {
+        id: 'ml-s2-track5',
+        title: { id: 'Lagu 5 (YouTube)', en: 'Track 5 (YouTube)' },
+        fieldIds: ['song_5_audio', 'song_5_when'],
+      },
+    ],
+  },
+  {
+    id: 'scene3',
+    pageNumber: 3,
+    title: { id: 'Scene 3: Peti Terapung & 5 Benda Kenangan', en: 'Scene 3: Floating Keepsake Crate' },
+    shortTitle: { id: 'Scene 3', en: 'Scene 3' },
+    subsections: [
+      {
+        id: 'ml-s3-cta',
+        title: { id: 'Tombol Lanjut', en: 'CTA Label' },
+        fieldIds: ['memories_cta_label'],
+      },
+      {
+        id: 'ml-s3-m1',
+        title: { id: 'Benda 1 — Kado Pita (Urutan Tap 1)', en: 'Keepsake 1 — Twine Gift Box (Tap 1)' },
+        fieldIds: ['moment_1_photo', 'moment_1_category', 'moment_1_date'],
+      },
+      {
+        id: 'ml-s3-m2',
+        title: { id: 'Benda 2 — Kompas Antik (Urutan Tap 2)', en: 'Keepsake 2 — Antique Compass (Tap 2)' },
+        fieldIds: ['moment_2_photo', 'moment_2_category', 'moment_2_date'],
+      },
+      {
+        id: 'ml-s3-m3',
+        title: { id: 'Benda 3 — Kotak Kayu Ukiran (Urutan Tap 3)', en: 'Keepsake 3 — Carved Jewelry Box (Tap 3)' },
+        fieldIds: ['moment_3_photo', 'moment_3_category', 'moment_3_date'],
+      },
+      {
+        id: 'ml-s3-m4',
+        title: { id: 'Benda 4 — Botol Surat (Urutan Tap 4)', en: 'Keepsake 4 — Message in a Bottle (Tap 4)' },
+        fieldIds: ['moment_4_photo', 'moment_4_category', 'moment_4_date'],
+      },
+      {
+        id: 'ml-s3-m5',
+        title: { id: 'Benda 5 — Lentera Lilin (Urutan Tap 5)', en: 'Keepsake 5 — Candle Lantern (Tap 5)' },
+        fieldIds: ['moment_5_photo', 'moment_5_category', 'moment_5_date'],
+      },
+    ],
+  },
+  {
+    id: 'scene4',
+    pageNumber: 4,
+    title: { id: 'Scene 4: Lentera Pecah & Tumpukan 6 Foto', en: 'Scene 4: Shattering Lantern Photo Stack' },
+    shortTitle: { id: 'Scene 4', en: 'Scene 4' },
+    subsections: [
+      {
+        id: 'ml-s4-cta',
+        title: { id: 'Tombol Menuju 2027', en: 'Step to 2027 CTA' },
+        fieldIds: ['more_cta_label'],
+      },
+      {
+        id: 'ml-s4-g12',
+        title: { id: 'Kolase Foto 1 & 2', en: 'Collage Photos 1 & 2' },
+        fieldIds: [
+          'collage_1_photo',
+          'collage_1_date',
+          'collage_1_caption',
+          'collage_2_photo',
+          'collage_2_date',
+          'collage_2_caption',
+        ],
+      },
+      {
+        id: 'ml-s4-g34',
+        title: { id: 'Kolase Foto 3 & 4', en: 'Collage Photos 3 & 4' },
+        fieldIds: [
+          'collage_3_photo',
+          'collage_3_date',
+          'collage_3_caption',
+          'collage_4_photo',
+          'collage_4_date',
+          'collage_4_caption',
+        ],
+      },
+      {
+        id: 'ml-s4-g56',
+        title: { id: 'Kolase Foto 5 & 6', en: 'Collage Photos 5 & 6' },
+        fieldIds: [
+          'collage_5_photo',
+          'collage_5_date',
+          'collage_5_caption',
+          'collage_6_photo',
+          'collage_6_date',
+          'collage_6_caption',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'scene5',
+    pageNumber: 5,
+    title: { id: 'Scene 5: Transisi 2026 → 2027', en: 'Scene 5: 2026 → 2027 Transition' },
+    shortTitle: { id: 'Scene 5', en: 'Scene 5' },
+    subsections: [
+      {
+        id: 'ml-s5-main',
+        title: { id: 'Pesan Terima Kasih & Angka Tahun', en: 'Gratitude Beat & Years' },
+        fieldIds: ['transition_message', 'from_year', 'to_year'],
+      },
+    ],
+  },
+  {
+    id: 'scene6',
+    pageNumber: 6,
+    title: { id: 'Scene 6: Harapan & Wish Card', en: 'Scene 6: Wish & Goals' },
+    shortTitle: { id: 'Scene 6', en: 'Scene 6' },
+    subsections: [
+      {
+        id: 'ml-s6-hopes',
+        title: { id: 'Judul & 3 Kartu Tanzaku Gantung', en: 'Heading & 3 Hanging Hope Cards' },
+        fieldIds: [
+          'wish_section_title',
+          'hope_1_title',
+          'hope_1_body',
+          'hope_2_title',
+          'hope_2_body',
+          'hope_3_title',
+          'hope_3_body',
+        ],
+      },
+      {
+        id: 'ml-s6-card',
+        title: { id: 'Surat Wish Card Besar', en: 'Big Wish Card Letter' },
+        fieldIds: ['wish_card_title', 'wish_card_body', 'wish_card_signature'],
+      },
+    ],
+  },
+];
+
 export function getTemplateEditorPages(
   templateId: string,
   fields: TemplateField[]
@@ -454,6 +634,7 @@ export function getTemplateEditorPages(
   if (templateId === 'sakura-gift') return SAKURA_PAGES;
   if (templateId === 'velvet-letter') return VELVET_LETTER_PAGES;
   if (templateId === 'sage-lily') return SAGE_LILY_PAGES;
+  if (templateId === 'midnight-lantern-2627') return MIDNIGHT_LANTERN_PAGES;
 
   return [
     {

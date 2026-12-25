@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 680" fill="none">
+  <defs>
+    <linearGradient id="letterBg" x1="0" y1="0" x2="960" y2="680" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCF8EE" />
+      <stop offset="52%" stop-color="#F5ECD8" />
+      <stop offset="100%" stop-color="#EAE0C7" />
+    </linearGradient>
+    <linearGradient id="letterGold" x1="0" y1="0" x2="960" y2="680" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E6C17A" />
+      <stop offset="50%" stop-color="#C59445" />
+      <stop offset="100%" stop-color="#9A6D28" />
+    </linearGradient>
+    <radialGradient id="waxSeal" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#B84A39" />
+      <stop offset="65%" stop-color="#8A2B22" />
+      <stop offset="100%" stop-color="#581712" />
+    </radialGradient>
+  </defs>
+
+  <!-- Deckle-Edge Royal Parchment Sheet -->
+  <path
+    d="M18 10 L110 7 L224 11 L348 8 L480 10 L612 7 L738 11 L852 8 L942 11 L952 22 L949 124 L953 238 L950 356 L953 478 L949 588 L951 660 L940 671 L836 668 L712 672 L584 669 L456 672 L324 668 L196 671 L84 668 L16 670 L8 658 L11 548 L7 432 L11 312 L8 194 L11 86 Z"
+    fill="url(#letterBg)"
+  />
+
+  <!-- Double Antique Gold Filigree Border -->
+  <rect x="28" y="26" width="904" height="628" rx="8" stroke="url(#letterGold)" stroke-width="2" stroke-opacity="0.82" />
+  <rect x="36" y="34" width="888" height="612" rx="5" stroke="url(#letterGold)" stroke-width="0.9" stroke-opacity="0.55" />
+
+  <!-- Ornate Botanical Corner Flourishes -->
+  <g stroke="url(#letterGold)" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.85">
+    <path d="M28 72 C28 42 42 26 74 26 M42 54 C50 44 54 42 64 38" />
+    <path d="M932 72 C932 42 918 26 886 26 M918 54 C910 44 906 42 896 38" />
+    <path d="M28 608 C28 638 42 654 74 654 M42 626 C50 636 54 638 64 642" />
+    <path d="M932 608 C932 638 918 654 886 654 M918 626 C910 636 906 638 896 642" />
+  </g>
+
+  <!-- Top Center Royal Sun Divider -->
+  <g transform="translate(480, 56)" opacity="0.85">
+    <line x1="-110" y1="0" x2="-22" y2="0" stroke="url(#letterGold)" stroke-width="1.2" />
+    <line x1="22" y1="0" x2="110" y2="0" stroke="url(#letterGold)" stroke-width="1.2" />
+    <circle cx="0" cy="0" r="8" stroke="url(#letterGold)" stroke-width="1.4" />
+    <path d="M0 -13 L2.5 -3 L13 0 L2.5 3 L0 13 L-2.5 3 L-13 0 L-2.5 -3 Z" fill="url(#letterGold)" />
+  </g>
+
+  <!-- Subtle Embossed Royal Wax Seal Bottom-Left -->
+  <g transform="translate(92, 594)">
+    <circle cx="0" cy="0" r="24" fill="url(#waxSeal)" opacity="0.92" />
+    <circle cx="0" cy="0" r="19" stroke="#E9C580" stroke-width="1.1" stroke-opacity="0.65" />
+    <path d="M0 -11 L2.4 -2.4 L11 0 L2.4 2.4 L0 11 L-2.4 2.4 L-11 0 L-2.4 -2.4 Z" fill="#E9C580" opacity="0.85" />
+  </g>
+</svg>

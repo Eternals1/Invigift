@@ -1,0 +1,169 @@
+{
+  "templateId": "midnight-lantern-2627",
+  "opening": {
+    "chapterLabel": "chapter 2026",
+    "recipientName": "Adelsa",
+    "senderName": "Aska",
+    "headline": "Before the Clock Strikes Twelve",
+    "ctaLabel": "Open Our Story"
+  },
+  "favoriteSongs": {
+    "sectionTitle": "Our Favorite songs",
+    "ctaLabel": "See the memories",
+    "songs": [
+      {
+        "id": "s1",
+        "title": "I See The Light",
+        "singer": "Mandy Moore & Zachary Levi",
+        "listenWhen": "Didengar saat rindu malam yang tenang",
+        "coverImage": "https://i.ytimg.com/vi/hYbHzzWmKUs/hqdefault.jpg",
+        "audioUrl": "yt:hYbHzzWmKUs",
+        "startTimeSec": 42
+      },
+      {
+        "id": "s2",
+        "title": "Golden Hour",
+        "singer": "JVKE",
+        "listenWhen": "Didengar saat mengingat perjalanan kita",
+        "coverImage": "https://i.ytimg.com/vi/jYEp86vn9EM/hqdefault.jpg",
+        "audioUrl": "yt:jYEp86vn9EM",
+        "startTimeSec": 38
+      },
+      {
+        "id": "s3",
+        "title": "Until I Found You",
+        "singer": "Stephen Sanchez",
+        "listenWhen": "Didengar saat menatap langit tahun baru",
+        "coverImage": "https://i.ytimg.com/vi/GxldQ9eX2wo/hqdefault.jpg",
+        "audioUrl": "yt:GxldQ9eX2wo",
+        "startTimeSec": 32
+      },
+      {
+        "id": "s4",
+        "title": "A Thousand Years",
+        "singer": "Christina Perri",
+        "listenWhen": "Didengar saat bersyukur memilikimu",
+        "coverImage": "https://i.ytimg.com/vi/rtOvBOTyX00/hqdefault.jpg",
+        "audioUrl": "yt:rtOvBOTyX00",
+        "startTimeSec": 48
+      },
+      {
+        "id": "s5",
+        "title": "Perfect",
+        "singer": "Ed Sheeran",
+        "listenWhen": "Didengar saat berdansa di bawah lentera",
+        "coverImage": "https://i.ytimg.com/vi/2Vv-BfVoq4g/hqdefault.jpg",
+        "audioUrl": "yt:2Vv-BfVoq4g",
+        "startTimeSec": 20
+      }
+    ]
+  },
+  "memories": {
+    "sectionTitle": "Moments",
+    "sectionSubtitle": "TO REMEMBER",
+    "ctaLabel": "More Memories",
+    "cards": [
+      {
+        "id": "m1",
+        "category": "Best Laugh",
+        "date": "12 Feb 2026",
+        "photoUrl": ""
+      },
+      {
+        "id": "m2",
+        "category": "Best Trip",
+        "date": "19 Apr 2026",
+        "photoUrl": ""
+      },
+      {
+        "id": "m3",
+        "category": "Best Late Night",
+        "date": "08 Jul 2026",
+        "photoUrl": ""
+      },
+      {
+        "id": "m4",
+        "category": "Best Plot Twist",
+        "date": "22 Sep 2026",
+        "photoUrl": ""
+      },
+      {
+        "id": "m5",
+        "category": "Best Quiet Day",
+        "date": "15 Nov 2026",
+        "photoUrl": ""
+      }
+    ]
+  },
+  "moreMemories": {
+    "ctaLabel": "Step to 2027",
+    "photos": [
+      {
+        "id": "g1",
+        "photoUrl": "",
+        "date": "Jan 2026",
+        "caption": "Kopi hangat pertama di awal tahun bersama."
+      },
+      {
+        "id": "g2",
+        "photoUrl": "",
+        "date": "Mar 2026",
+        "caption": "Jalan sore panjang yang tidak ingin cepat selesai."
+      },
+      {
+        "id": "g3",
+        "photoUrl": "",
+        "date": "May 2026",
+        "caption": "Langit senja terbaik yang pernah kita abadikan."
+      },
+      {
+        "id": "g4",
+        "photoUrl": "",
+        "date": "Aug 2026",
+        "caption": "Tawa kecil di tengah hujan malam yang tenang."
+      },
+      {
+        "id": "g5",
+        "photoUrl": "",
+        "date": "Oct 2026",
+        "caption": "Malam penuh cerita di bawah lampu kota."
+      },
+      {
+        "id": "g6",
+        "photoUrl": "",
+        "date": "Dec 2026",
+        "caption": "Menutup tahun dengan rasa syukur yang penuh."
+      }
+    ]
+  },
+  "transition2027": {
+    "message": "Thank You for Everything",
+    "fromYear": "2026",
+    "toYear": "2027"
+  },
+  "wishAndGoals": {
+    "sectionTitle": "Wish & Goals",
+    "hopeCards": [
+      {
+        "id": "h1",
+        "title": "Wish",
+        "body": "Semoga kesehatan, ketenangan, dan hal-hal baik selalu hadir di 2027."
+      },
+      {
+        "id": "h2",
+        "title": "Wish",
+        "body": "Semoga setiap rencana yang tertunda bisa terwujud satu per satu."
+      },
+      {
+        "id": "h3",
+        "title": "Wish",
+        "body": "Semoga kita makin sering merayakan momen kecil bersama."
+      }
+    ],
+    "wishCard": {
+      "title": "Wish Card",
+      "body": "Terima kasih sudah menemani setiap langkah sepanjang 2026—dari tawa paling sederhana sampai hari-hari yang terasa berat. Memasuki 2027, semoga kita selalu diberi ruang untuk bertumbuh, saling menjaga, dan merayakan lebih banyak malam indah di bawah langit yang sama.",
+      "signature": "— Aska"
+    }
+  }
+}

@@ -11,6 +11,7 @@ import type { Site } from '@/types';
 import SakuraGift from './templates/SakuraGift';
 import VelvetLetter from './templates/VelvetLetter';
 import SageLily from './templates/SageLily';
+import MidnightLantern from './templates/MidnightLantern';
 
 function PublicSiteInner({ slug }: { slug: string }) {
   const searchParams = useSearchParams();
@@ -64,7 +65,7 @@ function PublicSiteInner({ slug }: { slug: string }) {
     const familyParams = Array.from(fontsInUse)
       .filter(
         (f) =>
-          !['serif', 'sans-serif', 'monospace', 'Gilroy', 'Outfit', 'Adelora', 'Orange Avenue'].includes(f)
+          !['serif', 'sans-serif', 'monospace', 'Gilroy', 'Outfit', 'Adelora', 'Orange Avenue', 'Activists'].includes(f)
       )
       .map(
         (f) =>
@@ -146,6 +147,7 @@ function renderTemplate(site: Site) {
   if (site.templateId === 'sakura-gift') return <SakuraGift site={site} />;
   if (site.templateId === 'velvet-letter') return <VelvetLetter site={site} />;
   if (site.templateId === 'sage-lily') return <SageLily site={site} />;
+  if (site.templateId === 'midnight-lantern-2627') return <MidnightLantern site={site} />;
 
   const col = site.colorScheme;
   return (

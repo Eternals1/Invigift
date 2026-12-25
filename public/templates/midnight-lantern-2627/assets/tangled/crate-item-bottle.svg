@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160" fill="none">
+  <defs>
+    <radialGradient id="bottleGlow" cx="50%" cy="54%" r="50%">
+      <stop offset="0%" stop-color="#FFF9D9" stop-opacity="0.92" />
+      <stop offset="48%" stop-color="#FFB952" stop-opacity="0.4" />
+      <stop offset="100%" stop-color="#E08024" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="glassBody" x1="40" y1="30" x2="140" y2="135" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A8E0E8" stop-opacity="0.52" />
+      <stop offset="45%" stop-color="#4A8B9C" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#B9EBF2" stop-opacity="0.58" />
+    </linearGradient>
+    <linearGradient id="scrollPaper" x1="65" y1="60" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF7E2" />
+      <stop offset="100%" stop-color="#E6C68A" />
+    </linearGradient>
+  </defs>
+  <ellipse cx="90" cy="94" rx="74" ry="54" fill="url(#bottleGlow)" />
+  <g transform="rotate(-24 90 86)">
+    <!-- Cork Stopper -->
+    <path d="M81 18 H99 L96 34 H84 Z" fill="#A66B38" stroke="#5A3414" stroke-width="1.5" />
+    <!-- Rolled Glowing Parchment Scroll Inside Bottle -->
+    <rect x="77" y="64" width="26" height="54" rx="5" fill="url(#scrollPaper)" stroke="#C49142" stroke-width="1.4" />
+    <line x1="77" y1="91" x2="103" y2="91" stroke="#B83B2E" stroke-width="3" />
+    <!-- Firefly Sparks Inside Glass -->
+    <circle cx="72" cy="76" r="3" fill="#FFF8D6" />
+    <circle cx="108" cy="102" r="3.5" fill="#FFE084" />
+    <circle cx="86" cy="122" r="2.5" fill="#FFF8D6" />
+    <!-- Glass Bottle Contour & Highlights -->
+    <path
+      d="M80 28 H100 V44 C100 52 118 58 118 76 V124 C118 133 110 138 90 138 C70 138 62 133 62 124 V76 C62 58 80 52 80 44 V28 Z"
+      fill="url(#glassBody)"
+      stroke="#E8F8FC"
+      stroke-opacity="0.78"
+      stroke-width="2.2"
+    />
+    <path d="M70 74 V118" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="3" stroke-linecap="round" />
+    <ellipse cx="90" cy="28" rx="12" ry="3.5" fill="#D5F2F8" stroke="#FFFFFF" stroke-width="1.4" />
+  </g>
+</svg>

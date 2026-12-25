@@ -1,0 +1,43 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="569.998" height="597.234" viewBox="0 0 569.998 597.234" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Music Note corner music card" filter="url(#filter0_dddddd_0_13)">
+<use xlink:href="#stroke0_0_13" fill="black"/>
+<use xlink:href="#stroke0_0_13" fill="#FDC763"/>
+</g>
+<defs>
+<filter id="filter0_dddddd_0_13" x="-5.7068e-10" y="-6.07599e-10" width="569.998" height="597.234" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset/>
+<feGaussianBlur stdDeviation="4.38481"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.992157 0 0 0 0 0.780392 0 0 0 0 0.388235 0 0 0 1 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_13"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset/>
+<feGaussianBlur stdDeviation="8.76962"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.992157 0 0 0 0 0.780392 0 0 0 0 0.388235 0 0 0 1 0"/>
+<feBlend mode="normal" in2="effect1_dropShadow_0_13" result="effect2_dropShadow_0_13"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset/>
+<feGaussianBlur stdDeviation="30.6937"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.992157 0 0 0 0 0.780392 0 0 0 0 0.388235 0 0 0 1 0"/>
+<feBlend mode="normal" in2="effect2_dropShadow_0_13" result="effect3_dropShadow_0_13"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset/>
+<feGaussianBlur stdDeviation="61.3873"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.992157 0 0 0 0 0.780392 0 0 0 0 0.388235 0 0 0 1 0"/>
+<feBlend mode="normal" in2="effect3_dropShadow_0_13" result="effect4_dropShadow_0_13"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset/>
+<feGaussianBlur stdDeviation="105.235"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.992157 0 0 0 0 0.780392 0 0 0 0 0.388235 0 0 0 1 0"/>
+<feBlend mode="normal" in2="effect4_dropShadow_0_13" result="effect5_dropShadow_0_13"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset/>
+<feGaussianBlur stdDeviation="125"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.992157 0 0 0 0 0.780392 0 0 0 0 0.388235 0 0 0 1 0"/>
+<feBlend mode="normal" in2="effect5_dropShadow_0_13" result="effect6_dropShadow_0_13"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect6_dropShadow_0_13" result="shape"/>
+</filter>
+<path id="stroke0_0_13" d="M285.379 250.053C287.27 249.997 288.886 249.979 290.783 250.03C291.804 252.26 292.582 255.21 293.984 257.199C300.939 267.064 313.428 272.418 318.077 284.138C321.328 292.334 320.195 302.541 316.609 310.459C315.177 313.621 313.685 316.232 311.205 318.666C310.709 319.153 310.354 319.774 309.695 320.029L309.52 319.887L309.56 319.77C313.722 307.478 312.333 283.567 297.411 277.822C296.431 277.445 292.797 276.343 291.956 276.767C291.506 277.465 292.809 308.521 293.087 311.682C293.262 316.276 293.747 326.889 292.731 330.799C289.443 343.452 271.75 349.478 260.073 346.472C254.247 344.973 248.653 340.838 250.289 334.37C251.779 328.478 255.639 324.787 260.68 321.745C268.158 317.261 277.373 316.482 285.715 318.65C285.421 316.775 285.505 313.896 285.501 311.901C285.503 309.352 285.45 306.802 285.343 304.255L284.118 261.876C284.09 260.524 283.61 251.074 283.955 250.478C284.309 250.119 284.864 250.119 285.379 250.053Z"/>
+</defs>
+</svg>

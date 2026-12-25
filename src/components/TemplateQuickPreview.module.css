@@ -774,3 +774,204 @@
     font-size: 0.78rem;
   }
 }
+
+/* ── Midnight Lantern 26->27 Catalog Quick Preview (Tangled River & Wooden Boat) ── */
+.midnightStageBg {
+  background: #06091c;
+  color: #fff9ec;
+  justify-content: flex-start;
+  padding: 0;
+}
+
+.midnightPanoramaImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 62%;
+  z-index: 1;
+}
+
+.midnightFwRight {
+  position: absolute;
+  top: 12%;
+  right: 8%;
+  width: 25%;
+  height: auto;
+  mix-blend-mode: screen;
+  opacity: 0.68;
+  filter: sepia(0.32) saturate(1.45);
+  z-index: 2;
+}
+
+.midnightTreeLeft,
+.midnightTreeRight {
+  position: absolute;
+  top: -3%;
+  width: 24%;
+  height: auto;
+  z-index: 4;
+}
+
+.midnightTreeLeft {
+  left: -3%;
+  transform: scaleX(-1);
+}
+
+.midnightTreeRight {
+  right: -3%;
+}
+
+.midnightLanternLeft,
+.midnightLanternRight {
+  position: absolute;
+  height: auto;
+  z-index: 5;
+  filter: drop-shadow(0 0 8px rgba(255, 184, 78, 0.65));
+  animation: tqpFloat 4.8s ease-in-out infinite;
+}
+
+.midnightLanternLeft {
+  top: 44%;
+  left: 9%;
+  width: 7.2%;
+}
+
+.midnightLanternRight {
+  top: 24%;
+  right: 12%;
+  width: 5.4%;
+  animation-delay: -1.8s;
+}
+
+.midnightTextBlock {
+  position: relative;
+  z-index: 6;
+  margin-top: 7%;
+  padding: 0 12px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.midnightEyebrow {
+  font-family: 'Activists', 'Adelora', serif;
+  font-size: 0.5rem;
+  color: #f6e4bc;
+  text-shadow: 0 2px 8px rgba(3, 6, 22, 0.9);
+  margin: 0 0 4px;
+}
+
+.midnightHeadline {
+  font-family: 'Adelora', Georgia, serif;
+  font-size: 1.24rem;
+  line-height: 0.94;
+  max-width: 12.5ch;
+  color: #fffaf0;
+  text-shadow:
+    0 0 12px rgba(255, 206, 122, 0.42),
+    0 3px 12px rgba(3, 6, 22, 0.9);
+  margin: 0;
+}
+
+.stageCompact .midnightHeadline {
+  font-size: 0.98rem;
+}
+
+.midnightFrom {
+  font-family: 'Adelora', Georgia, serif;
+  font-style: italic;
+  font-size: 0.58rem;
+  color: #f7dfb2;
+  text-shadow: 0 2px 8px rgba(3, 6, 22, 0.9);
+  margin: 3px 0 0;
+}
+
+.midnightCtaChip {
+  position: relative;
+  margin-top: 6px;
+  z-index: 8;
+  width: 108px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter:
+    drop-shadow(0 0 8px rgba(247, 185, 85, 0.62))
+    drop-shadow(0 4px 10px rgba(4, 6, 22, 0.68));
+}
+
+.stageCompact .midnightCtaChip {
+  width: 88px;
+  height: 20px;
+}
+
+.midnightCtaBg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+.midnightCtaLabel {
+  position: relative;
+  z-index: 2;
+  font-family: 'Adelora', Georgia, serif;
+  font-size: 0.56rem;
+  font-weight: 600;
+  color: #241304;
+}
+
+.stageCompact .midnightCtaLabel {
+  font-size: 0.48rem;
+}
+
+.midnightLotusLeft,
+.midnightLotusRight {
+  position: absolute;
+  bottom: 7%;
+  width: 12%;
+  height: auto;
+  z-index: 6;
+  mask-image: linear-gradient(to bottom, #000 76%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 76%, transparent 100%);
+}
+
+.midnightLotusLeft {
+  left: 11%;
+}
+
+.midnightLotusRight {
+  right: 11%;
+  width: 10.5%;
+  bottom: 9%;
+}
+
+.midnightBoatCouple {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  transform: translateX(-50%);
+  width: 26%;
+  height: auto;
+  mask-image: linear-gradient(
+    163deg,
+    #000 0%,
+    #000 61%,
+    rgba(0, 0, 0, 0.72) 68%,
+    rgba(0, 0, 0, 0.2) 74%,
+    transparent 79.5%
+  );
+  -webkit-mask-image: linear-gradient(
+    163deg,
+    #000 0%,
+    #000 61%,
+    rgba(0, 0, 0, 0.72) 68%,
+    rgba(0, 0, 0, 0.2) 74%,
+    transparent 79.5%
+  );
+  z-index: 7;
+}
