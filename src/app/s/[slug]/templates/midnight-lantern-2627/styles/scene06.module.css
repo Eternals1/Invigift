@@ -1,0 +1,429 @@
+/* ============================================================================
+   Scene 06: Physically Attached Thread & Coupled Fluid Lantern + Scroll Motion
+   ============================================================================ */
+.s6TopHeader {
+  position: absolute;
+  top: clamp(14px, 2.8vh, 30px);
+  left: 0;
+  right: 0;
+  z-index: 26;
+  text-align: center;
+  pointer-events: none;
+}
+
+.s6TopHeader [data-canvas-editable] {
+  pointer-events: auto;
+}
+
+.s6LayoutGrid {
+  position: relative;
+  z-index: 22;
+  width: min(94vw, 1320px);
+  height: 100%;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(320px, 0.98fr) minmax(340px, 1.06fr);
+  align-items: center;
+  gap: clamp(22px, 3.8vw, 54px);
+  padding: 82px 24px 54px;
+}
+
+.s6WishesRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(14px, 2.2vw, 30px);
+  animation: mlSlideInLeftWing 1080ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+
+.wishLanternColumn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: clamp(104px, 10.6vw, 152px);
+  animation: mlFluidLanternBuoyancy 5.8s ease-in-out var(--wish-delay, 0s) infinite;
+}
+
+.wishTopLantern {
+  position: relative;
+  z-index: 6;
+  width: 46%;
+  height: auto;
+  display: block;
+  opacity: 0.84;
+  filter: drop-shadow(0 0 14px rgba(255, 176, 70, 0.52));
+  transform-origin: 50% 30%;
+  animation: mlFluidLanternTilt 5.8s ease-in-out var(--wish-delay, 0s) infinite;
+  transition:
+    opacity 420ms ease-out,
+    filter 420ms ease-out;
+}
+
+.wishLanternLit .wishTopLantern {
+  opacity: 1;
+  filter: drop-shadow(0 0 28px rgba(255, 208, 108, 0.96));
+}
+
+/* Coupled Pendulum Joint Pivoting Directly From the Bottom Rim of the Mini Lantern */
+.wishPendulumRig {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 0%;
+  animation: mlFluidScrollPendulum 5.8s ease-in-out var(--wish-delay, 0s) infinite;
+}
+
+/* Overlaps upward into lantern cross-bar (-6px) & downward directly into card brass eyelet (-15px)! */
+.wishThread {
+  position: relative;
+  z-index: 8;
+  width: 2.2px;
+  height: 30px;
+  margin-top: -6px;
+  margin-bottom: -15px;
+  background: linear-gradient(180deg, #ffeaad 0%, #e0ab52 55%, #b8822e 100%);
+  pointer-events: none;
+}
+
+/* Golden Silk Knot Bead Seated Right Inside the Card's Top Brass Eyelet Hole */
+.wishThread::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff6d4 0%, #d9a043 70%, #7d5314 100%);
+}
+
+.wishScrollPerspective {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  aspect-ratio: 220 / 510;
+  perspective: 1200px;
+  cursor: pointer;
+}
+
+.wishScrollInner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: transform 940ms cubic-bezier(0.18, 1.12, 0.32, 1);
+}
+
+.wishScrollFlipped {
+  transform: rotateY(180deg);
+}
+
+.wishScrollFace {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.wishScrollBack {
+  transform: rotateY(0deg) translateZ(1px);
+}
+
+.wishScrollFront {
+  transform: rotateY(180deg) translateZ(1px);
+  padding: 23% 12% 18%;
+  text-align: center;
+  justify-content: flex-start;
+  color: #1f1710;
+}
+
+.wishScrollSvgBg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.wishFrontHeading {
+  position: relative;
+  z-index: 2;
+  margin: 0 0 6px;
+  font-family: 'Adelora', Georgia, serif;
+  font-size: clamp(0.95rem, 1.24vw, 1.22rem);
+  color: #7c531b;
+  flex-shrink: 0;
+}
+
+.wishFrontBody {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  width: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+  font-family: 'Adelora', Georgia, serif;
+  font-size: clamp(0.76rem, 0.92vw, 0.88rem);
+  line-height: 1.44;
+  color: #201811;
+  overflow-wrap: break-word;
+}
+
+.wishFrontBody::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* Right Wing Entrance: Grand Royal Keepsake Parchment Letter */
+.s6LetterWrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  animation: mlSlideInRightWing 1120ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
+}
+
+.royalLetterSheet {
+  position: relative;
+  width: min(100%, 585px);
+  aspect-ratio: 960 / 680;
+  filter: drop-shadow(0 22px 38px rgba(3, 6, 18, 0.72));
+}
+
+.royalLetterBgImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.royalLetterInner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  padding: 11.5% 11% 9.5%;
+  display: flex;
+  flex-direction: column;
+  color: #1e1710;
+}
+
+.royalLetterTitle {
+  margin: 0 0 10px;
+  font-family: 'Adelora', Georgia, serif;
+  font-size: clamp(1.5rem, 2.35vw, 2.25rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  color: #24190e;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.royalLetterBody {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  font-family: 'Adelora', Georgia, serif;
+  font-size: clamp(0.92rem, 1.15vw, 1.06rem);
+  line-height: 1.6;
+  color: #231a12;
+  text-align: center;
+  white-space: pre-wrap;
+}
+
+.royalLetterBody::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.royalLetterSign {
+  margin: 8px 0 0;
+  font-family: 'Adelora', Georgia, serif;
+  font-style: italic;
+  font-size: clamp(0.98rem, 1.24vw, 1.16rem);
+  color: #6f4917;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.s6ClosingLinks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(10px, 1.8vh, 18px);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.s6ClosingLinkBtn {
+  font-family: 'Adelora', Georgia, serif;
+  font-style: italic;
+  font-size: 0.92rem;
+  color: #f3dfb6;
+  background: none;
+  border: none;
+  cursor: pointer;
+  opacity: 0.84;
+  transition: opacity 200ms ease-out;
+}
+
+.s6ClosingLinkBtn:hover {
+  opacity: 1;
+}
+
+.s6ClosingDot {
+  color: rgba(243, 223, 182, 0.45);
+}
+
+
+@container (max-width: 767px) {
+  /* Scene 06 Mobile: Physically Attached Thread & Fluid Scrolls */
+  .s6TopHeader {
+    top: 42px;
+  }
+
+  .s6LayoutGrid {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 80px 14px 44px;
+  }
+
+  .s6WishesRow {
+    width: 100%;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .wishLanternColumn {
+    width: clamp(92px, 28vw, 110px);
+  }
+
+  .wishTopLantern {
+    width: 40%;
+  }
+
+  .wishThread {
+    height: 22px;
+    margin-top: -5px;
+    margin-bottom: -11px;
+  }
+
+  .wishScrollPerspective {
+    aspect-ratio: 220 / 520;
+  }
+
+  .wishScrollFront {
+    padding: 16% 8% 13%;
+  }
+
+  .wishFrontHeading {
+    font-size: 0.82rem;
+    margin-bottom: 2px;
+  }
+
+  .wishFrontBody {
+    font-size: 0.62rem;
+    line-height: 1.28;
+  }
+
+  .s6LetterWrap {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  .royalLetterSheet {
+    width: 100%;
+    max-width: 362px;
+    height: 100%;
+    max-height: 330px;
+    aspect-ratio: auto;
+  }
+
+  .royalLetterInner {
+    padding: 12% 10% 10.5%;
+  }
+
+  .royalLetterTitle {
+    font-size: 1.28rem;
+    margin-bottom: 5px;
+  }
+
+  .royalLetterBody {
+    font-size: 0.82rem;
+    line-height: 1.46;
+  }
+
+  .royalLetterSign {
+    font-size: 0.88rem;
+    margin-top: 4px;
+  }
+}
+
+@keyframes mlSlideInLeftWing {
+  from {
+    opacity: 0;
+    transform: translate3d(-64px, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mlFluidLanternBuoyancy {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes mlFluidLanternTilt {
+  0%,
+  100% {
+    transform: rotate(-2.2deg);
+  }
+  50% {
+    transform: rotate(2.2deg);
+  }
+}
+
+@keyframes mlFluidScrollPendulum {
+  0%,
+  100% {
+    transform: rotate(2.6deg);
+  }
+  50% {
+    transform: rotate(-2.6deg);
+  }
+}
+
+@keyframes mlSlideInRightWing {
+  from {
+    opacity: 0;
+    transform: translate3d(64px, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}

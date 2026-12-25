@@ -1,0 +1,351 @@
+/* ============================================================================
+   Scene 04: Single Cracking Lantern -> Natural Crack Shatter -> Widened Photo Pile
+   ============================================================================ */
+.s4EditorToggleWrap {
+  position: absolute;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 44;
+}
+
+.s4SingleLanternStage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 25;
+}
+
+.s4CrackableLanternBtn {
+  position: relative;
+  width: clamp(152px, 16vw, 214px);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: visible;
+  animation: mlLanternHover 4.8s ease-in-out infinite;
+}
+
+/* Exact 286:423 wrapper so crack SVG coordinates align 1:1 with royal-sky-lantern.webp */
+.s4LanternBody {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 286 / 423;
+  overflow: visible;
+  transform-origin: 50% 50%;
+}
+
+.s4HeroLanternImg {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  transition: filter 280ms ease-out;
+}
+
+/* Overflow visible lets directional light shafts stream past the lantern edge without clipping */
+.s4CrackOverlaySvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.s4CrackGrow {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: mlCrackTraceGrow 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.s4CrackGlowFlicker {
+  animation: mlCrackGlowBreath 2.1s ease-in-out infinite;
+}
+
+.s4CrackBeams {
+  animation: mlCrackBeamExpand 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.s4CrackFlashOut {
+  animation: mlCrackShatterFlash 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.s4TapPromptPill {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(11, 18, 42, 0.88);
+  border: 1.2px solid rgba(247, 196, 104, 0.82);
+  color: #fff6e0;
+  font-family: 'Adelora', Georgia, serif;
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+
+/* Stage B: Natural Crack-Line Fragment Shatter & Widened Overlapping Photo Pile */
+.s4ExplosionPileStage {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  pointer-events: none;
+  --pw: clamp(164px, 15.6vw, 202px);
+}
+
+/* Centered identically to .s4LanternBody so fragments tear apart with zero jump */
+.s4ShatterBurst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(152px, 16vw, 214px);
+  aspect-ratio: 286 / 423;
+  transform: translate(-50%, -50%);
+  z-index: 34;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* Focused ember spark centered right on the fracture origin (51%, 46.3%) — no wide circular orb */
+.s4ImpactFlash {
+  position: absolute;
+  left: 51%;
+  top: 46.3%;
+  width: 112px;
+  height: 112px;
+  margin-left: -56px;
+  margin-top: -56px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 253, 240, 0.96) 0%,
+    rgba(255, 212, 118, 0.56) 38%,
+    transparent 72%
+  );
+  mix-blend-mode: screen;
+  animation: mlImpactEmberFlare 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.s4Frag {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  filter:
+    drop-shadow(0 0 8px rgba(255, 214, 118, 0.88))
+    drop-shadow(0 0 18px rgba(255, 162, 52, 0.56));
+  animation: mlLanternFragBurst 920ms cubic-bezier(0.14, 0.86, 0.24, 1) var(--fdelay, 0ms) forwards;
+}
+
+.s4FragClip {
+  width: 100%;
+  height: 100%;
+}
+
+.s4FragImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.s4LanternShard {
+  position: absolute;
+  left: 50%;
+  top: 51%;
+  height: auto;
+  pointer-events: none;
+  animation: mlShardFlySettle 980ms cubic-bezier(0.19, 1, 0.22, 1) var(--sh-delay, 0ms) both;
+}
+
+.s4StackedPhotoCard {
+  position: absolute;
+  left: 50%;
+  top: 51%;
+  width: var(--pw);
+  aspect-ratio: 360 / 440;
+  margin-left: calc(var(--pw) * -0.5);
+  margin-top: calc(var(--pw) * (440 / 360) * -0.5);
+  pointer-events: auto;
+  cursor: pointer;
+  animation: mlPhotoDropFromCameraZ 1320ms cubic-bezier(0.19, 1, 0.22, 1) var(--drop-delay, 0ms) both;
+  transition: filter 260ms ease-out;
+}
+
+.s4StackedPhotoCard:hover {
+  filter: brightness(1.04) drop-shadow(0 16px 28px rgba(255, 200, 108, 0.26));
+}
+
+.s4StackedPhotoFront {
+  filter: drop-shadow(0 20px 36px rgba(2, 4, 14, 0.85));
+}
+
+
+@container (max-width: 767px) {
+  /* Scene 04 Mobile: Single Lantern & Widened Overlapping Photo Stack */
+  .s4CrackableLanternBtn,
+  .s4ShatterBurst {
+    width: 142px;
+  }
+
+  .s4ExplosionPileStage {
+    --pw: min(37.5vw, 144px);
+  }
+
+  .s4StackedPhotoCard {
+    top: 50.5%;
+  }
+
+}
+
+@keyframes mlLanternHover {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.4deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(1.4deg);
+  }
+}
+
+@keyframes mlCrackTraceGrow {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0.4;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes mlCrackGlowBreath {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes mlCrackBeamExpand {
+  0% {
+    opacity: 0;
+    transform: scale(0.76);
+    transform-origin: 51% 46.3%;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    transform-origin: 51% 46.3%;
+  }
+}
+
+@keyframes mlCrackShatterFlash {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    transform-origin: 51% 46.3%;
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1.18);
+    transform-origin: 51% 46.3%;
+    filter: brightness(1.65);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+    transform-origin: 51% 46.3%;
+    filter: brightness(1.9);
+  }
+}
+
+@keyframes mlImpactEmberFlare {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.4);
+  }
+  30% {
+    opacity: 0.88;
+    transform: scale(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes mlLanternFragBurst {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(calc(var(--fx, 0px) * 0.24), calc(var(--fy, 0px) * 0.24), 0)
+      rotate(calc(var(--fr, 0deg) * 0.22))
+      scale(1.03);
+  }
+  65% {
+    opacity: 0.86;
+    transform: translate3d(calc(var(--fx, 0px) * 0.82), calc(var(--fy, 0px) * 0.82), 0)
+      rotate(calc(var(--fr, 0deg) * 0.82))
+      scale(0.86);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--fx, 0px), var(--fy, 0px), 0)
+      rotate(var(--fr, 0deg))
+      scale(0.56);
+  }
+}
+
+@keyframes mlShardFlySettle {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.35) rotate(0deg);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.92;
+    transform: translate3d(calc(-50% + var(--sh-x, 0px)), calc(-50% + var(--sh-y, 0px)), 0)
+      scale(1)
+      rotate(var(--sh-rot, 25deg));
+  }
+}
+
+@keyframes mlPhotoDropFromCameraZ {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--from-x, 0px), var(--from-y, 0px), 0)
+      scale(2.35)
+      rotate(var(--from-rot, -16deg));
+    filter: brightness(1.32) blur(3px) drop-shadow(0 38px 54px rgba(2, 4, 14, 0.88));
+  }
+  26% {
+    opacity: 0.96;
+    filter: brightness(1.08) blur(0.5px) drop-shadow(0 28px 40px rgba(2, 4, 14, 0.8));
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(var(--stack-x, 0px), var(--stack-y, 0px), 0)
+      scale(1)
+      rotate(var(--stack-rot, 0deg));
+    filter: brightness(1) blur(0px) drop-shadow(0 12px 22px rgba(3, 6, 18, 0.68));
+  }
+}

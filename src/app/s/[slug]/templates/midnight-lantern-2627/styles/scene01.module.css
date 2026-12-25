@@ -1,0 +1,152 @@
+/* ============================================================================
+   Scene 01: Opening on the River (Interactive Sky/Water + Submerged Boat + Lotuses)
+   ============================================================================ */
+.s1InteractiveSurface {
+  cursor: pointer;
+}
+
+
+.s1ReadingHalo {
+  position: absolute;
+  top: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(84vw, 820px);
+  height: 46%;
+  background: radial-gradient(
+    ellipse 62% 58% at 50% 44%,
+    rgba(5, 8, 24, 0.54) 0%,
+    rgba(5, 8, 24, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 15;
+}
+
+.s1HeroStack {
+  position: absolute;
+  top: clamp(18px, 4.4vh, 42px);
+  left: 0;
+  right: 0;
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0 20px;
+  gap: clamp(5px, 0.95vh, 10px);
+  pointer-events: none;
+}
+
+.s1HeroStack button,
+.s1HeroStack [data-canvas-editable] {
+  pointer-events: auto;
+}
+
+.s1CrestRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  animation: mlRiseGentle 900ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+
+.s1SunCrestIcon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.s1Eyebrow {
+  font-family: 'Activists', 'Adelora', serif;
+  font-size: clamp(0.92rem, 1.26vw, 1.24rem);
+  color: #f6e4bc;
+  text-shadow: 0 2px 14px rgba(4, 7, 22, 0.9);
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.42em;
+}
+
+.s1ChapterLower {
+  text-transform: lowercase;
+}
+
+.s1Headline {
+  font-family: 'Adelora', Georgia, serif;
+  font-size: clamp(2.25rem, 4.5vw, 4.35rem);
+  font-weight: 400;
+  line-height: 0.94;
+  letter-spacing: -0.035em;
+  color: #fffaf0;
+  max-width: 13.5ch;
+  text-shadow:
+    0 0 24px rgba(255, 206, 122, 0.38),
+    0 6px 26px rgba(3, 6, 20, 0.92);
+  animation: mlRiseGentle 1050ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both;
+}
+
+.s1Sender {
+  font-family: 'Adelora', Georgia, serif;
+  font-style: italic;
+  font-size: clamp(0.94rem, 1.2vw, 1.16rem);
+  color: #f7dfb2;
+  text-shadow: 0 2px 14px rgba(3, 6, 20, 0.92);
+  animation: mlRiseGentle 1050ms cubic-bezier(0.16, 1, 0.3, 1) 320ms both;
+}
+
+.s1CtaWrap {
+  margin-top: clamp(6px, 1.2vh, 14px);
+  display: flex;
+  justify-content: center;
+  animation: mlRiseGentle 1100ms cubic-bezier(0.16, 1, 0.3, 1) 420ms both;
+}
+
+
+@container (max-width: 767px) {
+  /* Scene 01 Mobile: Balanced Mid-Sky Headline & CTA Above Smaller Water-Blended Boat */
+  .s1ReadingHalo {
+    top: 15%;
+    height: 44%;
+  }
+
+  .s1HeroStack {
+    top: clamp(132px, 21vh, 198px);
+    padding: 0 16px;
+    gap: 8px;
+  }
+
+  .s1SunCrestIcon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .s1Eyebrow {
+    font-size: 0.92rem;
+  }
+
+  .s1Headline {
+    font-size: clamp(2.15rem, 9.8vw, 2.95rem);
+    line-height: 0.94;
+    max-width: 12.2ch;
+  }
+
+  .s1Sender {
+    font-size: 0.92rem;
+  }
+
+  .s1CtaWrap {
+    margin-top: 8px;
+  }
+
+}
+
+@keyframes mlRiseGentle {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}

@@ -1,0 +1,424 @@
+/* ============================================================================
+   Scene 03: Submerged Floating River Crate (Figma 64:56) + Sequential 2-Tap White Circle
+   ============================================================================ */
+
+/* Anchored Floating in the River Water Above the Bottom CTA Dock */
+.s3FloatingCrateAnchor {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(58px, 9.2vh, 88px);
+  width: clamp(336px, 46.5vw, 568px);
+  aspect-ratio: 1186.82 / 890;
+  transform: translateX(-50%);
+  z-index: 23;
+  pointer-events: none;
+}
+
+.s3CrateWaterBuoyancy {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  animation: mlCrateRiverFloat 6.2s ease-in-out infinite;
+}
+
+/* Concentric Water Ripples, Shadow & Shimmer Along the Submerged Chest Waterline */
+.crateWaterRipple1,
+.crateWaterRipple2 {
+  position: absolute;
+  left: -5%;
+  right: -5%;
+  bottom: -2%;
+  height: 24%;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 220, 144, 0.42);
+  z-index: 1;
+  pointer-events: none;
+  animation: mlContinuousWaterRipple 4.8s ease-out infinite;
+}
+
+.crateWaterRipple2 {
+  border-color: rgba(154, 212, 238, 0.36);
+  animation-delay: -2.4s;
+}
+
+.crateWaterShadow {
+  position: absolute;
+  left: 3%;
+  right: 3%;
+  bottom: 0%;
+  height: 20%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(2, 6, 18, 0.88) 0%,
+    rgba(4, 11, 28, 0.48) 58%,
+    transparent 100%
+  );
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Figma Node 70:74 — Big Wooden Crate Base Faded Into the River Water Below the Lock */
+.s3BigCrateOuter {
+  position: absolute;
+  left: 0%;
+  top: 39.825%;
+  width: 100%;
+  height: 82.535%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.s3BigCrateInner {
+  position: relative;
+  width: 98.454%;
+  height: 95.793%;
+  transform: rotate(1.53deg);
+  /* 178.5deg compensates for +1.53deg rotation so the waterline fade is level with the river! */
+  mask-image: linear-gradient(
+    178.5deg,
+    #000 0%,
+    #000 49%,
+    rgba(0, 0, 0, 0.72) 57%,
+    rgba(0, 0, 0, 0.24) 64%,
+    rgba(0, 0, 0, 0.04) 69%,
+    transparent 73%
+  );
+  -webkit-mask-image: linear-gradient(
+    178.5deg,
+    #000 0%,
+    #000 49%,
+    rgba(0, 0, 0, 0.72) 57%,
+    rgba(0, 0, 0, 0.24) 64%,
+    rgba(0, 0, 0, 0.04) 69%,
+    transparent 73%
+  );
+}
+
+.s3BigCrateImg {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  object-position: bottom;
+  display: block;
+}
+
+.crateHullWaterlineMask {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 4.5%;
+  height: 2.6%;
+  border-radius: 50%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(138, 198, 228, 0.28) 22%,
+    rgba(255, 220, 144, 0.34) 50%,
+    rgba(138, 198, 228, 0.26) 78%,
+    transparent 100%
+  );
+  filter: blur(1.4px);
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* Exact Figma 64:56 Visual Layers for the 5 Keepsake Objects Sitting on Top of the Crate */
+.s3CrateObjOuter {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.s3CrateObjShaker {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: 50% 78%;
+}
+
+.s3CrateObjTap1 {
+  animation: mlKeepsakeTap1Wobble 400ms cubic-bezier(0.34, 1.32, 0.64, 1) both;
+}
+
+.s3CrateObjTap2 {
+  animation: mlKeepsakeRattleOpen 480ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.s3CrateObjReopen {
+  animation: mlKeepsakeTap1Wobble 290ms cubic-bezier(0.34, 1.32, 0.64, 1) both;
+}
+
+.s3CrateObjInner {
+  position: relative;
+  flex: none;
+}
+
+.s3CrateObjImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter:
+    drop-shadow(3px 4px 10px rgba(0, 0, 0, 0.45))
+    drop-shadow(12px 15px 18px rgba(0, 0, 0, 0.34));
+  transition: filter 280ms ease-out;
+}
+
+/* Aligns Crate Opened.png (565x565) feet & keyhole pixel-for-pixel with closed Box (1024x1024)! */
+.s3CrateBoxOpenedImg {
+  object-fit: contain;
+  transform: translate(1.5%, -9.5%) scale(1.068);
+  filter:
+    drop-shadow(0 -4px 16px rgba(255, 210, 120, 0.34))
+    drop-shadow(3px 4px 10px rgba(0, 0, 0, 0.46))
+    drop-shadow(12px 15px 18px rgba(0, 0, 0, 0.35));
+}
+
+.s3CrateObjOpenedGlow .s3CrateObjImg {
+  filter:
+    drop-shadow(0 0 12px rgba(255, 212, 124, 0.32))
+    drop-shadow(3px 4px 10px rgba(0, 0, 0, 0.45))
+    drop-shadow(12px 15px 18px rgba(0, 0, 0, 0.34));
+}
+
+/* Tight Ergonomic Hitbox Over Active / Unlocked Crate Object */
+.s3ObjectHitBtn {
+  position: absolute;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  border-radius: 16px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Sequential Pulsing White Tap Circle Hotspot (Replaces Chat Tooltip — 2x Tap to Unlock!) */
+.s3WhiteTapHotspot {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  transform: translate(-50%, -50%);
+  z-index: 32;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+  animation: mlWhiteHotspotPop 280ms cubic-bezier(0.18, 1.15, 0.32, 1) both;
+}
+
+.s3WhiteTapPulseWave {
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+  animation: mlWhiteTapRipple 1.85s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.s3WhiteTapHotspotHalf .s3WhiteTapPulseWave {
+  animation-duration: 1.05s;
+  border-width: 2.4px;
+}
+
+.s3WhiteTapRingSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.78)) drop-shadow(0 2px 8px rgba(3, 6, 20, 0.55));
+}
+
+.s3WhiteTapTrackCircle {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 2.4;
+}
+
+.s3WhiteTapProgressArc {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.s3WhiteTapCore {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(255, 255, 255, 0.88) 54%,
+    rgba(255, 255, 255, 0.38) 100%
+  );
+  border: 1.5px solid #ffffff;
+  filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.92));
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.s3WhiteTapHotspot:hover .s3WhiteTapCore {
+  transform: scale(1.12);
+}
+
+.s3WhiteTapHotspotHalf .s3WhiteTapCore {
+  transform: scale(1.18);
+  background: #ffffff;
+}
+
+.crateRevealDialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  animation: mlKeepsakeCardPop 360ms cubic-bezier(0.18, 1.15, 0.32, 1) both;
+}
+
+.crateCardCloseBtn {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  z-index: 14;
+}
+
+
+@container (max-width: 767px) {
+  /* Scene 03 Mobile: Submerged Floating Crate & White Tap Circle */
+
+  .s3FloatingCrateAnchor {
+    bottom: clamp(92px, 13.5vh, 128px);
+    width: min(93vw, 358px);
+  }
+
+  .s3WhiteTapHotspot {
+    width: 42px;
+    height: 42px;
+  }
+
+  .s3WhiteTapCore {
+    width: 21px;
+    height: 21px;
+  }
+
+}
+
+@keyframes mlCrateRiverFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-0.75deg);
+  }
+  50% {
+    transform: translate3d(5px, -7px, 0) rotate(0.85deg);
+  }
+}
+
+@keyframes mlContinuousWaterRipple {
+  0% {
+    opacity: 0;
+    transform: scale(0.78);
+  }
+  28% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.38);
+  }
+}
+
+@keyframes mlKeepsakeTap1Wobble {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  20% {
+    transform: translate3d(-3px, -5px, 0) rotate(-8.5deg) scale(1.04);
+  }
+  42% {
+    transform: translate3d(3px, -4px, 0) rotate(8.5deg) scale(1.05);
+  }
+  65% {
+    transform: translate3d(-2px, -2px, 0) rotate(-4.5deg) scale(1.02);
+  }
+  84% {
+    transform: translate3d(1px, -1px, 0) rotate(2.5deg) scale(1.01);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes mlKeepsakeRattleOpen {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  15% {
+    transform: scale(1.06) rotate(-11deg);
+  }
+  30% {
+    transform: scale(1.08) rotate(11deg);
+  }
+  45% {
+    transform: scale(1.1) rotate(-9deg);
+  }
+  60% {
+    transform: scale(1.12) rotate(9deg);
+  }
+  82% {
+    transform: scale(1.2) rotate(0deg);
+    filter: brightness(1.38) drop-shadow(0 0 22px rgba(255, 220, 128, 0.95));
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes mlWhiteHotspotPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.68);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes mlWhiteTapRipple {
+  0% {
+    opacity: 0.92;
+    transform: scale(0.84);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.62);
+  }
+}
+
+@keyframes mlKeepsakeCardPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}

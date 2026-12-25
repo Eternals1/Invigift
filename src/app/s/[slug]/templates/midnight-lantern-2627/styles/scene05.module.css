@@ -1,0 +1,166 @@
+/* ============================================================================
+   Scene 05: Choreographed 2026 -> 2027 Climax (Solo Firework -> Multi -> Rising Lanterns)
+   ============================================================================ */
+.s5CameraStage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: center 50%;
+  transform: scale(1);
+  transition: transform 920ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.s5CameraZooming {
+  transform: scale(1.07);
+  transition: transform 1460ms cubic-bezier(0.32, 0.04, 0.2, 1);
+}
+
+.s5CameraLocked {
+  transform: scale(1.02);
+  transition: transform 860ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Starts strictly below the screen bottom (-18%) with positive delays so zero lanterns pop mid-air! */
+.s5AscendLantern {
+  position: absolute;
+  bottom: -18%;
+  pointer-events: none;
+  z-index: 16;
+  filter: drop-shadow(0 0 22px rgba(255, 184, 76, 0.68));
+  animation: mlSmoothBottomLanternRise var(--asc-dur, 11s) linear var(--asc-delay, 0s) infinite backwards;
+}
+
+.s5CenterMessage {
+  position: absolute;
+  top: 32%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(90vw, 920px);
+  text-align: center;
+  z-index: 24;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 780ms ease-out;
+}
+
+.s5MessageVisible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.s5MessageText {
+  margin: 0;
+  font-family: 'Adelora', Georgia, serif;
+  font-size: clamp(2.1rem, 4.3vw, 4.4rem);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  color: #fffaf0;
+  text-shadow:
+    0 0 26px rgba(255, 204, 118, 0.42),
+    0 6px 26px rgba(3, 6, 20, 0.92);
+}
+
+.s5YearStage {
+  position: absolute;
+  top: 32%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 0.8vw, 12px);
+  opacity: 0;
+  transition:
+    opacity 480ms ease-out,
+    transform 580ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.s5YearVisible {
+  opacity: 1;
+}
+
+.s5YearLocked {
+  transform: translate(-50%, -50%) scale(1.04);
+}
+
+.s5DigitWindow {
+  height: 1.12em;
+  overflow: hidden;
+  font-family: 'Adelora', Georgia, serif;
+  font-size: clamp(4.2rem, 10vw, 8.6rem);
+  line-height: 1.12;
+  color: #fff9eb;
+  text-shadow: 0 8px 30px rgba(3, 6, 20, 0.9);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 86%, transparent 100%);
+}
+
+.s5YearLocked .s5DigitWindow {
+  color: #fff8e2;
+  text-shadow:
+    0 0 32px rgba(255, 214, 124, 0.68),
+    0 6px 28px rgba(3, 6, 20, 0.92);
+}
+
+.s5DigitReel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateY(0%);
+  will-change: transform;
+}
+
+.s5DigitCell {
+  height: 1.12em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0.68em;
+}
+
+.s5EditorToolbar {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  transform: translateX(-50%);
+  z-index: 65;
+}
+
+
+@container (max-width: 767px) {
+  /* Scene 05 Mobile */
+  .s5CenterMessage,
+  .s5YearStage {
+    top: 34%;
+  }
+
+  .s5MessageText {
+    font-size: clamp(1.85rem, 8.5vw, 2.65rem);
+  }
+
+  .s5DigitWindow {
+    font-size: clamp(4rem, 19vw, 5.6rem);
+  }
+
+}
+
+@keyframes mlSmoothBottomLanternRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.84) rotate(var(--asc-rot, 0deg));
+  }
+  12% {
+    opacity: 0.94;
+  }
+  86% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--asc-dx, 18px), -132vh, 0)
+      scale(1.04)
+      rotate(calc(var(--asc-rot, 0deg) + 4deg));
+  }
+}
