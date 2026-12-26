@@ -129,9 +129,12 @@ export function CanvasEditableText({
   }
 
   if (isEditing) {
+    const isBlockTag = tag !== 'span';
     const sharedInputStyle: React.CSSProperties = {
       width: '100%',
-      minWidth: '140px',
+      minWidth: multiline || isBlockTag ? 0 : '48px',
+      maxWidth: '100%',
+      boxSizing: 'border-box',
       fontFamily,
       fontSize: 'inherit',
       fontWeight: 'inherit',
@@ -146,13 +149,22 @@ export function CanvasEditableText({
       borderRadius: '8px',
       padding: '0.2em 0.45em',
       outline: 'none',
-      resize: multiline ? 'vertical' : 'none',
+      resize: 'none',
+      overflowWrap: 'anywhere',
+      wordBreak: 'break-word',
     };
 
     return (
       <Tag
         className={className}
-        style={{ ...style, fontFamily, position: 'relative', zIndex: 60 }}
+        style={{
+          ...style,
+          fontFamily,
+          position: 'relative',
+          zIndex: 60,
+          maxWidth: '100%',
+          boxSizing: 'border-box',
+        }}
         onClick={(e: React.MouseEvent) => e.stopPropagation()}
         onDoubleClick={(e: React.MouseEvent) => e.stopPropagation()}
       >

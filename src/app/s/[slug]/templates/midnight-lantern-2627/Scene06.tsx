@@ -38,6 +38,20 @@ export default function Scene06({
     setFlippedHopes(editorBridge ? [true, true, false] : [false, false, false]);
   }, [sceneVisitKey, editorBridge]);
 
+  // Auto-flip matching wish scroll open when selected from the Customize Editor sidebar
+  useEffect(() => {
+    if (!editorBridge?.selectedFieldId) return;
+    const match = editorBridge.selectedFieldId.match(/^hope_(\d+)_/);
+    if (match) {
+      const idx = Number(match[1]) - 1;
+      if (idx >= 0 && idx < config.wishAndGoals.hopeCards.length) {
+        setFlippedHopes((prev) =>
+          prev[idx] ? prev : prev.map((v, i) => (i === idx ? true : v))
+        );
+      }
+    }
+  }, [editorBridge?.selectedFieldId, config.wishAndGoals.hopeCards.length]);
+
   const toggleHopeCard = (idx: number) => {
     setFlippedHopes((prev) => prev.map((v, i) => (i === idx ? !v : v)));
   };
@@ -149,6 +163,7 @@ export default function Scene06({
                             tag="p"
                             multiline
                             maxLength={240}
+                            className={styles.wishFrontBodyText}
                             bridge={editorBridge}
                           />
                         </div>
@@ -191,6 +206,7 @@ export default function Scene06({
                   tag="p"
                   multiline
                   maxLength={900}
+                  className={styles.royalLetterBodyText}
                   bridge={editorBridge}
                 />
               </div>
