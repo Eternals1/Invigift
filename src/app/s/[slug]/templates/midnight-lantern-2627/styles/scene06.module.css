@@ -3,10 +3,12 @@
    ============================================================================ */
 .s6TopHeader {
   position: absolute;
-  top: clamp(14px, 2.8vh, 30px);
+  top: clamp(12px, 2.2vh, 26px);
   left: 0;
   right: 0;
   z-index: 26;
+  padding: 0 64px;
+  box-sizing: border-box;
   text-align: center;
   pointer-events: none;
 }
@@ -18,14 +20,15 @@
 .s6LayoutGrid {
   position: relative;
   z-index: 22;
-  width: min(94vw, 1320px);
+  width: min(94cqw, 1240px);
+  max-width: 100%;
   height: 100%;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(320px, 0.98fr) minmax(340px, 1.06fr);
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
   align-items: center;
-  gap: clamp(22px, 3.8vw, 54px);
-  padding: 82px 24px 54px;
+  gap: clamp(16px, 3cqw, 48px);
+  padding: clamp(64px, 9.5vh, 84px) clamp(14px, 2cqw, 24px) clamp(42px, 6vh, 54px);
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -36,10 +39,11 @@
 }
 
 .s6WishesRow {
+  width: 100%;
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  gap: clamp(14px, 2.2vw, 30px);
+  gap: clamp(8px, 1.8cqw, 26px);
   animation: mlSlideInLeftWing 1080ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
 }
 
@@ -47,7 +51,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: clamp(104px, 10.6vw, 152px);
+  width: clamp(92px, 11.2cqw, 146px);
+  flex: 0 1 auto;
+  min-width: 0;
   animation: mlFluidLanternBuoyancy 5.8s ease-in-out var(--wish-delay, 0s) infinite;
 }
 
@@ -149,7 +155,7 @@
 
 .wishScrollFront {
   transform: rotateY(180deg) translateZ(1px);
-  padding: 24% 12% 34%;
+  padding: 25% 13.5% 36%;
   box-sizing: border-box;
   text-align: center;
   justify-content: flex-start;
@@ -174,9 +180,10 @@
   z-index: 2;
   width: 100%;
   max-width: 100%;
-  margin: 0 0 6px;
+  margin: 0 0 3px;
   font-family: 'Adelora', Georgia, serif;
-  font-size: clamp(0.95rem, 1.24vw, 1.22rem);
+  font-size: clamp(0.7rem, 0.94cqw, 0.96rem);
+  line-height: 1.15;
   color: #7c531b;
   flex-shrink: 0;
   overflow-wrap: anywhere;
@@ -191,6 +198,8 @@
   min-width: 0;
   width: 100%;
   max-width: 100%;
+  padding: 2px;
+  box-sizing: border-box;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
@@ -198,8 +207,8 @@
   touch-action: pan-y;
   scrollbar-width: none;
   font-family: 'Adelora', Georgia, serif;
-  font-size: clamp(0.76rem, 0.92vw, 0.88rem);
-  line-height: 1.44;
+  font-size: clamp(0.58rem, 0.72cqw, 0.75rem);
+  line-height: 1.35;
   color: #201811;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -209,6 +218,7 @@
   margin: 0;
   width: 100%;
   max-width: 100%;
+  box-sizing: border-box;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -219,15 +229,30 @@
   height: 0;
 }
 
+.wishScrollFront [data-canvas-field],
+.royalLetterInner [data-canvas-field] {
+  outline-offset: 1px !important;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .wishScrollFront input,
 .wishFrontBody textarea {
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
+  padding: 2px 4px !important;
+  border-radius: 5px !important;
   box-sizing: border-box !important;
-  background: rgba(255, 249, 236, 0.92) !important;
+  background: rgba(255, 249, 236, 0.94) !important;
   color: #201811 !important;
   resize: none !important;
+}
+
+.wishFrontBody textarea {
+  min-height: 3.2em;
+  max-height: 100%;
+  overflow-y: auto;
 }
 
 /* Right Wing Entrance: Grand Royal Keepsake Parchment Letter */
@@ -245,7 +270,7 @@
 
 .royalLetterSheet {
   position: relative;
-  width: min(100%, 585px);
+  width: min(100%, 560px);
   max-width: 100%;
   max-height: 100%;
   aspect-ratio: 960 / 680;
@@ -272,7 +297,7 @@
   height: 100%;
   min-width: 0;
   min-height: 0;
-  padding: 11.5% 11% 9.5%;
+  padding: 12.5% 11.5% 11%;
   box-sizing: border-box;
   overflow: hidden;
   display: flex;
@@ -283,10 +308,11 @@
 .royalLetterTitle {
   width: 100%;
   max-width: 100%;
-  margin: 0 0 10px;
+  margin: 0 0 clamp(6px, 0.9cqw, 10px);
   font-family: 'Adelora', Georgia, serif;
-  font-size: clamp(1.5rem, 2.35vw, 2.25rem);
+  font-size: clamp(1.12rem, 1.95cqw, 1.95rem);
   font-weight: 400;
+  line-height: 1.15;
   letter-spacing: -0.03em;
   color: #24190e;
   text-align: center;
@@ -301,6 +327,8 @@
   min-width: 0;
   width: 100%;
   max-width: 100%;
+  padding: 3px 4px;
+  box-sizing: border-box;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
@@ -308,8 +336,8 @@
   touch-action: pan-y;
   scrollbar-width: none;
   font-family: 'Adelora', Georgia, serif;
-  font-size: clamp(0.92rem, 1.15vw, 1.06rem);
-  line-height: 1.6;
+  font-size: clamp(0.76rem, 0.98cqw, 0.96rem);
+  line-height: 1.54;
   color: #231a12;
   text-align: center;
   white-space: pre-wrap;
@@ -321,6 +349,7 @@
   margin: 0;
   width: 100%;
   max-width: 100%;
+  box-sizing: border-box;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -334,12 +363,12 @@
 .royalLetterSign {
   width: 100%;
   max-width: 100%;
-  margin: 8px 0 0;
-  padding-left: 14%;
+  margin: 6px 0 0;
+  padding-left: 15%;
   box-sizing: border-box;
   font-family: 'Adelora', Georgia, serif;
   font-style: italic;
-  font-size: clamp(0.98rem, 1.24vw, 1.16rem);
+  font-size: clamp(0.8rem, 1.05cqw, 1.04rem);
   color: #6f4917;
   text-align: right;
   flex-shrink: 0;
@@ -352,6 +381,8 @@
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
+  padding: 3px 6px !important;
+  border-radius: 6px !important;
   box-sizing: border-box !important;
   background: rgba(255, 249, 236, 0.94) !important;
   color: #1e1710 !important;
@@ -359,7 +390,7 @@
 }
 
 .royalLetterBody textarea {
-  min-height: 4.5em;
+  min-height: 4em;
   max-height: 100%;
   overflow-y: auto;
 }
@@ -400,9 +431,13 @@
 @container (max-width: 767px) {
   /* Scene 06 Mobile: Physically Attached Thread & Fluid Scrolls + Strictly Contained Wish Card */
   .s6TopHeader {
-    top: clamp(16px, 3.2vh, 36px);
-    padding: 0 52px;
+    top: clamp(14px, 2.6vh, 30px);
+    padding: 0 50px;
     box-sizing: border-box;
+  }
+
+  .s6TopHeader h2 {
+    font-size: clamp(1.32rem, 5.8cqw, 1.75rem);
   }
 
   .s6LayoutGrid {
@@ -412,49 +447,51 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    gap: 10px;
-    padding: clamp(58px, 10vh, 76px) 14px 44px;
+    gap: 8px;
+    padding: clamp(50px, 8.5vh, 68px) 12px 42px;
     box-sizing: border-box;
     overflow: hidden;
   }
 
   .s6WishesRow {
     width: 100%;
-    gap: 10px;
+    gap: clamp(6px, 2.2cqw, 10px);
     flex: 0 0 auto;
   }
 
   .wishLanternColumn {
-    width: clamp(78px, 24.5vw, 96px);
+    width: clamp(78px, 27cqw, 104px);
     flex-shrink: 0;
   }
 
   .wishTopLantern {
-    width: 38%;
+    width: 36%;
   }
 
   .wishThread {
-    height: 18px;
+    height: 16px;
     margin-top: -5px;
-    margin-bottom: -10px;
+    margin-bottom: -9px;
   }
 
   .wishScrollPerspective {
-    aspect-ratio: 220 / 440;
+    aspect-ratio: 220 / 430;
   }
 
   .wishScrollFront {
-    padding: 21% 10% 30%;
+    padding: 23% 13.5% 32%;
   }
 
   .wishFrontHeading {
-    font-size: 0.78rem;
+    font-size: clamp(0.46rem, 2cqw, 0.54rem);
+    line-height: 1.1;
     margin-bottom: 2px;
   }
 
   .wishFrontBody {
-    font-size: 0.6rem;
-    line-height: 1.28;
+    font-size: clamp(0.39rem, 1.65cqw, 0.45rem);
+    line-height: 1.2;
+    padding: 1px;
   }
 
   .s6LetterWrap {
@@ -472,29 +509,31 @@
     width: 100%;
     max-width: 362px;
     height: 100%;
-    max-height: 320px;
+    max-height: 310px;
     aspect-ratio: auto;
     overflow: hidden;
   }
 
   .royalLetterInner {
-    padding: clamp(26px, 4.2vh, 36px) 26px clamp(18px, 3vh, 26px);
+    padding: clamp(28px, 4.4vh, 36px) clamp(28px, 8.8cqw, 34px) clamp(20px, 3vh, 28px);
   }
 
   .royalLetterTitle {
-    font-size: 1.2rem;
+    font-size: clamp(0.96rem, 4.4cqw, 1.14rem);
     line-height: 1.15;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
   }
 
   .royalLetterBody {
-    font-size: 0.82rem;
-    line-height: 1.46;
+    font-size: clamp(0.7rem, 3.15cqw, 0.78rem);
+    line-height: 1.42;
+    padding: 2px 3px;
   }
 
   .royalLetterSign {
-    font-size: 0.86rem;
-    margin-top: 6px;
+    font-size: clamp(0.74rem, 3.3cqw, 0.82rem);
+    margin-top: 5px;
+    padding-left: 15%;
   }
 }
 
