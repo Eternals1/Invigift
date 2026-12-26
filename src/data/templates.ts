@@ -253,7 +253,7 @@ export const templates: Template[] = [
   },
   {
     id: 'midnight-lantern-2627',
-    name: { id: 'Midnight Lantern 26→27', en: 'Midnight Lantern 26→27' },
+    name: { id: 'Midnight Lantern', en: 'Midnight Lantern' },
     description: {
       id: 'Storybook interaktif Tahun Baru 2026 → 2027 bertema perahu sungai & lentera kerajaan: langit kembang api & riak air interaktif, pemutar piringan musik flip 3D dengan pencarian lagu/YouTube otomatis & kontrol volume, peti kayu terapung berisi kenangan, lentera retak-meledak menjadi tumpukan foto, klimaks 2026 → 2027, serta lentera harapan gantung.',
       en: 'Interactive New Year 2026 → 2027 royal river lantern storybook: interactive sky fireworks & water lotus ripples, 3D-flip vinyl turntable with smart song/YouTube catch & volume fader, floating river keepsake crate, shattering sky lantern Z-axis photo stack, 2026 → 2027 firework climax, and hanging wish scrolls.',
