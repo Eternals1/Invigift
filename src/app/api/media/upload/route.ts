@@ -55,6 +55,26 @@ function sanitizeFolderSegment(raw: string): string {
 
 export async function POST(req: NextRequest) {
   try {
+    // Guard: in local dev (next dev / wrangler dev), initOpenNextCloudflareForDev()
+    // mounts a local Miniflare emulated R2 bucket (.wrangler/state/v3/r2). Writing
+    // there while returning https://media.invigift.biz.id/... always 404s in the browser.
+    const reqHost = (req.nextUrl.hostname || '').toLowerCase();
+    const isLocalHost =
+      reqHost === 'localhost' ||
+      reqHost === '127.0.0.1' ||
+      reqHost === '::1' ||
+      reqHost.endsWith('.local');
+    if (process.env.NODE_ENV !== 'production' || isLocalHost) {
+      return NextResponse.json(
+        {
+          error:
+            'Cloudflare R2 lokal (Miniflare) tidak tersinkron ke domain publik; gunakan fallback penyimpanan.',
+          fallback: true,
+        },
+        { status: 503 }
+      );
+    }
+
     let cfEnv: InvigiftCloudflareEnv = {};
     try {
       const ctx = await getCloudflareContext({ async: true });
