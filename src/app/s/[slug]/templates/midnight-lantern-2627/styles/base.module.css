@@ -338,6 +338,8 @@
   background: transparent;
   border: none;
   cursor: pointer;
+  isolation: isolate;
+  overflow: visible;
   filter: drop-shadow(0 10px 22px rgba(4, 7, 20, 0.68));
   transition:
     transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -355,21 +357,52 @@
   transform: scale(0.985);
 }
 
-/* Glowing Lantern-Gold Variant (#FFE7A4 -> #F7B955 -> #E59634) for Scene 01 CTA */
+/* Glowing Lantern-Gold Variant (#FFE7A4 -> #F7B955 -> #E59634) for Scene 01 CTA
+   Uses an unclipped radial-gradient ::before halo animated via transform/opacity
+   with filter: none on the button itself (drop-shadow lives on .royalPlaqueBg)
+   so mobile GPU compositors never clip the breathing glow into a rectangle. */
 .royalPlaqueBtnGold {
+  filter: none;
+}
+
+.royalPlaqueBtnGold .royalPlaqueBg {
   filter:
-    drop-shadow(0 0 18px rgba(247, 185, 85, 0.58))
-    drop-shadow(0 0 34px rgba(229, 150, 52, 0.34))
-    drop-shadow(0 8px 20px rgba(4, 7, 20, 0.72));
+    drop-shadow(0 0 8px rgba(247, 185, 85, 0.45))
+    drop-shadow(0 8px 16px rgba(4, 7, 20, 0.72));
+  transition: filter 260ms ease-out;
+}
+
+.royalPlaqueBtnGold::before {
+  content: '';
+  position: absolute;
+  inset: -44px -64px;
+  border-radius: 999px;
+  background: radial-gradient(
+    ellipse 46% 42% at 50% 50%,
+    rgba(255, 224, 140, 0.64) 0%,
+    rgba(247, 185, 85, 0.38) 36%,
+    rgba(229, 150, 52, 0.14) 56%,
+    rgba(229, 150, 52, 0) 72%
+  );
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, opacity;
   animation: mlGoldButtonPulse 3.8s ease-in-out infinite;
 }
 
 .royalPlaqueBtnGold:hover {
   transform: translateY(-2px) scale(1.025);
+  filter: none;
+}
+
+.royalPlaqueBtnGold:hover .royalPlaqueBg {
   filter:
-    drop-shadow(0 0 24px rgba(255, 224, 140, 0.85))
-    drop-shadow(0 0 42px rgba(247, 185, 85, 0.52))
-    drop-shadow(0 10px 22px rgba(4, 7, 20, 0.76));
+    drop-shadow(0 0 12px rgba(255, 224, 140, 0.72))
+    drop-shadow(0 10px 20px rgba(4, 7, 20, 0.76));
+}
+
+.royalPlaqueBtnGold:hover::before {
+  opacity: 1;
 }
 
 .royalPlaqueBg {
@@ -379,6 +412,7 @@
   height: 100%;
   object-fit: fill;
   pointer-events: none;
+  z-index: 1;
 }
 
 .royalPlaqueText {
@@ -1028,16 +1062,12 @@
 @keyframes mlGoldButtonPulse {
   0%,
   100% {
-    filter:
-      drop-shadow(0 0 16px rgba(247, 185, 85, 0.56))
-      drop-shadow(0 0 32px rgba(229, 150, 52, 0.32))
-      drop-shadow(0 8px 20px rgba(4, 7, 20, 0.72));
+    opacity: 0.68;
+    transform: scale3d(0.94, 0.92, 1);
   }
   50% {
-    filter:
-      drop-shadow(0 0 24px rgba(255, 222, 136, 0.82))
-      drop-shadow(0 0 42px rgba(247, 185, 85, 0.48))
-      drop-shadow(0 8px 20px rgba(4, 7, 20, 0.72));
+    opacity: 1;
+    transform: scale3d(1.06, 1.1, 1);
   }
 }
 

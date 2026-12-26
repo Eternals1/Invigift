@@ -147,6 +147,102 @@ export default function MidnightLantern({ site, editorBridge }: MidnightLanternP
     }
   }, [currentSong?.audioUrl, currentSong?.startTimeSec]);
 
+  // Live-sync edited timeline (startTimeSec) or replaced track URL while editing in Customize mode
+  const prevSongSnapshotRef = useRef<{
+    idx: number;
+    url: string;
+    startSec: number;
+    allStarts: number[];
+  } | null>(null);
+  const liveSeekTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (liveSeekTimerRef.current !== null) {
+        window.clearTimeout(liveSeekTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const engine = audioEngineRef.current;
+    const allStarts = songs.map((s) => s.startTimeSec);
+    const currUrl = currentSong?.audioUrl ?? '';
+    const currStart = currentSong?.startTimeSec ?? 0;
+
+    const prev = prevSongSnapshotRef.current;
+    prevSongSnapshotRef.current = {
+      idx: safeSongIdx,
+      url: currUrl,
+      startSec: currStart,
+      allStarts,
+    };
+
+    if (!prev || !engine || !currentSong) return;
+
+    const scheduleLiveAction = (fn: () => void) => {
+      if (liveSeekTimerRef.current !== null) {
+        window.clearTimeout(liveSeekTimerRef.current);
+      }
+      liveSeekTimerRef.current = window.setTimeout(() => {
+        liveSeekTimerRef.current = null;
+        fn();
+      }, 140);
+    };
+
+    // 1. User edited the startTimeSec of a DIFFERENT song slot in the editor sidebar while music is playing:
+    //    switch the turntable to that edited slot & immediately preview from the new timestamp
+    if (
+      editorBridge &&
+      isPlaying &&
+      prev.idx === safeSongIdx &&
+      prev.allStarts.length === allStarts.length
+    ) {
+      const otherEditedIdx = allStarts.findIndex(
+        (sec, i) => i !== safeSongIdx && sec !== prev.allStarts[i]
+      );
+      if (otherEditedIdx !== -1) {
+        const editedSong = songs[otherEditedIdx];
+        if (editedSong) {
+          setActiveSongIdx(otherEditedIdx);
+          scheduleLiveAction(() => {
+            audioEngineRef.current?.switchTrack(
+              editedSong.audioUrl,
+              true,
+              editedSong.startTimeSec
+            );
+          });
+          return;
+        }
+      }
+    }
+
+    // 2. Active song slot replaced with a new YouTube/audio track while playing
+    if (prev.idx === safeSongIdx && prev.url !== currUrl) {
+      if (liveSeekTimerRef.current !== null) {
+        window.clearTimeout(liveSeekTimerRef.current);
+        liveSeekTimerRef.current = null;
+      }
+      if (isPlaying) {
+        engine.switchTrack(currUrl, true, currStart);
+      } else {
+        engine.syncStartTime(currUrl, currStart);
+      }
+      return;
+    }
+
+    // 3. Active song slot's startTimeSec (timeline) changed -> seek live while playing (or arm for next play)
+    if (prev.idx === safeSongIdx && prev.url === currUrl && prev.startSec !== currStart) {
+      if (!isPlaying) {
+        engine.syncStartTime(currUrl, currStart);
+        return;
+      }
+      scheduleLiveAction(() => {
+        audioEngineRef.current?.syncStartTime(currUrl, currStart);
+      });
+    }
+  }, [songs, safeSongIdx, currentSong, isPlaying, editorBridge]);
+
   const handleVolumeChange = useCallback((nextVol: number) => {
     const clamped = Math.max(0, Math.min(1, nextVol));
     setVolume(clamped);

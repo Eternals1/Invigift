@@ -126,6 +126,7 @@ export class MidnightLanternAudioEngine {
   private sfxEl: HTMLAudioElement | null = null;
   private activeUrl = '';
   private activeStartTimeSec = 0;
+  private startTimeDirty = false;
   private isPlaying = false;
   private masterVolume = 0.78;
   private fadeRaf: number | null = null;
@@ -357,6 +358,7 @@ export class MidnightLanternAudioEngine {
     const cleanUrl = audioUrl.trim();
     this.activeUrl = cleanUrl;
     this.activeStartTimeSec = Math.max(0, startTimeSec);
+    this.startTimeDirty = false;
     this.isPlaying = true;
     if (!cleanUrl) return;
 
@@ -392,6 +394,7 @@ export class MidnightLanternAudioEngine {
     const nextUrl = audioUrl.trim();
     const nextStart = Math.max(0, startTimeSec);
     this.activeStartTimeSec = nextStart;
+    this.startTimeDirty = false;
 
     if (!shouldPlay) {
       this.activeUrl = nextUrl;
@@ -443,13 +446,73 @@ export class MidnightLanternAudioEngine {
     }
   }
 
+  /**
+   * Live-syncs a newly edited start-time timestamp (e.g. from the Customize timeline slider/input).
+   * If this track is currently playing, immediately seeks playback to the new timestamp.
+   * If paused, marks the timestamp dirty so the next play() starts at the updated position.
+   */
+  public syncStartTime(audioUrl: string, startTimeSec: number) {
+    const cleanUrl = audioUrl.trim();
+    const cleanSec = Math.max(0, Number.isFinite(startTimeSec) ? startTimeSec : 0);
+    this.activeStartTimeSec = cleanSec;
+
+    if (!cleanUrl) return;
+
+    const ytId = extractYouTubeVideoId(cleanUrl);
+    if (!this.isPlaying) {
+      this.startTimeDirty = true;
+      if (ytId && this.pendingYtCommand && this.pendingYtCommand.videoId === ytId) {
+        this.pendingYtCommand.startSec = cleanSec;
+      }
+      return;
+    }
+
+    // Only seek live if the edited track matches the active playing track
+    if (this.activeUrl !== cleanUrl) {
+      this.startTimeDirty = true;
+      return;
+    }
+
+    this.startTimeDirty = false;
+
+    if (ytId) {
+      if (this.ytPlayer && this.ytReady && this.ytLoadedVideoId === ytId) {
+        try {
+          this.ytPlayer.seekTo(cleanSec, true);
+          this.ytPlayer.setVolume(Math.round(this.masterVolume * 100));
+          this.ytPlayer.playVideo();
+        } catch {}
+      } else {
+        this.ensureYtPlayer(ytId, cleanSec, true);
+      }
+      return;
+    }
+
+    const el = this.audioEl;
+    if (!el) return;
+    if (el.getAttribute('src') !== cleanUrl) {
+      el.src = cleanUrl;
+    }
+    this.seekAudioSafely(el, cleanSec);
+    if (el.paused) {
+      el.volume = this.masterVolume;
+      el.play().catch(() => {});
+    }
+  }
+
   public play(audioUrl: string, startTimeSec?: number) {
     const cleanUrl = audioUrl.trim();
     const isSameTrack = this.activeUrl === cleanUrl;
     this.activeUrl = cleanUrl;
     if (typeof startTimeSec === 'number') {
-      this.activeStartTimeSec = Math.max(0, startTimeSec);
+      const cleanSec = Math.max(0, startTimeSec);
+      if (cleanSec !== this.activeStartTimeSec) {
+        this.startTimeDirty = true;
+      }
+      this.activeStartTimeSec = cleanSec;
     }
+    const shouldSeekStart = !isSameTrack || this.startTimeDirty;
+    this.startTimeDirty = false;
     this.isPlaying = true;
     if (!cleanUrl) return;
 
@@ -457,6 +520,11 @@ export class MidnightLanternAudioEngine {
     if (ytId) {
       if (this.audioEl && !this.audioEl.paused) this.audioEl.pause();
       if (isSameTrack && this.ytPlayer && this.ytReady && this.ytLoadedVideoId === ytId) {
+        if (shouldSeekStart) {
+          try {
+            this.ytPlayer.seekTo(this.activeStartTimeSec, true);
+          } catch {}
+        }
         this.ytPlayer.setVolume(Math.round(this.masterVolume * 100));
         this.ytPlayer.playVideo();
       } else {
@@ -471,6 +539,8 @@ export class MidnightLanternAudioEngine {
 
     if (el.getAttribute('src') !== cleanUrl) {
       el.src = cleanUrl;
+      this.seekAudioSafely(el, this.activeStartTimeSec);
+    } else if (shouldSeekStart) {
       this.seekAudioSafely(el, this.activeStartTimeSec);
     }
     el.play()
