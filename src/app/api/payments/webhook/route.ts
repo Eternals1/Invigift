@@ -149,9 +149,10 @@ export async function POST(req: NextRequest) {
       const mayarApiKey = pick('MAYAR_API_KEY');
       const isMayarProduction = pick('MAYAR_IS_PRODUCTION').toLowerCase() !== 'false';
 
-      if (!mayarApiKey && !expectedToken) {
+      // Always require MAYAR_API_KEY so Mayar webhook cannot be spoofed while Mayar is inactive
+      if (!mayarApiKey) {
         return NextResponse.json(
-          { error: 'MAYAR_API_KEY belum dikonfigurasi di server.' },
+          { error: 'MAYAR_API_KEY belum aktif di server.' },
           { status: 503 }
         );
       }
@@ -163,7 +164,7 @@ export async function POST(req: NextRequest) {
         new Set([verifiedInvoiceId, ...candidateIds].filter(Boolean))
       );
 
-      if (mayarApiKey && idsToVerify.length > 0) {
+      if (idsToVerify.length > 0) {
         for (const candidateInvoiceId of idsToVerify) {
           const detail = await getMayarInvoiceDetail({
             apiKey: mayarApiKey,
@@ -181,14 +182,6 @@ export async function POST(req: NextRequest) {
             }
           }
         }
-      } else if (expectedToken) {
-        // Token was cryptographically verified above and MAYAR_API_KEY wasn't set
-        const rawTxStatus = String(data.transactionStatus || data.status || '').toLowerCase();
-        verifiedPaid =
-          data.status === true ||
-          rawTxStatus === 'settled' ||
-          rawTxStatus === 'paid' ||
-          rawTxStatus === 'success';
       }
 
       if (!verifiedPaid) {
@@ -247,7 +240,14 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // --- Midtrans Webhook Fallback ---
+    // --- Midtrans Webhook Fallback (active ONLY when PAYMENT_PROVIDER === 'midtrans') ---
+    if (pick('PAYMENT_PROVIDER').toLowerCase() !== 'midtrans') {
+      return NextResponse.json(
+        { error: 'Webhook Midtrans tidak aktif.' },
+        { status: 403 }
+      );
+    }
+
     const {
       order_id,
       status_code,

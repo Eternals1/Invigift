@@ -14,9 +14,9 @@ function cleanEnv(raw: unknown): string {
 }
 
 /**
- * Verifies transaction status against Supabase first (instant when settled by webhook),
- * then queries Mayar Headless API V2 (or Midtrans Core API) directly and syncs
- * Supabase `payments` + `sites` status when settled.
+ * Verifies authoritative payment status from Supabase first (set ONLY by Admin ACC or
+ * verified payment webhooks), then falls back to live Mayar V2 / Midtrans Core API checks.
+ * NEVER auto-approves or returns 'sandbox' — unverified payments always stay 'pending'.
  */
 export async function GET(req: NextRequest) {
   try {
@@ -44,8 +44,9 @@ export async function GET(req: NextRequest) {
     const admin =
       supabaseUrl && serviceRoleKey ? createClient(supabaseUrl, serviceRoleKey) : null;
 
-    // 1. Fast path: check Supabase directly (already settled by webhook or find latest orderId by siteId)
     let resolvedSiteId = siteId;
+
+    // 1. Authoritative Supabase check (handles Admin ACC & already-processed webhooks)
     if (admin) {
       if (orderId) {
         const { data: existingPayment } = await admin
@@ -73,6 +74,15 @@ export async function GET(req: NextRequest) {
             source: 'supabase',
           });
         }
+
+        if (existingPayment?.status === 'failed') {
+          return NextResponse.json({
+            orderId,
+            status: 'failed',
+            transactionStatus: 'rejected',
+            source: 'supabase',
+          });
+        }
       } else if (siteId) {
         const { data: latestPayments } = await admin
           .from('payments')
@@ -85,6 +95,11 @@ export async function GET(req: NextRequest) {
         if (latest) {
           orderId = latest.id;
           if (latest.status === 'paid') {
+            await admin
+              .from('sites')
+              .update({ status: 'published', published_at: new Date().toISOString() })
+              .eq('id', siteId)
+              .neq('status', 'published');
             return NextResponse.json({
               orderId: latest.id,
               status: 'paid',
@@ -92,15 +107,42 @@ export async function GET(req: NextRequest) {
               source: 'supabase',
             });
           }
+          if (latest.status === 'failed') {
+            return NextResponse.json({
+              orderId: latest.id,
+              status: 'failed',
+              transactionStatus: 'rejected',
+              source: 'supabase',
+            });
+          }
+        }
+      }
+
+      // Also check if the site itself was already published by admin
+      if (resolvedSiteId) {
+        const { data: siteRow } = await admin
+          .from('sites')
+          .select('status')
+          .eq('id', resolvedSiteId)
+          .maybeSingle();
+
+        if (siteRow?.status === 'published') {
+          return NextResponse.json({
+            orderId: orderId || null,
+            status: 'paid',
+            transactionStatus: 'published',
+            source: 'supabase',
+          });
         }
       }
     }
 
+    const preferredProvider = pick('PAYMENT_PROVIDER').toLowerCase();
     const mayarApiKey = pick('MAYAR_API_KEY');
     const isMayarProduction = pick('MAYAR_IS_PRODUCTION').toLowerCase() !== 'false';
     const mayarInvoiceId = extractMayarInvoiceId(orderId);
 
-    // 2. Verify directly with Mayar Headless API V2
+    // 2. Live Mayar V2 check (only when orderId is a real Mayar invoice & key is configured)
     if (mayarApiKey && (isMayarOrderId(orderId) || mayarInvoiceId)) {
       const targetInvoiceId = mayarInvoiceId!;
       const canonicalOrderId = `${MAYAR_ORDER_PREFIX}${targetInvoiceId}`;
@@ -149,80 +191,75 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // 3. Fallback: Midtrans Core API verification
+    // 3. Optional Midtrans check (only when PAYMENT_PROVIDER === 'midtrans')
     const midtransServerKey = pick('MIDTRANS_SERVER_KEY');
-    if (!midtransServerKey || !orderId) {
-      return NextResponse.json({
-        orderId: orderId || null,
-        status: mayarApiKey ? 'pending' : 'sandbox',
-        source: mayarApiKey ? 'mayar' : 'sandbox',
+    if (preferredProvider === 'midtrans' && midtransServerKey && orderId) {
+      const isMidtransProduction = pick('MIDTRANS_IS_PRODUCTION').toLowerCase() === 'true';
+      const statusUrl = isMidtransProduction
+        ? `https://api.midtrans.com/v2/${encodeURIComponent(orderId)}/status`
+        : `https://api.sandbox.midtrans.com/v2/${encodeURIComponent(orderId)}/status`;
+
+      const authHeader = Buffer.from(`${midtransServerKey}:`).toString('base64');
+      const midtransRes = await fetch(statusUrl, {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Basic ${authHeader}`,
+        },
+        cache: 'no-store',
       });
-    }
 
-    const isMidtransProduction = pick('MIDTRANS_IS_PRODUCTION').toLowerCase() === 'true';
-    const statusUrl = isMidtransProduction
-      ? `https://api.midtrans.com/v2/${encodeURIComponent(orderId)}/status`
-      : `https://api.sandbox.midtrans.com/v2/${encodeURIComponent(orderId)}/status`;
+      if (midtransRes.ok) {
+        const data = (await midtransRes.json()) as Record<string, string>;
+        const txStatus = data.transaction_status || 'pending';
+        const fraudStatus = data.fraud_status;
 
-    const authHeader = Buffer.from(`${midtransServerKey}:`).toString('base64');
-    const midtransRes = await fetch(statusUrl, {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Basic ${authHeader}`,
-      },
-      cache: 'no-store',
-    });
+        const isPaid =
+          txStatus === 'settlement' ||
+          (txStatus === 'capture' && (!fraudStatus || fraudStatus === 'accept'));
+        const isFailed = ['cancel', 'deny', 'expire', 'failure'].includes(txStatus);
+        const normalizedStatus = isPaid ? 'paid' : isFailed ? 'failed' : 'pending';
 
-    if (!midtransRes.ok) {
-      return NextResponse.json({
-        orderId,
-        status: 'pending',
-        transactionStatus: 'not_found',
-        source: 'midtrans',
-      });
-    }
+        if (admin && (isPaid || isFailed)) {
+          const nowIso = new Date().toISOString();
+          const { data: paymentRow } = await admin
+            .from('payments')
+            .update({
+              status: normalizedStatus,
+              paid_at: isPaid ? nowIso : null,
+            })
+            .eq('id', orderId)
+            .select('site_id')
+            .maybeSingle();
 
-    const data = (await midtransRes.json()) as Record<string, string>;
-    const txStatus = data.transaction_status || 'pending';
-    const fraudStatus = data.fraud_status;
+          const publishTarget = paymentRow?.site_id || resolvedSiteId;
+          if (isPaid && publishTarget) {
+            await admin
+              .from('sites')
+              .update({
+                status: 'published',
+                published_at: nowIso,
+              })
+              .eq('id', publishTarget);
+          }
+        }
 
-    const isPaid =
-      txStatus === 'settlement' ||
-      (txStatus === 'capture' && (!fraudStatus || fraudStatus === 'accept'));
-    const isFailed = ['cancel', 'deny', 'expire', 'failure'].includes(txStatus);
-    const normalizedStatus = isPaid ? 'paid' : isFailed ? 'failed' : 'pending';
-
-    if (admin && (isPaid || isFailed)) {
-      const nowIso = new Date().toISOString();
-      const { data: paymentRow } = await admin
-        .from('payments')
-        .update({
+        return NextResponse.json({
+          orderId,
           status: normalizedStatus,
-          paid_at: isPaid ? nowIso : null,
-        })
-        .eq('id', orderId)
-        .select('site_id')
-        .maybeSingle();
-
-      const publishTarget = paymentRow?.site_id || resolvedSiteId;
-      if (isPaid && publishTarget) {
-        await admin
-          .from('sites')
-          .update({
-            status: 'published',
-            published_at: nowIso,
-          })
-          .eq('id', publishTarget);
+          transactionStatus: txStatus,
+          paymentType: data.payment_type || null,
+          source: 'midtrans',
+        });
       }
     }
 
+    // Default secure state: ALWAYS 'pending' until Admin ACC or verified gateway settlement
     return NextResponse.json({
-      orderId,
-      status: normalizedStatus,
-      transactionStatus: txStatus,
-      paymentType: data.payment_type || null,
-      source: 'midtrans',
+      orderId: orderId || null,
+      status: 'pending',
+      transactionStatus: 'awaiting_confirmation',
+      source: 'manual_whatsapp',
     });
   } catch (error) {
     console.error('[API /payments/status] Error:', error);

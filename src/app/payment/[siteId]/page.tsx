@@ -1,16 +1,26 @@
 'use client';
 
-import React, { useState, useEffect, use, useRef } from 'react';
+import React, { useState, useEffect, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Building2, Clock, Copy, ExternalLink, Lock, QrCode, ShieldCheck, Wallet } from 'lucide-react';
+import {
+  Building2,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Lock,
+  MessageCircle,
+  QrCode,
+  ShieldCheck,
+  Wallet,
+} from 'lucide-react';
 import styles from './payment.module.css';
 import { useAuth } from '@/contexts/AuthContext';
 import * as storage from '@/lib/storage';
 import { getTemplateById } from '@/data/templates';
 import { getDisplaySitePath } from '@/lib/siteUrl';
 import { formatDisplayInvoiceId } from '@/lib/mayar';
-import { MERCHANT_INFO } from '@/lib/merchantInfo';
+import { getSupportWhatsAppUrl, MERCHANT_INFO } from '@/lib/merchantInfo';
 import type { PaymentMethod, Site } from '@/types';
 
 declare global {
@@ -40,16 +50,14 @@ interface CheckoutSession {
   orderId: string;
   mayarInvoiceId?: string;
   amount: number;
-  provider?: 'mayar' | 'midtrans' | 'sandbox';
+  provider?: 'mayar' | 'midtrans' | 'manual_whatsapp';
   mode:
     | 'mayar_production'
     | 'mayar_sandbox'
-    | 'sandbox'
+    | 'manual_whatsapp'
     | 'midtrans_sandbox'
     | 'production';
   isProduction?: boolean;
-  qrisPayload?: string;
-  virtualAccount?: string;
   snapToken?: string;
   redirectUrl?: string;
   expiresAt?: string;
@@ -92,17 +100,13 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
   const { user, loading: authLoading, language } = useAuth();
   const tr = (id: string, en: string) => (language === 'id' ? id : en);
 
-  const [method, setMethod] = useState<PaymentMethod>('qris');
+  const [method, setMethod] = useState<PaymentMethod>('bank_transfer');
   const [loading, setLoading] = useState(false);
   const [creatingSession, setCreatingSession] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [timeLeft, setTimeLeft] = useState(15 * 60);
+  const [timeLeft, setTimeLeft] = useState(60 * 60);
   const [site, setSite] = useState<Site | null>(null);
   const [session, setSession] = useState<CheckoutSession | null>(null);
-  const [copiedVa, setCopiedVa] = useState(false);
-  const [selectedWallet, setSelectedWallet] = useState('GoPay');
-  const [qrisReady, setQrisReady] = useState(false);
-  const qrisRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -114,7 +118,7 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
   useEffect(() => {
     if (authLoading) return;
     let mounted = true;
-    const cacheKey = `invigift_checkout_v2_${siteId}`;
+    const cacheKey = `invigift_checkout_v3_${siteId}`;
 
     const applySession = (found: Site, data: CheckoutSession) => {
       if (!mounted) return;
@@ -133,7 +137,7 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
         siteId: found.id,
         userId: found.userId,
         amount: data.amount,
-        method: 'qris',
+        method: data.mode === 'manual_whatsapp' ? 'bank_transfer' : 'qris',
         status: 'pending',
         createdAt: new Date().toISOString(),
       });
@@ -147,8 +151,9 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
     const loadSite = async () => {
       setCreatingSession(true);
       let found = storage.getSiteById(siteId);
-      if (!found && storage.isCloud()) {
-        found = await storage.syncSiteByIdFromCloud(siteId);
+      if (storage.isCloud()) {
+        const cloudSite = await storage.syncSiteByIdFromCloud(siteId);
+        if (cloudSite) found = cloudSite;
       }
       if (!mounted || !found) {
         if (mounted) setCreatingSession(false);
@@ -161,17 +166,13 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
       }
       setSite(found);
 
-      // Reuse active checkout invoice within expiry window so reloads don't spam Mayar invoices
+      // Reuse active invoice within expiry window so reloads don't duplicate pending rows
       try {
         const cachedRaw = window.sessionStorage.getItem(cacheKey);
         if (cachedRaw) {
           const cached = JSON.parse(cachedRaw) as CheckoutSession;
           const expMs = cached.expiresAt ? Date.parse(cached.expiresAt) : 0;
-          if (
-            cached.orderId &&
-            expMs - Date.now() > 5 * 60 * 1000 &&
-            (cached.mode !== 'sandbox' || !cached.redirectUrl)
-          ) {
+          if (cached.orderId && expMs - Date.now() > 5 * 60 * 1000) {
             applySession(found, cached);
             setCreatingSession(false);
             return;
@@ -190,7 +191,7 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
             userId: found.userId,
             templateId: found.templateId,
             slug: found.slug,
-            method: 'qris',
+            method: 'bank_transfer',
             customerName: user?.name,
             customerEmail: user?.email,
           }),
@@ -203,9 +204,7 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
         if (mounted) {
           const typedSession = data as CheckoutSession;
           try {
-            if (typedSession.mode !== 'sandbox') {
-              window.sessionStorage.setItem(cacheKey, JSON.stringify(typedSession));
-            }
+            window.sessionStorage.setItem(cacheKey, JSON.stringify(typedSession));
           } catch {
             // Ignore sessionStorage quota issues
           }
@@ -242,38 +241,7 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
     session?.mode === 'mayar_production' || session?.mode === 'mayar_sandbox';
   const isMidtransMode =
     session?.mode === 'midtrans_sandbox' || session?.mode === 'production';
-  const isHostedGateway = isMayarMode || isMidtransMode;
-
-  // Render real SVG QRIS when method is qris (Local Sandbox preview mode only)
-  useEffect(() => {
-    if (method !== 'qris' || !site || isHostedGateway) return;
-    let cancelled = false;
-    const payload =
-      session?.qrisPayload ??
-      `https://qris.id/pay?merchant=INVIGIFT_INDONESIA&amount=${price}&inv=${site.id}`;
-
-    import('qr-code-styling').then(({ default: QRCodeStyling }) => {
-      if (cancelled || !qrisRef.current) return;
-      const qr = new QRCodeStyling({
-        width: 184,
-        height: 184,
-        type: 'svg',
-        data: payload,
-        dotsOptions: { color: '#141416', type: 'rounded' },
-        backgroundOptions: { color: '#FFFFFF' },
-        cornersSquareOptions: { type: 'extra-rounded', color: '#B91C47' },
-        cornersDotOptions: { color: '#141416' },
-      });
-      qrisRef.current.innerHTML = '';
-      qr.append(qrisRef.current);
-      setQrisReady(true);
-    });
-
-    return () => {
-      cancelled = true;
-      if (qrisRef.current) qrisRef.current.innerHTML = '';
-    };
-  }, [method, site, price, session?.qrisPayload, isHostedGateway]);
+  const isManualWhatsApp = !isMayarMode && !isMidtransMode;
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
@@ -281,13 +249,40 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  const handlePay = async () => {
-    if (!site) return;
-    setErrorMsg(null);
-    const orderId = session?.orderId ?? `INV-IGT-${Date.now()}`;
+  const buildWhatsAppMessage = (orderId: string) => {
+    const templateLabel = template?.name.id ?? site?.templateId ?? 'Template Invigift';
+    const sitePath = site ? getDisplaySitePath(site.slug) : siteId;
+    const methodLabel =
+      method === 'qris'
+        ? 'QRIS'
+        : method === 'ewallet'
+        ? 'E-Wallet (DANA / ShopeePay)'
+        : 'Transfer Bank Mandiri';
 
-    // 1. Mayar.id Hosted Checkout (QRIS, Virtual Account, E-Wallet, Minimarket, Credit Card)
-    if (isMayarMode && session?.redirectUrl) {
+    return [
+      'Halo Admin Invigift! Saya ingin menyelesaikan pembayaran untuk mengaktifkan hadiah digital saya:',
+      '',
+      `• No. Invoice: ${formatDisplayInvoiceId(orderId)}`,
+      `• Template: ${templateLabel}`,
+      `• Tautan Kado: ${sitePath}`,
+      `• Metode Pilihan: ${methodLabel}`,
+      `• Total Tagihan: ${formatRp(price)}`,
+      user?.name ? `• Nama Akun: ${user.name}` : null,
+      user?.email ? `• Email Akun: ${user.email}` : null,
+      '',
+      'Mohon informasi nomor rekening / pembayaran untuk menyelesaikan transaksi ini ya. Terima kasih!',
+    ]
+      .filter((line): line is string => line !== null)
+      .join('\n');
+  };
+
+  const handlePay = async () => {
+    if (!site || !session) return;
+    setErrorMsg(null);
+    const orderId = session.orderId;
+
+    // 1. Mayar.id Hosted Checkout (active automatically once MAYAR_API_KEY is configured)
+    if (isMayarMode && session.redirectUrl) {
       setLoading(true);
       storage.savePayment({
         id: orderId,
@@ -302,8 +297,8 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
       return;
     }
 
-    // 2. Midtrans Snap fallback checkout
-    if (isMidtransMode && session) {
+    // 2. Optional Midtrans Snap fallback
+    if (isMidtransMode) {
       setLoading(true);
       storage.savePayment({
         id: orderId,
@@ -352,32 +347,24 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
       return;
     }
 
-    // 3. Built-in Local Sandbox checkout flow
+    // 3. Secure WhatsApp + Admin ACC Checkout (NEVER auto-publishes client-side!)
     setLoading(true);
-    const paidAt = new Date().toISOString();
-
-    setTimeout(() => {
-      storage.savePayment({
-        id: orderId,
-        siteId: site.id,
-        userId: site.userId,
-        amount: price,
-        method,
-        status: 'paid',
-        createdAt: paidAt,
-        paidAt,
-      });
-      storage.updatePaymentStatus(orderId, 'paid', paidAt);
-      storage.updateSite({ ...site, status: 'published', publishedAt: paidAt });
-      router.push(`/success/${siteId}`);
-    }, 1200);
-  };
-
-  const copyVa = (num: string) => {
-    navigator.clipboard.writeText(num).then(() => {
-      setCopiedVa(true);
-      setTimeout(() => setCopiedVa(false), 2000);
+    storage.savePayment({
+      id: orderId,
+      siteId: site.id,
+      userId: site.userId,
+      amount: price,
+      method,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
     });
+
+    const waUrl = getSupportWhatsAppUrl(buildWhatsAppMessage(orderId));
+    if (waUrl) {
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    router.push(`/success/${siteId}?order_id=${encodeURIComponent(orderId)}`);
   };
 
   if (!site) {
@@ -387,8 +374,6 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
       </div>
     );
   }
-
-  const vaNumber = session?.virtualAccount ?? '8831081234567890';
 
   return (
     <div className={styles.page}>
@@ -413,29 +398,11 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
           </div>
         )}
 
-        {session?.mode === 'sandbox' && (
-          <div className={styles.sandboxBanner}>
-            {tr(
-              'Mode Sandbox Lokal Aktif: Untuk menerima pembayaran uang sungguhan secara otomatis 24 jam via Mayar.id, isi MAYAR_API_KEY di .env.local / Cloudflare Secrets.',
-              'Local Sandbox Mode Active: To accept live 24/7 automated payments via Mayar.id, set MAYAR_API_KEY in .env.local / Cloudflare Secrets.'
-            )}
-          </div>
-        )}
-
         {session?.mode === 'mayar_sandbox' && (
           <div className={styles.sandboxBanner}>
             {tr(
-              'Terhubung ke Mayar Sandbox (api.mayar.io): Klik tombol bayar di bawah untuk menguji simulasi pembayaran resmi Mayar tanpa memotong saldo riil.',
+              'Terhubung ke Mayar Sandbox (api.mayar.io): Klik tombol bayar di bawah untuk menguji simulasi pembayaran resmi Mayar.',
               'Connected to Mayar Sandbox (api.mayar.io): Click pay below to test Mayar hosted checkout simulation.'
-            )}
-          </div>
-        )}
-
-        {session?.mode === 'midtrans_sandbox' && (
-          <div className={styles.sandboxBanner}>
-            {tr(
-              'Terhubung ke Midtrans Sandbox: Klik tombol bayar di bawah untuk membuka simulasi pembayaran Midtrans Snap.',
-              'Connected to Midtrans Sandbox: Click pay below to open Midtrans Snap simulation.'
             )}
           </div>
         )}
@@ -495,21 +462,16 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
             <div className={styles.methodsGrid}>
               <button
                 type="button"
-                className={`${styles.methodCard} ${method === 'qris' ? styles.methodCardActive : ''}`}
-                onClick={() => setMethod('qris')}
-              >
-                <QrCode size={18} strokeWidth={1.75} />
-                <span>QRIS (Semua E-Wallet &amp; Mobile Banking)</span>
-                <span className={styles.methodBadge}>{tr('Instan', 'Instant')}</span>
-              </button>
-
-              <button
-                type="button"
                 className={`${styles.methodCard} ${method === 'bank_transfer' ? styles.methodCardActive : ''}`}
                 onClick={() => setMethod('bank_transfer')}
               >
                 <Building2 size={18} strokeWidth={1.75} />
-                <span>{tr('Transfer Virtual Account (BCA / Mandiri / BNI / BRI / BSI)', 'Bank Virtual Account (BCA / Mandiri / BNI / BRI / BSI)')}</span>
+                <span>
+                  {isManualWhatsApp
+                    ? tr('Transfer Bank Mandiri (Konfirmasi Admin)', 'Bank Mandiri Transfer (Admin Verified)')
+                    : tr('Transfer Virtual Account (BCA / Mandiri / BNI / BRI / BSI)', 'Bank Virtual Account (BCA / Mandiri / BNI / BRI / BSI)')}
+                </span>
+                {isManualWhatsApp && <span className={styles.methodBadge}>{tr('Cepat', 'Fast')}</span>}
               </button>
 
               <button
@@ -518,81 +480,59 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
                 onClick={() => setMethod('ewallet')}
               >
                 <Wallet size={18} strokeWidth={1.75} />
-                <span>{tr('Dompet Digital (GoPay / OVO / DANA / ShopeePay)', 'Digital Wallet (GoPay / OVO / DANA / ShopeePay)')}</span>
+                <span>
+                  {isManualWhatsApp
+                    ? tr('Dompet Digital (DANA / ShopeePay)', 'Digital Wallet (DANA / ShopeePay)')
+                    : tr('Dompet Digital (GoPay / OVO / DANA / ShopeePay)', 'Digital Wallet (GoPay / OVO / DANA / ShopeePay)')}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={`${styles.methodCard} ${method === 'qris' ? styles.methodCardActive : ''}`}
+                onClick={() => setMethod('qris')}
+              >
+                <QrCode size={18} strokeWidth={1.75} />
+                <span>QRIS (Semua E-Wallet &amp; Mobile Banking)</span>
+                {!isManualWhatsApp && <span className={styles.methodBadge}>{tr('Instan', 'Instant')}</span>}
               </button>
             </div>
 
-            {!isHostedGateway && method === 'qris' && (
-              <div className={styles.qrisBox}>
-                <div className={styles.qrisHeader}>
-                  <div>
-                    <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#B91C47' }}>QRIS</div>
-                    <div style={{ fontSize: '0.72rem', color: '#5A5A64' }}>Simulasi Sandbox</div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontWeight: 700, fontSize: '0.8rem' }}>{MERCHANT_INFO.brandName.toUpperCase()}</div>
-                    <div style={{ fontSize: '0.7rem', color: '#5A5A64' }}>{session?.orderId || site.id}</div>
-                  </div>
-                </div>
-
-                <div className={styles.qrisCanvas}>
-                  {!qrisReady && (
-                    <div style={{ width: 28, height: 28, border: '3px solid #E4E4E7', borderTopColor: '#B91C47', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
-                  )}
-                  <div ref={qrisRef} style={{ display: qrisReady ? 'flex' : 'none' }} />
-                </div>
-
-                <div style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '0.25rem' }}>{formatRp(price)}</div>
-                <p style={{ fontSize: '0.78rem', color: '#5A5A64', margin: 0 }}>
-                  {tr('Pindai kode QR di atas dari GoPay, OVO, DANA, ShopeePay, atau aplikasi m-banking.', 'Scan with GoPay, OVO, DANA, ShopeePay, or any QRIS banking app.')}
-                </p>
-              </div>
-            )}
-
-            {!isHostedGateway && method === 'bank_transfer' && (
+            {isManualWhatsApp && (
               <div className={styles.vaBox}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-caption)', color: 'var(--text-secondary)' }}>
-                  <span>Virtual Account (Sandbox)</span>
-                  <span>a.n. {MERCHANT_INFO.brandName}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 700, fontSize: 'var(--text-caption)', color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+                  <ShieldCheck size={16} strokeWidth={1.9} />
+                  <span>{tr('Konfirmasi Pembayaran Resmi via WhatsApp Admin', 'Official Payment Confirmation via Admin WhatsApp')}</span>
                 </div>
-                <div className={styles.vaNumberRow}>
-                  <span className={styles.vaNumber}>{vaNumber.replace(/(.{4})/g, '$1 ').trim()}</span>
-                  <button
-                    type="button"
-                    onClick={() => copyVa(vaNumber)}
-                    className={`${styles.copyBtn} ${copiedVa ? styles.copyBtnCopied : ''}`}
-                  >
-                    <Copy size={13} strokeWidth={1.75} />
-                    <span>{copiedVa ? tr('Tersalin', 'Copied') : tr('Salin', 'Copy')}</span>
-                  </button>
+                <ol style={{ margin: '0 0 0.65rem 1.15rem', padding: 0, display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: 'var(--text-caption)', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                  <li>
+                    {tr(
+                      'Klik tombol WhatsApp di bawah — nomor Invoice & detail pesanan Anda terisi otomatis.',
+                      'Click the WhatsApp button below — your Invoice ID & order details are pre-filled.'
+                    )}
+                  </li>
+                  <li>
+                    {tr(
+                      'Lakukan transfer sesuai instruksi resmi dari admin kami dan kirimkan bukti pembayaran.',
+                      'Complete your transfer following our admin instructions and share your payment receipt.'
+                    )}
+                  </li>
+                  <li>
+                    {tr(
+                      'Begitu admin menekan ACC, halaman hadiah & kartu QR Anda langsung aktif otomatis.',
+                      'As soon as our admin approves, your gift page and QR card activate automatically.'
+                    )}
+                  </li>
+                </ol>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: 'var(--text-tag)', color: 'var(--secondary)', fontWeight: 600 }}>
+                  <CheckCircle2 size={14} strokeWidth={2} />
+                  <span>
+                    {tr(
+                      `Layanan Admin Resmi: ${MERCHANT_INFO.operationalHoursId}`,
+                      `Official Admin Hours: ${MERCHANT_INFO.operationalHoursEn}`
+                    )}
+                  </span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-caption)', fontWeight: 700 }}>
-                  <span>{tr('Nominal pasti:', 'Exact amount:')}</span>
-                  <span>{formatRp(price)}</span>
-                </div>
-              </div>
-            )}
-
-            {!isHostedGateway && method === 'ewallet' && (
-              <div className={styles.vaBox}>
-                <p style={{ fontSize: 'var(--text-caption)', color: 'var(--text-secondary)', margin: 0 }}>
-                  {tr('Pilih penyedia dompet digital:', 'Choose your digital wallet provider:')}
-                </p>
-                <div className={styles.walletGrid}>
-                  {['GoPay', 'OVO', 'DANA', 'ShopeePay', 'LinkAja'].map((w) => (
-                    <button
-                      key={w}
-                      type="button"
-                      onClick={() => setSelectedWallet(w)}
-                      className={`${styles.walletBtn} ${selectedWallet === w ? styles.walletBtnActive : ''}`}
-                    >
-                      {w}
-                    </button>
-                  ))}
-                </div>
-                <p style={{ fontSize: 'var(--text-tag)', color: 'var(--text-muted)', margin: 0 }}>
-                  {tr(`Pembayaran akan diarahkan ke aplikasi ${selectedWallet}.`, `Payment will proceed via ${selectedWallet}.`)}
-                </p>
               </div>
             )}
 
@@ -615,8 +555,8 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
               <div className={styles.vaBox}>
                 <p style={{ fontSize: 'var(--text-caption)', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.55 }}>
                   {tr(
-                    'Pembayaran diproses aman melalui Midtrans Snap (mendukung QRIS, GoPay, ShopeePay, dan Virtual Account bank utama). Situs otomatis aktif segera setelah pembayaran terkonfirmasi.',
-                    'Payments are processed securely via Midtrans Snap (supporting QRIS, GoPay, ShopeePay, and major bank Virtual Accounts). Your site activates automatically once confirmed.'
+                    'Pembayaran diproses aman melalui Midtrans Snap. Situs otomatis aktif segera setelah pembayaran terkonfirmasi.',
+                    'Payments are processed securely via Midtrans Snap. Your site activates automatically once confirmed.'
                   )}
                 </p>
               </div>
@@ -625,7 +565,7 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
             <div className={styles.timerRow}>
               <Clock size={15} strokeWidth={1.75} />
               <span>
-                {tr('Selesaikan pembayaran dalam', 'Complete payment within')} <strong>{formatTime(timeLeft)}</strong>
+                {tr('Batas waktu pesanan', 'Order valid for')} <strong>{formatTime(timeLeft)}</strong>
               </span>
             </div>
 
@@ -633,7 +573,7 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
               type="button"
               className={styles.btnPay}
               onClick={handlePay}
-              disabled={loading || creatingSession || timeLeft === 0 || (!session && Boolean(errorMsg))}
+              disabled={loading || creatingSession || timeLeft === 0 || !session}
             >
               {loading || creatingSession ? (
                 <>
@@ -641,29 +581,43 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
                   <span>
                     {creatingSession
                       ? tr('Menyiapkan Tagihan...', 'Preparing Invoice...')
-                      : tr('Mengarahkan ke Pembayaran...', 'Redirecting to Checkout...')}
+                      : tr('Mengarahkan...', 'Redirecting...')}
                   </span>
+                </>
+              ) : isManualWhatsApp ? (
+                <>
+                  <MessageCircle size={17} strokeWidth={2} />
+                  <span>{tr(`Bayar & Chat Admin WhatsApp (${formatRp(price)})`, `Pay & Chat Admin on WhatsApp (${formatRp(price)})`)}</span>
                 </>
               ) : (
                 <>
                   <span>
                     {isMayarMode
                       ? tr(`Bayar Sekarang (${formatRp(price)})`, `Pay Now (${formatRp(price)})`)
-                      : isMidtransMode
-                      ? tr(`Bayar Sekarang via Midtrans (${formatRp(price)})`, `Pay Now via Midtrans (${formatRp(price)})`)
-                      : tr(`Konfirmasi Pembayaran (${formatRp(price)})`, `Confirm Payment (${formatRp(price)})`)}
+                      : tr(`Bayar Sekarang via Midtrans (${formatRp(price)})`, `Pay Now via Midtrans (${formatRp(price)})`)}
                   </span>
                   {isMayarMode && <ExternalLink size={15} strokeWidth={1.85} />}
                 </>
               )}
             </button>
 
+            {isManualWhatsApp && session && (
+              <div style={{ marginTop: '0.75rem', textAlign: 'center' }}>
+                <Link
+                  href={`/success/${site.id}?order_id=${encodeURIComponent(session.orderId)}`}
+                  style={{ fontSize: 'var(--text-caption)', color: 'var(--primary)', fontWeight: 600 }}
+                >
+                  {tr('Sudah kirim bukti bayar? Pantau status aktivasi →', 'Already sent proof of payment? Track activation status →')}
+                </Link>
+              </div>
+            )}
+
             <p className={styles.securityNote}>
               <Lock size={13} strokeWidth={1.75} />
               <span>
                 {tr(
-                  'Transaksi dalam Rupiah (IDR) & tercatat otomatis di Akun Anda.',
-                  'Billed in IDR & recorded automatically in your Account.'
+                  'Transaksi dalam Rupiah (IDR) & diverifikasi resmi sebelum situs dipublikasikan.',
+                  'Billed in IDR & officially verified prior to site publication.'
                 )}
               </span>
             </p>

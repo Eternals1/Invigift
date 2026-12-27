@@ -2,11 +2,21 @@
 
 import React, { Suspense, useCallback, useEffect, useState, use } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Clock, Copy, Download, ExternalLink, LayoutDashboard, RefreshCw, Share2 } from 'lucide-react';
+import {
+  Clock,
+  Copy,
+  Download,
+  ExternalLink,
+  LayoutDashboard,
+  MessageCircle,
+  RefreshCw,
+  Share2,
+} from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import * as storage from '@/lib/storage';
-import { getPublicSiteUrl } from '@/lib/siteUrl';
+import { getDisplaySitePath, getPublicSiteUrl } from '@/lib/siteUrl';
 import { formatDisplayInvoiceId } from '@/lib/mayar';
+import { getSupportWhatsAppUrl } from '@/lib/merchantInfo';
 import { downloadShapedQrPng } from '@/lib/shapedQr';
 import ShapedQrCode from '@/components/ShapedQrCode';
 import type { Payment, Site } from '@/types';
@@ -16,14 +26,14 @@ function SuccessInner({ siteId }: { siteId: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const orderIdParam = searchParams.get('order_id');
-  const providerParam = searchParams.get('provider');
-  const { language } = useAuth();
+  const { user, language } = useAuth();
   const tr = (id: string, en: string) => (language === 'id' ? id : en);
 
   const [site, setSite] = useState<Site | null>(null);
   const [payment, setPayment] = useState<Payment | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
-  const [paymentState, setPaymentState] = useState<'published' | 'pending' | 'failed'>('published');
+  // Start in 'checking' — NEVER default to 'published' before server verification!
+  const [paymentState, setPaymentState] = useState<'checking' | 'published' | 'pending' | 'failed'>('checking');
   const [copied, setCopied] = useState(false);
 
   const verifyPaymentStatus = useCallback(
@@ -36,50 +46,56 @@ function SuccessInner({ siteId }: { siteId: string }) {
         const res = await fetch(`/api/payments/status?${qs.toString()}`, {
           cache: 'no-store',
         });
-        if (!res.ok) return null;
+        if (!res.ok) {
+          setPaymentState('pending');
+          return 'pending';
+        }
         const data = (await res.json()) as { status?: string; orderId?: string | null };
         const effectiveOrderId = data.orderId || orderId || '';
 
         if (data.status === 'paid') {
-          const paidAt = new Date().toISOString();
-          if (effectiveOrderId) {
-            storage.updatePaymentStatus(effectiveOrderId, 'paid', paidAt);
-          }
           try {
+            window.sessionStorage.removeItem(`invigift_checkout_v3_${targetSite.id}`);
             window.sessionStorage.removeItem(`invigift_checkout_v2_${targetSite.id}`);
           } catch {
             // Ignore storage issues
           }
-          const publishedSite: Site = {
+
+          // Re-sync authoritative published site from cloud (server already marked it published)
+          let refreshedSite: Site = {
             ...targetSite,
             status: 'published',
-            publishedAt: paidAt,
+            publishedAt: targetSite.publishedAt || new Date().toISOString(),
           };
-          storage.updateSite(publishedSite);
-          setSite(publishedSite);
+          if (storage.isCloud()) {
+            const cloudSite = await storage.syncSiteByIdFromCloud(targetSite.id);
+            if (cloudSite) refreshedSite = cloudSite;
+          } else {
+            if (effectiveOrderId) {
+              storage.updatePaymentStatus(effectiveOrderId, 'paid', new Date().toISOString());
+            }
+            storage.updateSite(refreshedSite);
+          }
+
+          setSite(refreshedSite);
           setPaymentState('published');
           const updatedPayment = storage.getPaymentBySiteId(targetSite.id);
-          if (updatedPayment) setPayment(updatedPayment);
+          if (updatedPayment) setPayment({ ...updatedPayment, status: 'paid' });
           return 'paid';
         }
 
         if (data.status === 'failed') {
-          if (effectiveOrderId) {
-            storage.updatePaymentStatus(effectiveOrderId, 'failed');
-          }
           setPaymentState('failed');
           return 'failed';
         }
 
-        if (data.status === 'pending') {
-          setPaymentState('pending');
-          return 'pending';
-        }
-
-        return null;
+        // Any other state ('pending' or unknown) MUST stay locked as pending
+        setPaymentState('pending');
+        return 'pending';
       } catch (err) {
         console.warn('[Success] Payment status check error:', err);
-        return null;
+        setPaymentState('pending');
+        return 'pending';
       } finally {
         setCheckingStatus(false);
       }
@@ -104,13 +120,12 @@ function SuccessInner({ siteId }: { siteId: string }) {
 
       const resolvedOrderId = orderIdParam || foundPayment?.id;
 
-      if (targetSite.status === 'published') {
+      // Only trust 'published' immediately if cloud confirmed it; otherwise verify via server API
+      if (targetSite.status === 'published' && storage.isCloud()) {
         setPaymentState('published');
-      } else if (resolvedOrderId || providerParam === 'mayar') {
-        setPaymentState('pending');
-        await verifyPaymentStatus(targetSite, resolvedOrderId);
       } else {
         setPaymentState('pending');
+        await verifyPaymentStatus(targetSite, resolvedOrderId);
       }
     };
 
@@ -118,9 +133,9 @@ function SuccessInner({ siteId }: { siteId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [siteId, orderIdParam, providerParam, verifyPaymentStatus]);
+  }, [siteId, orderIdParam, verifyPaymentStatus]);
 
-  // Auto-poll every 4s (up to 8 checks) while waiting for Mayar/Midtrans webhook settlement
+  // Auto-poll every 5s (up to 30 checks = 2.5 min) so Admin ACC or Mayar webhook unlocks live automatically
   useEffect(() => {
     if (paymentState !== 'pending' || !site) return;
     let attempts = 0;
@@ -129,10 +144,10 @@ function SuccessInner({ siteId }: { siteId: string }) {
     const interval = window.setInterval(async () => {
       attempts += 1;
       const result = await verifyPaymentStatus(site, activeId);
-      if (result === 'paid' || result === 'failed' || attempts >= 8) {
+      if (result === 'paid' || result === 'failed' || attempts >= 30) {
         window.clearInterval(interval);
       }
-    }, 4000);
+    }, 5000);
 
     return () => window.clearInterval(interval);
   }, [paymentState, site, orderIdParam, payment?.id, verifyPaymentStatus]);
@@ -160,7 +175,7 @@ function SuccessInner({ siteId }: { siteId: string }) {
     );
   };
 
-  if (!site) {
+  if (!site || paymentState === 'checking') {
     return (
       <div className={styles.container}>
         <div style={{ width: 40, height: 40, border: '3px solid var(--border)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
@@ -171,6 +186,18 @@ function SuccessInner({ siteId }: { siteId: string }) {
   const activeOrderId = orderIdParam || payment?.id;
 
   if (paymentState !== 'published') {
+    const adminWaUrl = getSupportWhatsAppUrl(
+      [
+        'Halo Admin Invigift! Saya ingin konfirmasi pembayaran untuk pesanan saya:',
+        activeOrderId ? `• No. Invoice: ${formatDisplayInvoiceId(activeOrderId)}` : null,
+        `• Tautan Kado: ${getDisplaySitePath(site.slug)}`,
+        user?.email ? `• Email Akun: ${user.email}` : null,
+        'Mohon bantuannya untuk verifikasi & aktivasi situs ya. Terima kasih!',
+      ]
+        .filter((line): line is string => line !== null)
+        .join('\n')
+    );
+
     return (
       <div className={styles.container}>
         <div className={styles.card}>
@@ -193,12 +220,12 @@ function SuccessInner({ siteId }: { siteId: string }) {
             <p className={styles.subtitle}>
               {paymentState === 'failed'
                 ? tr(
-                    'Tagihan ini dibatalkan atau kedaluwarsa. Anda dapat membuat tagihan baru dari halaman pembayaran.',
-                    'This invoice was cancelled or expired. You can initiate a fresh checkout from the payment page.'
+                    'Tagihan ini dibatalkan atau belum terverifikasi. Silakan kembali ke halaman pembayaran atau hubungi admin kami.',
+                    'This invoice was cancelled or unverified. Please return to payment or contact our admin.'
                   )
                 : tr(
-                    'Sistem sedang memeriksa pembayaran Anda secara otomatis setiap beberapa detik, atau klik tombol di bawah untuk cek instan.',
-                    'We are automatically verifying your payment every few seconds, or click below to check right away.'
+                    'Silakan kirimkan bukti transfer ke WhatsApp Admin kami. Halaman ini otomatis memeriksa status setiap 5 detik dan langsung aktif begitu admin menyetujui pembayaran Anda.',
+                    'Please send your payment receipt to our Admin WhatsApp. This page automatically checks every 5 seconds and activates immediately once approved.'
                   )}
             </p>
             {activeOrderId && (
@@ -209,6 +236,12 @@ function SuccessInner({ siteId }: { siteId: string }) {
           </div>
 
           <div className={styles.actionsRow}>
+            {paymentState === 'pending' && adminWaUrl && (
+              <a href={adminWaUrl} target="_blank" rel="noreferrer" className={styles.btnWhatsApp}>
+                <MessageCircle size={15} strokeWidth={1.85} />
+                <span>{tr('Chat Admin di WhatsApp', 'Chat Admin on WhatsApp')}</span>
+              </a>
+            )}
             {paymentState === 'pending' && (
               <button
                 type="button"

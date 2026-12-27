@@ -124,6 +124,50 @@ DROP POLICY IF EXISTS "Users can update own payments" ON public.payments;
 CREATE POLICY "Users can update own payments" ON public.payments
   FOR UPDATE USING (auth.uid()::text = user_id::text) WITH CHECK (auth.uid()::text = user_id::text);
 
+-- 6b. Trigger Keamanan Anti-Bypass Pembayaran (Hanya server service_role / Admin ACC / Webhook yang boleh set 'paid' & 'published')
+CREATE OR REPLACE FUNCTION public.guard_site_publish_status()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF auth.role() = 'authenticated' OR auth.role() = 'anon' THEN
+    IF TG_OP = 'INSERT' AND NEW.status = 'published' THEN
+      NEW.status := 'draft';
+      NEW.published_at := NULL;
+    ELSIF TG_OP = 'UPDATE' AND OLD.status IS DISTINCT FROM 'published' AND NEW.status = 'published' THEN
+      RAISE EXCEPTION 'Publishing a site requires verified server payment confirmation.';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_guard_site_publish_status ON public.sites;
+CREATE TRIGGER trg_guard_site_publish_status
+  BEFORE INSERT OR UPDATE ON public.sites
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_site_publish_status();
+
+CREATE OR REPLACE FUNCTION public.guard_payment_paid_status()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF auth.role() = 'authenticated' OR auth.role() = 'anon' THEN
+    IF NEW.status = 'paid' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM 'paid') THEN
+      RAISE EXCEPTION 'Marking a payment as paid requires verified server confirmation.';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_guard_payment_paid_status ON public.payments;
+CREATE TRIGGER trg_guard_payment_paid_status
+  BEFORE INSERT OR UPDATE ON public.payments
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_payment_paid_status();
+
 -- Kebijakan RLS untuk Storage ('site-media'): publik hanya baca, user hanya boleh unggah/ubah/hapus di foldernya sendiri
 DROP POLICY IF EXISTS "Public Access Storage" ON storage.objects;
 CREATE POLICY "Public Access Storage" ON storage.objects

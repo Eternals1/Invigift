@@ -86,15 +86,17 @@ export async function POST(req: NextRequest) {
         ? requestOrigin
         : configuredAppUrl || requestOrigin;
 
+    const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
+    const admin =
+      supabaseUrl && serviceRoleKey ? createClient(supabaseUrl, serviceRoleKey) : null;
+
     const persistPendingPaymentServerSide = async (
       resolvedOrderId: string,
       paymentMethod: string
     ) => {
-      const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL;
-      const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
-      if (!supabaseUrl || !serviceRoleKey || !userId) return;
+      if (!admin || !userId) return;
       try {
-        const admin = createClient(supabaseUrl, serviceRoleKey);
         await admin.from('payments').upsert({
           id: resolvedOrderId,
           site_id: siteId,
@@ -104,6 +106,12 @@ export async function POST(req: NextRequest) {
           status: 'pending',
           created_at: now.toISOString(),
         });
+        // Mark draft site as pending_payment server-side (never published)
+        await admin
+          .from('sites')
+          .update({ status: 'pending_payment' })
+          .eq('id', siteId)
+          .eq('status', 'draft');
       } catch (err) {
         console.warn('[API /payments/create] Server-side payment log skipped:', err);
       }
@@ -114,16 +122,17 @@ export async function POST(req: NextRequest) {
     const midtransServerKey = env.MIDTRANS_SERVER_KEY;
 
     const useMayar =
-      Boolean(mayarApiKey) && preferredProvider !== 'midtrans' && preferredProvider !== 'sandbox';
+      Boolean(mayarApiKey) &&
+      preferredProvider !== 'midtrans' &&
+      preferredProvider !== 'manual' &&
+      preferredProvider !== 'whatsapp';
     const useMidtrans =
       !useMayar &&
       Boolean(midtransServerKey) &&
-      preferredProvider !== 'sandbox' &&
-      preferredProvider !== 'mayar';
+      preferredProvider === 'midtrans';
 
-    // 1. Primary Integration: Mayar.id Headless API V2
+    // 1. Primary Automated Gateway: Mayar.id Headless API V2 (activates automatically once MAYAR_API_KEY is set)
     if (useMayar) {
-      // Default to Production (api.mayar.id) unless explicitly set to "false" for Sandbox (api.mayar.io)
       const isMayarProduction = env.MAYAR_IS_PRODUCTION.toLowerCase() !== 'false';
       const expiresAt = new Date(now.getTime() + 60 * 60 * 1000).toISOString();
       const redirectUrl = `${appOrigin}/success/${encodeURIComponent(siteId)}?provider=mayar`;
@@ -172,10 +181,10 @@ export async function POST(req: NextRequest) {
       now.getDate()
     ).padStart(2, '0')}`;
     const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
-    const orderId = `INV-IGT-${dateStamp}-${randomSuffix}`;
-    const expiresAt = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
+    let orderId = `INV-IGT-${dateStamp}-${randomSuffix}`;
+    const expiresAt = new Date(now.getTime() + 60 * 60 * 1000).toISOString();
 
-    // 2. Secondary Integration: Midtrans Snap (modular fallback)
+    // 2. Optional Midtrans Snap fallback (only when PAYMENT_PROVIDER="midtrans")
     if (useMidtrans) {
       const isProduction = env.MIDTRANS_IS_PRODUCTION.toLowerCase() === 'true';
       const baseUrl = isProduction
@@ -257,17 +266,40 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 3. Built-in Local Sandbox Checkout (when neither MAYAR_API_KEY nor MIDTRANS_SERVER_KEY is set)
+    // 3. Secure Manual WhatsApp + Admin ACC Mode (when MAYAR_API_KEY is not configured yet)
+    // Reuse an existing recent pending invoice for this siteId to prevent duplicate admin queue entries
+    if (admin) {
+      try {
+        const { data: existingRows } = await admin
+          .from('payments')
+          .select('id, status, created_at')
+          .eq('site_id', siteId)
+          .eq('status', 'pending')
+          .order('created_at', { ascending: false })
+          .limit(1);
+
+        const recent = existingRows?.[0];
+        if (recent?.id && recent.id.startsWith('INV-IGT-')) {
+          const ageMs = Date.now() - Date.parse(recent.created_at || '');
+          if (Number.isFinite(ageMs) && ageMs < 24 * 60 * 60 * 1000) {
+            orderId = recent.id;
+          }
+        }
+      } catch {
+        // Ignore lookup error and proceed with new orderId
+      }
+    }
+
+    await persistPendingPaymentServerSide(orderId, method || 'bank_transfer');
+
     return NextResponse.json({
       orderId,
       siteId,
       amount,
-      method: method || 'qris',
-      provider: 'sandbox',
-      mode: 'sandbox',
-      isProduction: false,
-      qrisPayload: `https://qris.id/pay?merchant=INVIGIFT_INDONESIA&order=${orderId}&amount=${amount}`,
-      virtualAccount: `8831${String(Math.floor(100000000000 + Math.random() * 899999999999))}`,
+      method: method || 'bank_transfer',
+      provider: 'manual_whatsapp',
+      mode: 'manual_whatsapp',
+      isProduction: true,
       expiresAt,
     });
   } catch (error) {
