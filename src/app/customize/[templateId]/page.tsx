@@ -31,6 +31,7 @@ import SakuraGift from '@/app/s/[slug]/templates/SakuraGift';
 import VelvetLetter from '@/app/s/[slug]/templates/VelvetLetter';
 import SageLily from '@/app/s/[slug]/templates/SageLily';
 import MidnightLantern from '@/app/s/[slug]/templates/MidnightLantern';
+import GoldenOdyssey from '@/app/s/[slug]/templates/GoldenOdyssey';
 import defaultMidnightLanternConfig from '@/app/s/[slug]/templates/midnight-lantern-2627/config.json';
 import ShapedQrCode from '@/components/ShapedQrCode';
 import SmartMusicCatchPanel from '@/components/SmartMusicCatchPanel';
@@ -102,7 +103,11 @@ function buildMockSite(
     colorScheme: scheme,
     font:
       formData.fontFamily ??
-      (templateId === 'sage-lily' || templateId === 'midnight-lantern-2627' ? 'Adelora' : 'Gilroy'),
+      (templateId === 'golden-odyssey'
+        ? 'Cormorant Garamond'
+        : templateId === 'sage-lily' || templateId === 'midnight-lantern-2627'
+          ? 'Adelora'
+          : 'Gilroy'),
     qrConfig: {
       shape: qrShape,
       foreground: DEFAULT_QR_FG,
@@ -134,6 +139,8 @@ function LiveTemplatePreview({
     content = <SageLily site={site} editorBridge={editorBridge} />;
   } else if (templateId === 'midnight-lantern-2627') {
     content = <MidnightLantern site={site} editorBridge={editorBridge} />;
+  } else if (templateId === 'golden-odyssey') {
+    content = <GoldenOdyssey site={site} editorBridge={editorBridge} />;
   } else {
     const col = site.colorScheme;
     const c = site.customization;
@@ -743,7 +750,11 @@ function CustomizeInner() {
 
     const initForm = async () => {
       const defaultFont =
-        templateId === 'sage-lily' || templateId === 'midnight-lantern-2627' ? 'Adelora' : 'Gilroy';
+        templateId === 'golden-odyssey'
+          ? 'Cormorant Garamond'
+          : templateId === 'sage-lily' || templateId === 'midnight-lantern-2627'
+            ? 'Adelora'
+            : 'Gilroy';
       const initial: Record<string, any> = { colorScheme: 0, fontFamily: defaultFont };
       fields.forEach((f) => {
         initial[f.id] = '';
@@ -1184,7 +1195,7 @@ function CustomizeInner() {
         handleChangePhotoFrame(fid, frame);
       },
       onActivePageChange: (nextPageId: string) => {
-        if (templateId !== 'sage-lily') {
+        if (templateId !== 'sage-lily' && templateId !== 'golden-odyssey') {
           endPhotoAdjust();
         }
         setActivePageId(nextPageId);
@@ -1360,7 +1371,11 @@ function CustomizeInner() {
       colorScheme: scheme,
       font:
       formData.fontFamily ??
-      (templateId === 'sage-lily' || templateId === 'midnight-lantern-2627' ? 'Adelora' : 'Gilroy'),
+      (templateId === 'golden-odyssey'
+        ? 'Cormorant Garamond'
+        : templateId === 'sage-lily' || templateId === 'midnight-lantern-2627'
+          ? 'Adelora'
+          : 'Gilroy'),
       qrConfig: {
         shape: qrShape,
         foreground: DEFAULT_QR_FG,
@@ -1401,7 +1416,11 @@ function CustomizeInner() {
   const displayHost = getDisplayHost();
   const globalFontValue = String(
     formData.fontFamily ??
-      (templateId === 'sage-lily' || templateId === 'midnight-lantern-2627' ? 'Adelora' : 'Gilroy')
+      (templateId === 'golden-odyssey'
+        ? 'Cormorant Garamond'
+        : templateId === 'sage-lily' || templateId === 'midnight-lantern-2627'
+          ? 'Adelora'
+          : 'Gilroy')
   );
   const isPublishedEdit = existingSiteRecord?.status === 'published';
 
@@ -1741,7 +1760,7 @@ function CustomizeInner() {
             audioFieldId={field.id}
             audioValue={typeof val === 'string' ? val : ''}
             startTimeSec={currentStartSec}
-            allowYouTube={false}
+            allowYouTube={templateId === 'golden-odyssey'}
             language={language}
             onPickTrack={handlePickCaughtTrack}
             onChangeStartTime={(sec) => handleChange(startKey, sec)}

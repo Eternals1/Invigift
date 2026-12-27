@@ -495,6 +495,87 @@ export default function TemplateQuickPreview({
     );
   }
 
+  if (template.id === 'golden-odyssey') {
+    const coupleSample = recipientName || 'Aurelia & Damian';
+    const assetBase = '/templates/golden-odyssey/assets';
+
+    return (
+      <div className={`${stageClass} ${styles.odysseyStageBg}`}>
+        <img
+          src={`${assetBase}/olympus-sunlit-panorama.webp`}
+          alt=""
+          aria-hidden="true"
+          className={styles.odysseyPanoramaImg}
+        />
+        <div className={styles.odysseySunGlow} aria-hidden="true" />
+        <img
+          src={`${assetBase}/olympus-gold-pillar.webp`}
+          alt=""
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: -8,
+            top: '3%',
+            height: '94%',
+            width: 'auto',
+            zIndex: 3,
+            pointerEvents: 'none',
+          }}
+        />
+        <img
+          src={`${assetBase}/olympus-gold-pillar.webp`}
+          alt=""
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            right: -8,
+            top: '3%',
+            height: '94%',
+            width: 'auto',
+            zIndex: 3,
+            pointerEvents: 'none',
+          }}
+        />
+
+        <div className={styles.odysseyCenterStack}>
+          <img
+            src={`${assetBase}/odyssey-floral-crest.webp`}
+            alt=""
+            aria-hidden="true"
+            style={{ width: compact ? 68 : 96, height: 'auto', marginBottom: 2 }}
+          />
+          <p className={styles.odysseyEyebrow}>THE GOLDEN ODYSSEY</p>
+          <p className={styles.odysseyCoupleTitle}>{coupleSample}</p>
+
+          <div className={styles.odysseyMedallionWrap} aria-hidden="true">
+            <span className={styles.odysseyMedallionHalo} />
+            <img
+              src={`${assetBase}/odyssey-gate-seal.webp`}
+              alt=""
+              className={styles.odysseyMedallionSvg}
+              style={{ objectFit: 'contain' }}
+            />
+          </div>
+
+          {!compact && (
+            <div className={styles.odysseyGuestPlaque}>
+              <span className={styles.odysseyGuestSmall}>
+                {language === 'id' ? 'Kepada Yth.' : 'Honored Guest'}
+              </span>
+              <span className={styles.odysseyGuestStrong}>
+                {language === 'id' ? 'Tamu Kehormatan' : 'Distinguished Guest'}
+              </span>
+            </div>
+          )}
+
+          <span className={styles.odysseyGoldPill}>
+            {language === 'id' ? 'Buka Gerbang Olympus' : 'Enter Olympus'}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={stageClass}

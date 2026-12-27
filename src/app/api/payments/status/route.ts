@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
+import {
+  extractMayarInvoiceId,
+  getMayarInvoiceDetail,
+  isMayarOrderId,
+  MAYAR_ORDER_PREFIX,
+} from '@/lib/mayar';
 
 function cleanEnv(raw: unknown): string {
   if (typeof raw !== 'string') return '';
@@ -8,16 +14,20 @@ function cleanEnv(raw: unknown): string {
 }
 
 /**
- * Verifies transaction status directly against Midtrans Core API and syncs
- * Supabase payments + sites status when settled (handles webhook latency & localhost testing).
+ * Verifies transaction status against Supabase first (instant when settled by webhook),
+ * then queries Mayar Headless API V2 (or Midtrans Core API) directly and syncs
+ * Supabase `payments` + `sites` status when settled.
  */
 export async function GET(req: NextRequest) {
   try {
-    const orderId = req.nextUrl.searchParams.get('orderId')?.trim();
-    const siteId = req.nextUrl.searchParams.get('siteId')?.trim();
+    let orderId = req.nextUrl.searchParams.get('orderId')?.trim() || '';
+    const siteId = req.nextUrl.searchParams.get('siteId')?.trim() || '';
 
-    if (!orderId) {
-      return NextResponse.json({ error: 'Parameter orderId wajib diisi.' }, { status: 400 });
+    if (!orderId && !siteId) {
+      return NextResponse.json(
+        { error: 'Parameter orderId atau siteId wajib diisi.' },
+        { status: 400 }
+      );
     }
 
     let cfEnv: Record<string, unknown> = {};
@@ -27,23 +37,134 @@ export async function GET(req: NextRequest) {
     } catch {
       cfEnv = {};
     }
-    const pick = (key: string) => cleanEnv(process.env[key]) || cleanEnv(cfEnv[key]);
+    const pick = (key: string) => cleanEnv(cfEnv[key]) || cleanEnv(process.env[key]);
 
-    const serverKey = pick('MIDTRANS_SERVER_KEY');
-    if (!serverKey) {
+    const supabaseUrl = pick('NEXT_PUBLIC_SUPABASE_URL');
+    const serviceRoleKey = pick('SUPABASE_SERVICE_ROLE_KEY');
+    const admin =
+      supabaseUrl && serviceRoleKey ? createClient(supabaseUrl, serviceRoleKey) : null;
+
+    // 1. Fast path: check Supabase directly (already settled by webhook or find latest orderId by siteId)
+    let resolvedSiteId = siteId;
+    if (admin) {
+      if (orderId) {
+        const { data: existingPayment } = await admin
+          .from('payments')
+          .select('id, site_id, status')
+          .eq('id', orderId)
+          .maybeSingle();
+
+        if (existingPayment?.site_id && !resolvedSiteId) {
+          resolvedSiteId = existingPayment.site_id;
+        }
+
+        if (existingPayment?.status === 'paid') {
+          if (resolvedSiteId) {
+            await admin
+              .from('sites')
+              .update({ status: 'published', published_at: new Date().toISOString() })
+              .eq('id', resolvedSiteId)
+              .neq('status', 'published');
+          }
+          return NextResponse.json({
+            orderId,
+            status: 'paid',
+            transactionStatus: 'settled',
+            source: 'supabase',
+          });
+        }
+      } else if (siteId) {
+        const { data: latestPayments } = await admin
+          .from('payments')
+          .select('id, site_id, status')
+          .eq('site_id', siteId)
+          .order('created_at', { ascending: false })
+          .limit(1);
+
+        const latest = latestPayments?.[0];
+        if (latest) {
+          orderId = latest.id;
+          if (latest.status === 'paid') {
+            return NextResponse.json({
+              orderId: latest.id,
+              status: 'paid',
+              transactionStatus: 'settled',
+              source: 'supabase',
+            });
+          }
+        }
+      }
+    }
+
+    const mayarApiKey = pick('MAYAR_API_KEY');
+    const isMayarProduction = pick('MAYAR_IS_PRODUCTION').toLowerCase() !== 'false';
+    const mayarInvoiceId = extractMayarInvoiceId(orderId);
+
+    // 2. Verify directly with Mayar Headless API V2
+    if (mayarApiKey && (isMayarOrderId(orderId) || mayarInvoiceId)) {
+      const targetInvoiceId = mayarInvoiceId!;
+      const canonicalOrderId = `${MAYAR_ORDER_PREFIX}${targetInvoiceId}`;
+
+      const mayarStatus = await getMayarInvoiceDetail({
+        apiKey: mayarApiKey,
+        isProduction: isMayarProduction,
+        invoiceId: targetInvoiceId,
+      });
+
+      const finalSiteId = resolvedSiteId || mayarStatus.siteIdFromExtraData || '';
+
+      if (
+        admin &&
+        mayarStatus.found &&
+        (mayarStatus.normalizedStatus === 'paid' || mayarStatus.normalizedStatus === 'failed')
+      ) {
+        const nowIso = new Date().toISOString();
+        const { data: paymentRow } = await admin
+          .from('payments')
+          .update({
+            status: mayarStatus.normalizedStatus,
+            paid_at: mayarStatus.normalizedStatus === 'paid' ? nowIso : null,
+          })
+          .eq('id', canonicalOrderId)
+          .select('site_id')
+          .maybeSingle();
+
+        const publishTarget = paymentRow?.site_id || finalSiteId;
+        if (mayarStatus.normalizedStatus === 'paid' && publishTarget) {
+          await admin
+            .from('sites')
+            .update({
+              status: 'published',
+              published_at: nowIso,
+            })
+            .eq('id', publishTarget);
+        }
+      }
+
       return NextResponse.json({
-        orderId,
-        status: 'sandbox',
-        source: 'sandbox',
+        orderId: canonicalOrderId,
+        status: mayarStatus.normalizedStatus,
+        transactionStatus: mayarStatus.rawStatus,
+        source: 'mayar',
       });
     }
 
-    const isProduction = pick('MIDTRANS_IS_PRODUCTION').toLowerCase() === 'true';
-    const statusUrl = isProduction
+    // 3. Fallback: Midtrans Core API verification
+    const midtransServerKey = pick('MIDTRANS_SERVER_KEY');
+    if (!midtransServerKey || !orderId) {
+      return NextResponse.json({
+        orderId: orderId || null,
+        status: mayarApiKey ? 'pending' : 'sandbox',
+        source: mayarApiKey ? 'mayar' : 'sandbox',
+      });
+    }
+
+    const isMidtransProduction = pick('MIDTRANS_IS_PRODUCTION').toLowerCase() === 'true';
+    const statusUrl = isMidtransProduction
       ? `https://api.midtrans.com/v2/${encodeURIComponent(orderId)}/status`
       : `https://api.sandbox.midtrans.com/v2/${encodeURIComponent(orderId)}/status`;
 
-    const authHeader = Buffer.from(`${serverKey}:`).toString('base64');
+    const authHeader = Buffer.from(`${midtransServerKey}:`).toString('base64');
     const midtransRes = await fetch(statusUrl, {
       method: 'GET',
       headers: {
@@ -72,13 +193,8 @@ export async function GET(req: NextRequest) {
     const isFailed = ['cancel', 'deny', 'expire', 'failure'].includes(txStatus);
     const normalizedStatus = isPaid ? 'paid' : isFailed ? 'failed' : 'pending';
 
-    const supabaseUrl = pick('NEXT_PUBLIC_SUPABASE_URL');
-    const serviceRoleKey = pick('SUPABASE_SERVICE_ROLE_KEY');
-
-    if (supabaseUrl && serviceRoleKey && (isPaid || isFailed)) {
-      const admin = createClient(supabaseUrl, serviceRoleKey);
+    if (admin && (isPaid || isFailed)) {
       const nowIso = new Date().toISOString();
-
       const { data: paymentRow } = await admin
         .from('payments')
         .update({
@@ -89,15 +205,15 @@ export async function GET(req: NextRequest) {
         .select('site_id')
         .maybeSingle();
 
-      const resolvedSiteId = paymentRow?.site_id || siteId;
-      if (isPaid && resolvedSiteId) {
+      const publishTarget = paymentRow?.site_id || resolvedSiteId;
+      if (isPaid && publishTarget) {
         await admin
           .from('sites')
           .update({
             status: 'published',
             published_at: nowIso,
           })
-          .eq('id', resolvedSiteId);
+          .eq('id', publishTarget);
       }
     }
 

@@ -6,6 +6,7 @@ import { Clock, Copy, Download, ExternalLink, LayoutDashboard, RefreshCw, Share2
 import { useAuth } from '@/contexts/AuthContext';
 import * as storage from '@/lib/storage';
 import { getPublicSiteUrl } from '@/lib/siteUrl';
+import { formatDisplayInvoiceId } from '@/lib/mayar';
 import { downloadShapedQrPng } from '@/lib/shapedQr';
 import ShapedQrCode from '@/components/ShapedQrCode';
 import type { Payment, Site } from '@/types';
@@ -15,6 +16,7 @@ function SuccessInner({ siteId }: { siteId: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const orderIdParam = searchParams.get('order_id');
+  const providerParam = searchParams.get('provider');
   const { language } = useAuth();
   const tr = (id: string, en: string) => (language === 'id' ? id : en);
 
@@ -24,34 +26,60 @@ function SuccessInner({ siteId }: { siteId: string }) {
   const [paymentState, setPaymentState] = useState<'published' | 'pending' | 'failed'>('published');
   const [copied, setCopied] = useState(false);
 
-  const verifyMidtransStatus = useCallback(
-    async (targetSite: Site, orderId: string) => {
+  const verifyPaymentStatus = useCallback(
+    async (targetSite: Site, orderId?: string | null): Promise<'paid' | 'failed' | 'pending' | null> => {
       setCheckingStatus(true);
       try {
-        const res = await fetch(
-          `/api/payments/status?orderId=${encodeURIComponent(orderId)}&siteId=${encodeURIComponent(targetSite.id)}`,
-          { cache: 'no-store' }
-        );
-        if (!res.ok) return;
-        const data = (await res.json()) as { status?: string };
+        const qs = new URLSearchParams({ siteId: targetSite.id });
+        if (orderId) qs.set('orderId', orderId);
+
+        const res = await fetch(`/api/payments/status?${qs.toString()}`, {
+          cache: 'no-store',
+        });
+        if (!res.ok) return null;
+        const data = (await res.json()) as { status?: string; orderId?: string | null };
+        const effectiveOrderId = data.orderId || orderId || '';
 
         if (data.status === 'paid') {
           const paidAt = new Date().toISOString();
-          storage.updatePaymentStatus(orderId, 'paid', paidAt);
-          const publishedSite: Site = { ...targetSite, status: 'published', publishedAt: paidAt };
+          if (effectiveOrderId) {
+            storage.updatePaymentStatus(effectiveOrderId, 'paid', paidAt);
+          }
+          try {
+            window.sessionStorage.removeItem(`invigift_checkout_v2_${targetSite.id}`);
+          } catch {
+            // Ignore storage issues
+          }
+          const publishedSite: Site = {
+            ...targetSite,
+            status: 'published',
+            publishedAt: paidAt,
+          };
           storage.updateSite(publishedSite);
           setSite(publishedSite);
           setPaymentState('published');
           const updatedPayment = storage.getPaymentBySiteId(targetSite.id);
           if (updatedPayment) setPayment(updatedPayment);
-        } else if (data.status === 'failed') {
-          storage.updatePaymentStatus(orderId, 'failed');
-          setPaymentState('failed');
-        } else if (data.status === 'pending') {
-          setPaymentState('pending');
+          return 'paid';
         }
+
+        if (data.status === 'failed') {
+          if (effectiveOrderId) {
+            storage.updatePaymentStatus(effectiveOrderId, 'failed');
+          }
+          setPaymentState('failed');
+          return 'failed';
+        }
+
+        if (data.status === 'pending') {
+          setPaymentState('pending');
+          return 'pending';
+        }
+
+        return null;
       } catch (err) {
         console.warn('[Success] Payment status check error:', err);
+        return null;
       } finally {
         setCheckingStatus(false);
       }
@@ -78,9 +106,9 @@ function SuccessInner({ siteId }: { siteId: string }) {
 
       if (targetSite.status === 'published') {
         setPaymentState('published');
-      } else if (resolvedOrderId) {
+      } else if (resolvedOrderId || providerParam === 'mayar') {
         setPaymentState('pending');
-        await verifyMidtransStatus(targetSite, resolvedOrderId);
+        await verifyPaymentStatus(targetSite, resolvedOrderId);
       } else {
         setPaymentState('pending');
       }
@@ -90,7 +118,24 @@ function SuccessInner({ siteId }: { siteId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [siteId, orderIdParam, verifyMidtransStatus]);
+  }, [siteId, orderIdParam, providerParam, verifyPaymentStatus]);
+
+  // Auto-poll every 4s (up to 8 checks) while waiting for Mayar/Midtrans webhook settlement
+  useEffect(() => {
+    if (paymentState !== 'pending' || !site) return;
+    let attempts = 0;
+    const activeId = orderIdParam || payment?.id;
+
+    const interval = window.setInterval(async () => {
+      attempts += 1;
+      const result = await verifyPaymentStatus(site, activeId);
+      if (result === 'paid' || result === 'failed' || attempts >= 8) {
+        window.clearInterval(interval);
+      }
+    }, 4000);
+
+    return () => window.clearInterval(interval);
+  }, [paymentState, site, orderIdParam, payment?.id, verifyPaymentStatus]);
 
   const siteUrl = site ? getPublicSiteUrl(site.slug) : '';
 
@@ -152,20 +197,24 @@ function SuccessInner({ siteId }: { siteId: string }) {
                     'This invoice was cancelled or expired. You can initiate a fresh checkout from the payment page.'
                   )
                 : tr(
-                    'Jika Anda baru saja menyelesaikan transfer atau QRIS, klik tombol di bawah untuk memverifikasi status pembayaran secara langsung.',
-                    'If you just completed your transfer or QRIS payment, click below to check settlement status immediately.'
+                    'Sistem sedang memeriksa pembayaran Anda secara otomatis setiap beberapa detik, atau klik tombol di bawah untuk cek instan.',
+                    'We are automatically verifying your payment every few seconds, or click below to check right away.'
                   )}
             </p>
-            {activeOrderId && <span className={styles.invoicePill}>Invoice {activeOrderId}</span>}
+            {activeOrderId && (
+              <span className={styles.invoicePill} title={activeOrderId}>
+                Invoice {formatDisplayInvoiceId(activeOrderId)}
+              </span>
+            )}
           </div>
 
           <div className={styles.actionsRow}>
-            {activeOrderId && paymentState === 'pending' && (
+            {paymentState === 'pending' && (
               <button
                 type="button"
                 className={styles.btnPrimary}
                 disabled={checkingStatus}
-                onClick={() => verifyMidtransStatus(site, activeOrderId)}
+                onClick={() => verifyPaymentStatus(site, activeOrderId)}
               >
                 <RefreshCw size={15} strokeWidth={1.75} />
                 <span>
@@ -222,8 +271,8 @@ function SuccessInner({ siteId }: { siteId: string }) {
             {tr('Tautan publik dan kartu QR Code siap dibagikan atau dicetak.', 'Your public link and printable QR code are ready to share.')}
           </p>
           {activeOrderId && (
-            <span className={styles.invoicePill}>
-              Invoice {activeOrderId}
+            <span className={styles.invoicePill} title={activeOrderId}>
+              Invoice {formatDisplayInvoiceId(activeOrderId)}
             </span>
           )}
         </div>

@@ -627,6 +627,166 @@ const MIDNIGHT_LANTERN_PAGES: EditorPageGroup[] = [
   },
 ];
 
+const GOLDEN_ODYSSEY_PAGES: EditorPageGroup[] = [
+  {
+    id: 'gate',
+    pageNumber: 1,
+    title: { id: 'Act I: Gerbang Olympus & Musik', en: 'Act I: Gates of Olympus & Music' },
+    shortTitle: { id: 'Act I', en: 'Act I' },
+    subsections: [
+      {
+        id: 'go-gate-names',
+        title: { id: 'Tajuk, Nama Mempelai & Medali Segel', en: 'Kicker, Couple Names & Seal Monogram' },
+        fieldIds: ['hero_kicker', 'bride_nickname', 'groom_nickname', 'couple_monogram', 'gate_cta_label'],
+      },
+      {
+        id: 'go-gate-guest',
+        title: { id: 'Plakat Tamu Kehormatan', en: 'Honored Guest Marble Plaque' },
+        fieldIds: ['guest_greeting_label', 'default_guest_name'],
+      },
+      {
+        id: 'go-gate-music',
+        title: { id: 'Orkestra & Musik Latar (YouTube / MP3)', en: 'Orchestral Soundtrack (YouTube / MP3)' },
+        fieldIds: ['song_title', 'song'],
+      },
+    ],
+  },
+  {
+    id: 'sanctuary',
+    pageNumber: 2,
+    title: { id: 'Act II: Relung Suci & Sabda Cinta', en: 'Act II: Oracle Sanctuary & Verse' },
+    shortTitle: { id: 'Act II', en: 'Act II' },
+    subsections: [
+      {
+        id: 'go-sanctuary-hero',
+        title: { id: 'Potret Utama Relung Emas & Sabda', en: 'Main Rotunda Portrait & Marble Verse' },
+        fieldIds: ['couple_hero_photo', 'sanctuary_subtitle', 'opening_quote', 'opening_quote_source'],
+      },
+    ],
+  },
+  {
+    id: 'houses',
+    pageNumber: 3,
+    title: { id: 'Act III: Dua Rumah Bangsawan (Mempelai)', en: 'Act III: The Two Noble Houses' },
+    shortTitle: { id: 'Act III', en: 'Act III' },
+    subsections: [
+      {
+        id: 'go-house-bride',
+        title: { id: 'Pedestal Mempelai Wanita', en: 'Bride Ionic Pedestal' },
+        fieldIds: ['bride_photo', 'bride_title_badge', 'bride_full_name', 'bride_parents'],
+      },
+      {
+        id: 'go-house-groom',
+        title: { id: 'Pedestal Mempelai Pria', en: 'Groom Ionic Pedestal' },
+        fieldIds: ['groom_photo', 'groom_title_badge', 'groom_full_name', 'groom_parents'],
+      },
+    ],
+  },
+  {
+    id: 'voyage',
+    pageNumber: 4,
+    title: { id: 'Act IV: Peta Pelayaran Cinta (Aegean Map)', en: 'Act IV: Aegean Voyage Love Story' },
+    shortTitle: { id: 'Act IV', en: 'Act IV' },
+    subsections: [
+      {
+        id: 'go-voyage-head',
+        title: { id: 'Judul Peta & Pelabuhan I', en: 'Map Title & Port I (First Meeting)' },
+        fieldIds: ['voyage_heading', 'story_1_port', 'story_1_photo', 'story_1_title', 'story_1_text'],
+        slideIndex: 0,
+      },
+      {
+        id: 'go-voyage-p2',
+        title: { id: 'Pelabuhan II (Mengarungi Waktu)', en: 'Port II (Crossing the Seas)' },
+        fieldIds: ['story_2_port', 'story_2_photo', 'story_2_title', 'story_2_text'],
+        slideIndex: 1,
+      },
+      {
+        id: 'go-voyage-p3',
+        title: { id: 'Pelabuhan III (Berlabuh di Ithaca)', en: 'Port III (Homecoming in Ithaca)' },
+        fieldIds: ['story_3_port', 'story_3_photo', 'story_3_title', 'story_3_text'],
+        slideIndex: 2,
+      },
+    ],
+  },
+  {
+    id: 'astrolabe',
+    pageNumber: 5,
+    title: { id: 'Act V: Roda Astrolabe & Prasasti Tanggal', en: 'Act V: Celestial Astrolabe & Date' },
+    shortTitle: { id: 'Act V', en: 'Act V' },
+    subsections: [
+      {
+        id: 'go-astrolabe-date',
+        title: { id: 'Tanggal Pernikahan & Foto Prasasti', en: 'Wedding Date & Calendar Medallion' },
+        fieldIds: ['savedate_headline', 'wedding_date', 'calendar_mini_photo'],
+      },
+    ],
+  },
+  {
+    id: 'symposium',
+    pageNumber: 6,
+    title: { id: 'Act VI: Kuil Acara, Busana & Galeri', en: 'Act VI: Symposium, Attire & Gallery' },
+    shortTitle: { id: 'Act VI', en: 'Act VI' },
+    subsections: [
+      {
+        id: 'go-symp-venue',
+        title: { id: 'Lokasi Kuil Perjamuan & Maps', en: 'Grand Venue & Google Maps' },
+        fieldIds: ['venue_name', 'venue_address', 'venue_maps_url'],
+      },
+      {
+        id: 'go-symp-events',
+        title: { id: '3 Babak Rangkaian Acara', en: '3-Act Symposium Timeline' },
+        fieldIds: [
+          'akad_time',
+          'akad_title',
+          'akad_desc',
+          'resepsi_time',
+          'resepsi_title',
+          'resepsi_desc',
+          'afterparty_time',
+          'afterparty_title',
+          'afterparty_desc',
+        ],
+      },
+      {
+        id: 'go-symp-attire',
+        title: { id: 'Panduan Busana Bangsawan (Dresscode)', en: 'Noble Attire Dresscode' },
+        fieldIds: ['dresscode_note', 'dresscode_colors_label'],
+      },
+      {
+        id: 'go-symp-gallery',
+        title: { id: '6 Foto Galeri Hall of Muses', en: '6 Hall of Muses Arch Photos' },
+        fieldIds: ['gallery_1', 'gallery_2', 'gallery_3', 'gallery_4', 'gallery_5', 'gallery_6'],
+      },
+    ],
+  },
+  {
+    id: 'treasury',
+    pageNumber: 7,
+    title: { id: 'Act VII: Peti Emas & Prasasti RSVP', en: 'Act VII: Royal Treasury & RSVP Stele' },
+    shortTitle: { id: 'Act VII', en: 'Act VII' },
+    subsections: [
+      {
+        id: 'go-treasury-ingots',
+        title: { id: 'Lempeng Emas Amplop Digital (1 & 2)', en: 'Royal Treasury Digital Gift Ingots' },
+        fieldIds: [
+          'gift_intro',
+          'bank_name',
+          'bank_account_number',
+          'bank_account_holder',
+          'bank_2_name',
+          'bank_2_account_number',
+          'bank_2_account_holder',
+        ],
+      },
+      {
+        id: 'go-treasury-closing',
+        title: { id: 'Sabda Terima Kasih Penutup', en: 'Closing Olympian Blessing' },
+        fieldIds: ['closing_message'],
+      },
+    ],
+  },
+];
+
 export function getTemplateEditorPages(
   templateId: string,
   fields: TemplateField[]
@@ -635,6 +795,7 @@ export function getTemplateEditorPages(
   if (templateId === 'velvet-letter') return VELVET_LETTER_PAGES;
   if (templateId === 'sage-lily') return SAGE_LILY_PAGES;
   if (templateId === 'midnight-lantern-2627') return MIDNIGHT_LANTERN_PAGES;
+  if (templateId === 'golden-odyssey') return GOLDEN_ODYSSEY_PAGES;
 
   return [
     {

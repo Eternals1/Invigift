@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import Navbar from '@/components/Navbar';
 import BrandLogo from '@/components/BrandLogo';
+import { getSupportWhatsAppUrl, MERCHANT_INFO } from '@/lib/merchantInfo';
 
 function isStandalonePage(pathname: string): boolean {
   return (
@@ -100,6 +101,39 @@ function Layout({ children }: { children: React.ReactNode }) {
                 <li><Link href="/#faq" style={{ color: 'var(--text-secondary)' }}>{tr('Pertanyaan Umum', 'FAQ')}</Link></li>
                 <li><Link href="/legal/terms" style={{ color: 'var(--text-secondary)' }}>{tr('Syarat & Ketentuan', 'Terms of Service')}</Link></li>
                 <li><Link href="/legal/privacy" style={{ color: 'var(--text-secondary)' }}>{tr('Kebijakan Privasi', 'Privacy Policy')}</Link></li>
+                <li><Link href="/legal/refund" style={{ color: 'var(--text-secondary)' }}>{tr('Kebijakan Pengembalian Dana', 'Refund Policy')}</Link></li>
+                <li><Link href="/legal/contact" style={{ color: 'var(--text-secondary)' }}>{tr('Hubungi Kami', 'Contact Us')}</Link></li>
+              </ul>
+            </div>
+
+            <div style={{ maxWidth: '250px' }}>
+              <p style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 'var(--text-body-sm)', marginBottom: '0.75rem' }}>
+                {tr('Kontak & Layanan', 'Contact & Support')}
+              </p>
+              <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: 'var(--text-caption)', lineHeight: 1.5 }}>
+                <li>
+                  <a href={`mailto:${MERCHANT_INFO.supportEmail}`} style={{ color: 'var(--text-secondary)' }}>
+                    {MERCHANT_INFO.supportEmail}
+                  </a>
+                </li>
+                {getSupportWhatsAppUrl() && (
+                  <li>
+                    <a
+                      href={getSupportWhatsAppUrl()!}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      WhatsApp: +{MERCHANT_INFO.supportWhatsApp.replace(/^\+/, '')}
+                    </a>
+                  </li>
+                )}
+                <li>
+                  {language === 'id'
+                    ? MERCHANT_INFO.operationalHoursId
+                    : MERCHANT_INFO.operationalHoursEn}
+                </li>
+                <li style={{ color: 'var(--text-muted)' }}>{MERCHANT_INFO.address}</li>
               </ul>
             </div>
           </div>
@@ -118,8 +152,8 @@ function Layout({ children }: { children: React.ReactNode }) {
             color: 'var(--text-muted)',
           }}
         >
-          <span>© 2026 Invigift Indonesia. {tr('Hak cipta dilindungi.', 'All rights reserved.')}</span>
-          <span>{tr('Rp 38.000 per template — sekali bayar, aktif tanpa biaya bulanan.', 'Rp 38,000 per template — one-time payment, zero monthly fees.')}</span>
+          <span>© 2026 {MERCHANT_INFO.brandName}. {tr('Hak cipta dilindungi.', 'All rights reserved.')}</span>
+          <span>{tr('Rp 38.000 per template (IDR) — sekali bayar, aktif otomatis tanpa biaya bulanan.', 'Rp 38,000 per template (IDR) — one-time payment, instant activation, zero monthly fees.')}</span>
         </div>
       </footer>
     </>

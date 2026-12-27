@@ -12,6 +12,7 @@ import SakuraGift from './templates/SakuraGift';
 import VelvetLetter from './templates/VelvetLetter';
 import SageLily from './templates/SageLily';
 import MidnightLantern from './templates/MidnightLantern';
+import GoldenOdyssey from './templates/GoldenOdyssey';
 
 function PublicSiteInner({ slug }: { slug: string }) {
   const searchParams = useSearchParams();
@@ -56,6 +57,10 @@ function PublicSiteInner({ slug }: { slug: string }) {
     if (site.templateId === 'velvet-letter' || site.templateId === 'sage-lily') {
       fontsInUse.add('Cormorant Garamond');
       fontsInUse.add('Great Vibes');
+    }
+    if (site.templateId === 'golden-odyssey') {
+      fontsInUse.add('Cinzel');
+      fontsInUse.add('Cormorant Garamond');
     }
     const customFonts = (site.customization?.fieldFonts ?? {}) as Record<string, string>;
     Object.values(customFonts).forEach((f) => {
@@ -148,6 +153,7 @@ function renderTemplate(site: Site) {
   if (site.templateId === 'velvet-letter') return <VelvetLetter site={site} />;
   if (site.templateId === 'sage-lily') return <SageLily site={site} />;
   if (site.templateId === 'midnight-lantern-2627') return <MidnightLantern site={site} />;
+  if (site.templateId === 'golden-odyssey') return <GoldenOdyssey site={site} />;
 
   const col = site.colorScheme;
   return (

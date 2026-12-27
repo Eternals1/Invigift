@@ -48,9 +48,64 @@
   margin-bottom: 0.6rem;
 }
 
+.list {
+  margin: 0.5rem 0 0.75rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: var(--text-body-sm);
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.inlineLink {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.inlineLink:hover {
+  text-decoration: underline;
+}
+
+.contactGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0 1.75rem;
+}
+
+.contactCard {
+  background: var(--bg-dark);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 1.15rem 1.2rem;
+}
+
+.contactLabel {
+  font-size: var(--text-caption);
+  color: var(--text-muted);
+  margin-bottom: 0.3rem;
+}
+
+.contactValue {
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.navLinksRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--divider);
+}
+
 .backLink {
   display: inline-block;
-  margin-top: 1rem;
   font-size: var(--text-caption);
   font-weight: 600;
   color: var(--primary);

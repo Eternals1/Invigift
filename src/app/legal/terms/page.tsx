@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
+import { MERCHANT_INFO } from '@/lib/merchantInfo';
 import styles from '../legal.module.css';
 
 export default function TermsPage() {
@@ -12,25 +13,27 @@ export default function TermsPage() {
   return (
     <div className={styles.page}>
       <article className={styles.article}>
-        <p className={styles.meta}>{tr('Pembaruan terakhir: November 2026', 'Last updated: November 2026')}</p>
+        <p className={styles.meta}>
+          {tr('Pembaruan terakhir: Desember 2026', 'Last updated: December 2026')}
+        </p>
         <h1 className={styles.title}>{tr('Syarat & Ketentuan Layanan', 'Terms of Service')}</h1>
 
         <section className={styles.section}>
           <h2>{tr('1. Ruang Lingkup Layanan', '1. Scope of Service')}</h2>
           <p>
             {tr(
-              'Invigift menyediakan platform pembuatan halaman hadiah digital interaktif berbasis web dengan tautan kustom dan kartu QR Code. Pengguna bertanggung jawab penuh atas seluruh foto, teks ucapan, dan berkas audio yang diunggah.',
-              'Invigift provides a web platform for creating interactive digital gift micro-sites with custom links and downloadable QR codes. Users are solely responsible for all photos, text, and audio files they upload.'
+              `${MERCHANT_INFO.brandName} menyediakan platform pembuatan halaman hadiah dan ucapan digital interaktif berbasis web dengan tautan kustom serta kartu QR Code siap cetak. Pengguna bertanggung jawab penuh atas seluruh foto, teks ucapan, dan berkas audio yang diunggah.`,
+              `${MERCHANT_INFO.brandName} provides a web platform for creating interactive digital gift and greeting micro-sites with custom links and downloadable QR codes. Users are solely responsible for all photos, text, and audio files they upload.`
             )}
           </p>
         </section>
 
         <section className={styles.section}>
-          <h2>{tr('2. Pembayaran Sekali Bayar & Aktivasi', '2. One-Time Payment & Activation')}</h2>
+          <h2>{tr('2. Harga Rupiah (IDR), Pembayaran & Aktivasi Instan', '2. IDR Pricing, Payment & Instant Activation')}</h2>
           <p>
             {tr(
-              'Setiap template kado digital dikenakan biaya satu kali yang seragam sesuai harga yang tertera pada katalog (Rp 38.000 per template) tanpa biaya langganan bulanan. Setelah pembayaran terverifikasi, status situs berubah menjadi aktif dan tautan publik beserta QR Code dapat segera dibagikan.',
-              'Each digital gift template is billed as a one-time payment at the price listed in the catalog with no recurring subscription fees. Once payment is verified, the site becomes active and ready to share.'
+              'Seluruh harga layanan tercantum secara transparan dalam mata uang Rupiah (IDR), yaitu Rp 38.000 per template untuk sekali bayar tanpa biaya langganan bulanan. Pembayaran diproses secara resmi dan aman melalui mitra gerbang pembayaran di Indonesia (mendukung QRIS, Virtual Account perbankan, dan Dompet Digital). Segera setelah pembayaran terverifikasi lunas, status halaman otomatis aktif dan siap dibagikan.',
+              'All prices are listed transparently in Indonesian Rupiah (IDR) at Rp 38,000 per template as a one-time payment with no monthly subscription fees. Payments are processed securely through licensed Indonesian payment partners (supporting QRIS, Bank Virtual Accounts, and E-Wallets). Once settlement is confirmed, the site activates automatically.'
             )}
           </p>
         </section>
@@ -39,8 +42,8 @@ export default function TermsPage() {
           <h2>{tr('3. Konten & Hak Cipta', '3. Content & Intellectual Property')}</h2>
           <p>
             {tr(
-              'Pengguna dilarang mengunggah konten yang melanggar hukum, mengandung unsur kebencian, atau melanggar hak cipta pihak ketiga. Invigift berhak menonaktifkan halaman publik yang terbukti melanggar ketentuan ini.',
-              'Users may not upload unlawful content, hate speech, or materials that infringe third-party rights. Invigift reserves the right to deactivate public pages that violate these terms.'
+              'Pengguna dilarang mengunggah konten yang melanggar hukum Republik Indonesia, mengandung unsur perjudian, penipuan, pornografi, ujaran kebencian, atau melanggar hak cipta pihak ketiga. Invigift berhak menonaktifkan halaman publik yang terbukti melanggar ketentuan ini.',
+              'Users may not upload content that violates Indonesian law, promotes gambling, fraud, pornography, hate speech, or infringes third-party intellectual property rights. Invigift reserves the right to deactivate public pages that violate these terms.'
             )}
           </p>
         </section>
@@ -55,9 +58,48 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <Link href="/" className={styles.backLink}>
-          {tr('Kembali ke Beranda', 'Back to Home')}
-        </Link>
+        <section className={styles.section}>
+          <h2>{tr('5. Kebijakan Pengembalian Dana (Refund)', '5. Refund & Cancellation Policy')}</h2>
+          <p>
+            {tr(
+              'Apabila terjadi kegagalan aktivasi halaman setelah saldo terpotong atau terjadi pembayaran ganda (double charge), pelanggan dilindungi oleh jaminan bantuan aktivasi atau pengembalian dana penuh (100%). Ketentuan dan prosedur lengkap tercantum pada halaman ',
+              'In the event of an activation failure after payment deduction or a duplicate charge, customers are protected by our activation guarantee or a 100% full refund. Complete procedures are detailed on our '
+            )}
+            <Link href="/legal/refund" className={styles.inlineLink}>
+              {tr('Kebijakan Pengembalian Dana', 'Refund & Cancellation Policy')}
+            </Link>
+            .
+          </p>
+        </section>
+
+        <section className={styles.section}>
+          <h2>{tr('6. Kontak Layanan Pelanggan', '6. Customer Support Contact')}</h2>
+          <p>
+            {tr(
+              `Pertanyaan atau keluhan terkait layanan dan transaksi dapat disampaikan melalui email resmi ${MERCHANT_INFO.supportEmail} atau halaman `,
+              `Questions or complaints regarding our service and transactions can be directed to ${MERCHANT_INFO.supportEmail} or our `
+            )}
+            <Link href="/legal/contact" className={styles.inlineLink}>
+              {tr('Hubungi Kami', 'Contact Us')}
+            </Link>
+            .
+          </p>
+        </section>
+
+        <div className={styles.navLinksRow}>
+          <Link href="/" className={styles.backLink}>
+            {tr('Kembali ke Beranda', 'Back to Home')}
+          </Link>
+          <Link href="/legal/refund" className={styles.backLink}>
+            {tr('Kebijakan Refund', 'Refund Policy')}
+          </Link>
+          <Link href="/legal/privacy" className={styles.backLink}>
+            {tr('Kebijakan Privasi', 'Privacy Policy')}
+          </Link>
+          <Link href="/legal/contact" className={styles.backLink}>
+            {tr('Hubungi Kami', 'Contact Us')}
+          </Link>
+        </div>
       </article>
     </div>
   );

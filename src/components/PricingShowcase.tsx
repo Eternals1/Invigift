@@ -130,6 +130,7 @@ export default function PricingShowcase({
   const sakura = templates.find((t) => t.id === 'sakura-gift') ?? templates[0];
   const velvet = templates.find((t) => t.id === 'velvet-letter') ?? templates[0];
   const sageLily = templates.find((t) => t.id === 'sage-lily') ?? velvet;
+  const goldenOdyssey = templates.find((t) => t.id === 'golden-odyssey') ?? sageLily;
 
   const risingPlates: RisingPlate[] = useMemo(
     () => [
@@ -145,11 +146,11 @@ export default function PricingShowcase({
         revealOrder: 3,
       },
       {
-        key: 'pile-sage-lily-side',
-        template: sageLily,
+        key: 'pile-golden-odyssey',
+        template: goldenOdyssey,
         schemeIndex: 0,
-        recipientSample: 'Nadia & Bima',
-        label: { id: 'Sage Lily Garden', en: 'Sage Lily Garden' },
+        recipientSample: 'Aurelia & Damian',
+        label: { id: 'Golden Odyssey', en: 'Golden Odyssey' },
         rotDeg: 15,
         restY: 24,
         zIndex: 1,
@@ -189,7 +190,7 @@ export default function PricingShowcase({
         revealOrder: 4,
       },
     ],
-    [sakura, velvet, sageLily]
+    [sakura, velvet, sageLily, goldenOdyssey]
   );
 
   useEffect(() => {

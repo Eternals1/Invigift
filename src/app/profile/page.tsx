@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import * as storage from '@/lib/storage';
+import { formatDisplayInvoiceId } from '@/lib/mayar';
 import type { Language, Payment } from '@/types';
 import styles from './profile.module.css';
 
@@ -232,7 +233,9 @@ export default function ProfilePage() {
                 <tbody>
                   {payments.map((p) => (
                     <tr key={p.id}>
-                      <td style={{ fontWeight: 600 }}>{p.id}</td>
+                      <td style={{ fontWeight: 600 }} title={p.id}>
+                        {formatDisplayInvoiceId(p.id)}
+                      </td>
                       <td>{new Date(p.paidAt || p.createdAt).toLocaleDateString('id-ID')}</td>
                       <td style={{ textTransform: 'uppercase' }}>{p.method}</td>
                       <td style={{ fontWeight: 700 }}>{formatRp(p.amount)}</td>

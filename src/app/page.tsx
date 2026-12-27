@@ -61,6 +61,7 @@ export default function Home() {
   const sakura = templates.find((t) => t.id === 'sakura-gift') ?? templates[0];
   const velvet = templates.find((t) => t.id === 'velvet-letter') ?? templates[0];
   const sageLily = templates.find((t) => t.id === 'sage-lily') ?? velvet;
+  const goldenOdyssey = templates.find((t) => t.id === 'golden-odyssey') ?? sageLily;
 
   const deckEntries: DeckEntry[] = useMemo(
     () => [
@@ -115,11 +116,11 @@ export default function Home() {
         offsetY: 7,
       },
       {
-        key: 'sage-lily-garden',
-        template: sageLily,
+        key: 'golden-odyssey-wedding',
+        template: goldenOdyssey,
         schemeIndex: 0,
-        editionLabel: { id: 'Sage Lily', en: 'Sage Lily' },
-        recipientSample: 'Nadia & Bima',
+        editionLabel: { id: 'Golden Odyssey', en: 'Golden Odyssey' },
+        recipientSample: 'Aurelia & Damian',
         rotDeg: 8.4,
         offsetY: 20,
         callout: {
@@ -129,7 +130,7 @@ export default function Home() {
         },
       },
     ],
-    [sakura, velvet, sageLily]
+    [sakura, velvet, sageLily, goldenOdyssey]
   );
 
   useEffect(() => {
@@ -317,6 +318,13 @@ export default function Home() {
       a: tr(
         'Bisa. Buka menu Dasbor Saya lalu klik tombol Edit pada situs yang sudah aktif. Perubahan teks, foto, maupun lagu langsung tersimpan ke tautan yang sama tanpa biaya tambahan.',
         'Yes. Open My Dashboard and select Edit on any published site. Updates to text, photos, or music apply immediately to the same link and QR code at no extra charge.'
+      ),
+    },
+    {
+      q: tr('Bagaimana metode pembayaran & apa yang terjadi jika aktivasi terkendala?', 'What payment methods are accepted and what if activation fails?'),
+      a: tr(
+        `Pembayaran diproses otomatis 24 jam dalam mata uang Rupiah (${formatRp(FLAT_TEMPLATE_PRICE)}) melalui QRIS, Virtual Account bank nasional, serta Dompet Digital (GoPay, OVO, DANA, ShopeePay). Halaman hadiah langsung aktif detik itu juga setelah lunas, serta dilindungi jaminan bantuan teknis & Kebijakan Pengembalian Dana (Refund 100%) apabila terjadi kegagalan aktivasi sistem.`,
+        `Payments are processed 24/7 in Indonesian Rupiah (${formatRp(FLAT_TEMPLATE_PRICE)}) via QRIS, Bank Virtual Accounts, and Digital Wallets (GoPay, OVO, DANA, ShopeePay). Your gift page activates immediately upon confirmation and is covered by our technical assistance and 100% Refund Policy in case of system activation failure.`
       ),
     },
     {

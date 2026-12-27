@@ -1,0 +1,1754 @@
+/* ==========================================================================
+   GOLDEN ODYSSEY — Mobile-Ratio Centered Architecture with Desktop Side-Fade
+   (Matching Sage Lily's Proportional Mobile Frame + Left/Right Desktop Fade)
+   100% Bespoke 3D PBR Olympus Pillars, Greek Meander Frames & Grecian Florals
+   ========================================================================== */
+
+@keyframes goSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes goFloatGentle {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes goPulseHalo {
+  0%,
+  100% {
+    opacity: 0.48;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes goStampDrop {
+  0% {
+    opacity: 0;
+    transform: scale(1.85) rotate(-16deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.94) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.root {
+  --go-gold-100: #fff5cf;
+  --go-gold-200: #f4d890;
+  --go-gold-400: #d9a84c;
+  --go-gold-500: #c6933a;
+  --go-gold-700: #8e6119;
+
+  --go-ink-dark: #1f1912;
+  --go-ink-muted: #5b4c38;
+  --go-ivory-text: #fbf4e4;
+  --go-ivory-muted: rgba(246, 234, 208, 0.82);
+
+  --go-serif-display: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+  --go-serif-body: 'Cormorant Garamond', Georgia, serif;
+  --go-sans-ui: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  container-type: inline-size;
+  container-name: odysseyRoot;
+  overflow-x: clip;
+  color: var(--go-ink-dark);
+  font-family: var(--go-serif-body);
+  /* Seamless 3-Realm Ambient Ground spanning full viewport behind the mobile column */
+  background: linear-gradient(
+    180deg,
+    #f5ede0 0%,
+    #f4ead7 16%,
+    #eedfc2 28%,
+    #d8ba88 36.5%,
+    #57606b 42%,
+    #193656 47.5%,
+    #0d2238 58%,
+    #081526 72%,
+    #060f1c 86%,
+    #040811 100%
+  );
+}
+
+.rootLocked {
+  height: 100vh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+.rootInEditor {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+/* Fixed 60fps Atmospheric Canvas Overlay (Sunshafts -> Sea Glints -> Constellations) */
+.ambientCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.rootInEditor .ambientCanvas {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  margin-bottom: -100vh;
+}
+
+/* ==========================================================================
+   MOBILE-RATIO STAGE FLOW + DESKTOP LEFT-RIGHT SOFT FADE (LIKE SAGE LILY)
+   ========================================================================== */
+.sectionsFlow {
+  position: relative;
+  width: 100%;
+  container-type: inline-size;
+  --u: 1cqw;
+  z-index: 4;
+  overflow-x: clip;
+}
+
+@container odysseyRoot (min-width: 640px) {
+  .sectionsFlow {
+    width: min(100%, 580px);
+    margin: 0 auto;
+    padding-inline: 28px;
+    box-sizing: border-box;
+    --u: 5.24px;
+    overflow-x: clip;
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(0, 0, 0, 0.46) 3.2%,
+      #000000 7.2%,
+      #000000 92.8%,
+      rgba(0, 0, 0, 0.46) 96.8%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(0, 0, 0, 0.46) 3.2%,
+      #000000 7.2%,
+      #000000 92.8%,
+      rgba(0, 0, 0, 0.46) 96.8%,
+      transparent 100%
+    );
+  }
+}
+
+/* Scroll-Reveal Choreography */
+.root[data-go-armed='1'] [data-go-reveal] {
+  opacity: 0;
+  translate: 0 24px;
+  scale: 0.985;
+  transition:
+    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    translate 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.root[data-go-armed='1'] [data-go-reveal][data-go-in='1'] {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+}
+
+/* ==========================================================================
+   PROLOGUE — MOBILE-RATIO 3D TEMPLE GATE OF OLYMPUS (WITH DESKTOP SIDE FADE)
+   ========================================================================== */
+.gateOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  background: linear-gradient(180deg, #f6efe2 0%, #ede0c8 100%);
+  transition:
+    opacity 0.85s ease 0.65s,
+    visibility 0.85s ease 0.65s;
+}
+
+.gateOverlayInEditor {
+  position: relative;
+  min-height: 760px;
+  z-index: 12;
+  background: transparent;
+}
+
+.gateOverlayOpened {
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.gateOverlayInEditor.gateOverlayOpened {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Mobile-ratio inner frame of the Gate so desktop also gets the exact left-right fade! */
+.gateMobileFrame {
+  position: relative;
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1800px;
+  overflow: hidden;
+}
+
+@container odysseyRoot (min-width: 640px) {
+  .gateMobileFrame {
+    width: min(100%, 580px);
+    margin: 0 auto;
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(0, 0, 0, 0.46) 3.2%,
+      #000000 7.2%,
+      #000000 92.8%,
+      rgba(0, 0, 0, 0.46) 96.8%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(0, 0, 0, 0.46) 3.2%,
+      #000000 7.2%,
+      #000000 92.8%,
+      rgba(0, 0, 0, 0.46) 96.8%,
+      transparent 100%
+    );
+  }
+}
+
+.gateDoorLeft,
+.gateDoorRight {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.4%;
+  background-color: #f5eddd;
+  background-image:
+    linear-gradient(180deg, rgba(253, 248, 237, 0.84), rgba(235, 220, 192, 0.92)),
+    url('/templates/golden-odyssey/assets/pentelic-marble-texture.png');
+  background-size: cover, 420px 420px;
+  transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  box-shadow: 0 0 50px rgba(56, 38, 10, 0.24);
+}
+
+.gateDoorLeft {
+  left: 0;
+  transform-origin: left center;
+  border-right: 2.5px solid #b6842e;
+}
+
+.gateDoorRight {
+  right: 0;
+  transform-origin: right center;
+  border-left: 2.5px solid #b6842e;
+}
+
+.gateOverlayOpened:not(.gateOverlayInEditor) .gateDoorLeft {
+  transform: rotateY(-105deg);
+}
+
+.gateOverlayOpened:not(.gateOverlayInEditor) .gateDoorRight {
+  transform: rotateY(105deg);
+}
+
+.gateDoorCoffer {
+  position: absolute;
+  inset: 22px 14px;
+  border: 1.5px solid rgba(186, 136, 52, 0.48);
+  box-shadow: inset 0 0 0 5px rgba(255, 250, 238, 0.55);
+  pointer-events: none;
+}
+
+.gatePanoramaTint {
+  position: absolute;
+  inset: 0;
+  background-image: url('/templates/golden-odyssey/assets/olympus-sunlit-panorama.webp');
+  background-size: cover;
+  background-position: center;
+  opacity: 0.34;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* 3D Sculpted Olympus Gold Pillars Anchored on Left & Right Architectural Edges! */
+.gatePillarLeft,
+.gatePillarRight {
+  position: absolute;
+  top: 2%;
+  bottom: 1%;
+  height: 97%;
+  width: auto;
+  z-index: 6;
+  pointer-events: none;
+  filter: drop-shadow(0 16px 28px rgba(58, 38, 10, 0.25));
+  transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease;
+}
+
+.gatePillarLeft {
+  left: -22px;
+}
+
+.gatePillarRight {
+  right: -22px;
+}
+
+.gateOverlayOpened:not(.gateOverlayInEditor) .gatePillarLeft {
+  transform: translateX(-60px);
+  opacity: 0;
+}
+
+.gateOverlayOpened:not(.gateOverlayInEditor) .gatePillarRight {
+  transform: translateX(60px);
+  opacity: 0;
+}
+
+/* Corner Grecian Blossoms Anchored Directly onto the Top Golden Pillar Capitals! */
+.gateCapitalFloralLeft,
+.gateCapitalFloralRight {
+  position: absolute;
+  top: 10px;
+  width: 126px;
+  height: auto;
+  z-index: 8;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 16px rgba(68, 46, 12, 0.22));
+}
+
+.gateCapitalFloralLeft {
+  left: 6px;
+}
+
+.gateCapitalFloralRight {
+  right: 6px;
+  transform: scaleX(-1);
+}
+
+.gateCenterColumn {
+  position: relative;
+  z-index: 9;
+  width: 82%;
+  max-width: 390px;
+  padding: 1.5rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition:
+    opacity 0.65s ease,
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gateOverlayOpened:not(.gateOverlayInEditor) .gateCenterColumn {
+  opacity: 0;
+  transform: scale(1.1);
+}
+
+.gateFloralCrest {
+  width: 196px;
+  height: auto;
+  margin-bottom: 0.45rem;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 16px rgba(68, 46, 12, 0.18));
+}
+
+.gateKicker {
+  font-family: var(--go-serif-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--go-gold-700);
+  margin: 0 0 0.4rem;
+}
+
+.gateCoupleNames {
+  font-family: var(--go-serif-display);
+  font-size: clamp(1.85rem, 6.2vw, 2.45rem);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: 0.04em;
+  color: #241b10;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92);
+  margin: 0 0 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.gateAmpersand {
+  font-family: var(--go-serif-body);
+  font-style: italic;
+  font-weight: 600;
+  color: var(--go-gold-500);
+  font-size: 0.92em;
+}
+
+/* 3D Bespoke Cast-Bronze, Sapphire Enamel & 24K Gold Shield Seal */
+.sealMedallionBtn {
+  position: relative;
+  width: 162px;
+  height: 162px;
+  padding: 0;
+  margin: 0.15rem 0 1rem;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sealMedallionBtn:hover {
+  transform: scale(1.055);
+}
+
+.sealHalo {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(244, 204, 116, 0.55) 0%,
+    rgba(212, 162, 68, 0.16) 56%,
+    transparent 74%
+  );
+  animation: goPulseHalo 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.sealShieldImg {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 26px rgba(52, 34, 8, 0.34));
+}
+
+.sealMonogramText {
+  position: absolute;
+  z-index: 3;
+  color: #fff2c2;
+  font-family: var(--go-serif-display);
+  font-size: 1.38rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+
+/* 3D Chiseled Pentelic Marble & Gold Guest Plaque (`odyssey-marble-plaque.webp`) */
+.guestMarblePlaque {
+  position: relative;
+  width: 100%;
+  max-width: 332px;
+  min-height: 92px;
+  padding: 0.95rem 1.65rem;
+  margin-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.guestPlaqueBgImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 22px rgba(64, 44, 12, 0.18));
+}
+
+.guestPlaqueInner {
+  position: relative;
+  z-index: 2;
+}
+
+.guestLabel {
+  font-family: var(--go-serif-display);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--go-gold-700);
+  margin: 0 0 0.2rem;
+}
+
+.guestName {
+  font-family: var(--go-serif-body);
+  font-size: 1.24rem;
+  font-weight: 700;
+  color: #1f1810;
+  margin: 0;
+  line-height: 1.2;
+}
+
+/* 3D Sculpted Gold & Marble Temple Button (`odyssey-gold-cta.webp`) */
+.gateUnlockCta {
+  position: relative;
+  min-width: 248px;
+  height: 58px;
+  padding: 0 2rem;
+  border: none;
+  background: transparent;
+  color: #241705;
+  font-family: var(--go-serif-display);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gateUnlockCtaBg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 22px rgba(84, 54, 10, 0.28));
+}
+
+.gateUnlockCtaText {
+  position: relative;
+  z-index: 2;
+  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.8);
+}
+
+.gateUnlockCta:hover {
+  transform: translateY(-2px) scale(1.025);
+}
+
+/* ==========================================================================
+   MOBILE-RATIO REALM SECTIONS & ARCHITECTURAL COLONNADE RAILS
+   ========================================================================== */
+.realmSection {
+  position: relative;
+  width: 100%;
+  padding: 3.75rem 1.15rem;
+  box-sizing: border-box;
+}
+
+.realmBackdrop {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -28px;
+  right: -28px;
+  background-size: cover;
+  background-position: center;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.backdropOlympusDay {
+  background-image: url('/templates/golden-odyssey/assets/olympus-sunlit-panorama.webp');
+  background-position: center top;
+  opacity: 0.86;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.92) 74%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.92) 74%, transparent 100%);
+}
+
+.backdropAegeanSunset {
+  background-image: url('/templates/golden-odyssey/assets/aegean-sunset-voyage.webp');
+  opacity: 0.86;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.94) 15%, rgba(0, 0, 0, 0.94) 85%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.94) 15%, rgba(0, 0, 0, 0.94) 85%, transparent 100%);
+}
+
+.backdropAcropolisNight {
+  background-image: url('/templates/golden-odyssey/assets/acropolis-starry-night.webp');
+  opacity: 0.88;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.96) 14%, #000 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.96) 14%, #000 100%);
+}
+
+/* Flanking 3D Olympus Gold Pillars framing Sanctuary Terrace */
+.sanctuaryPillarLeft,
+.sanctuaryPillarRight {
+  position: absolute;
+  top: 24px;
+  height: 540px;
+  width: auto;
+  z-index: 1;
+  opacity: 0.88;
+  pointer-events: none;
+  filter: drop-shadow(0 16px 28px rgba(62, 42, 12, 0.2));
+}
+
+.sanctuaryPillarLeft {
+  left: -34px;
+}
+
+.sanctuaryPillarRight {
+  right: -34px;
+}
+
+.container {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 472px;
+  margin: 0 auto;
+}
+
+.sectionHeader {
+  text-align: center;
+  margin: 0 auto 2rem;
+}
+
+.actEyebrow {
+  font-family: var(--go-serif-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--go-gold-700);
+  margin: 0 0 0.45rem;
+}
+
+.actEyebrowLight {
+  color: var(--go-gold-200);
+}
+
+.sectionTitle {
+  font-family: var(--go-serif-display);
+  font-size: clamp(1.55rem, 5.2vw, 2.05rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  color: #21180e;
+  margin: 0 0 0.55rem;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+.sectionTitleLight {
+  color: var(--go-ivory-text);
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
+}
+
+.sectionSubtitle {
+  font-family: var(--go-serif-body);
+  font-size: 1.12rem;
+  font-weight: 600;
+  line-height: 1.56;
+  color: #463724;
+  margin: 0.45rem auto 0;
+}
+
+.sectionSubtitleLight {
+  color: var(--go-ivory-muted);
+  font-weight: 500;
+}
+
+/* ==========================================================================
+   ACT I — SANCTUARY (BESPOKE 3D GREEK MEANDER TEMPLE ARCH & ANCHORED FLORALS)
+   ========================================================================== */
+.sanctuaryStage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.templeArchWrap {
+  position: relative;
+  width: min(84vw, 336px);
+  aspect-ratio: 680 / 880;
+  margin: 0.85rem auto 2.35rem;
+}
+
+/* Couple Photo Nested Precisely Inside `odyssey-temple-arch-frame.webp` Window */
+.templeArchPhotoInner {
+  position: absolute;
+  top: 15.2%;
+  left: 17.5%;
+  right: 17.5%;
+  bottom: 10.5%;
+  border-radius: 170px 170px 4px 4px;
+  overflow: hidden;
+  background: #e6dac3;
+  z-index: 1;
+}
+
+.templeArchFrameImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  z-index: 2;
+  pointer-events: none;
+  filter: drop-shadow(0 22px 42px rgba(56, 36, 8, 0.28));
+}
+
+/* Florals Anchored Snugly onto the Arch Shoulder & Temple Pedestal Sill! */
+.archShoulderFloral {
+  position: absolute;
+  top: 3%;
+  left: -4%;
+  width: 34%;
+  height: auto;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 16px rgba(58, 38, 10, 0.22));
+}
+
+.archSillFloralCrest {
+  position: absolute;
+  bottom: -6%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 68%;
+  height: auto;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 18px rgba(58, 38, 10, 0.24));
+}
+
+.photoFill {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Chiseled Pentelic Marble Verse Tablet */
+.marbleVerseTablet {
+  position: relative;
+  width: 100%;
+  padding: 2rem 1.45rem 1.85rem;
+  border-radius: 18px;
+  background-color: #faf5ea;
+  background-image:
+    linear-gradient(180deg, rgba(254, 250, 242, 0.92), rgba(243, 233, 214, 0.95)),
+    url('/templates/golden-odyssey/assets/pentelic-marble-texture.png');
+  background-size: cover, 380px 380px;
+  border: 1.5px solid rgba(196, 146, 58, 0.55);
+  box-shadow:
+    inset 0 0 0 5px rgba(255, 252, 245, 0.74),
+    inset 0 0 0 6px rgba(196, 146, 58, 0.24),
+    0 20px 46px rgba(68, 48, 14, 0.14);
+}
+
+.verseQuoteText {
+  font-family: var(--go-serif-body);
+  font-size: 1.18rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.68;
+  color: #261d12;
+  margin: 0.85rem 0 0.9rem;
+}
+
+.verseQuoteSource {
+  font-family: var(--go-serif-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--go-gold-700);
+  margin: 0;
+}
+
+/* ==========================================================================
+   ACT II — THE TWO NOBLE HOUSES (MOBILE-STACKED 3D GOLD LAUREL MEDALLIONS)
+   ========================================================================== */
+.housesStack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.65rem;
+}
+
+.housePedestalCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 2.1rem 1.45rem 2.15rem;
+  border-radius: 20px;
+  background-color: #faf5ea;
+  background-image:
+    linear-gradient(180deg, rgba(254, 250, 242, 0.92), rgba(242, 231, 211, 0.95)),
+    url('/templates/golden-odyssey/assets/pentelic-marble-texture.png');
+  background-size: cover, 380px 380px;
+  border: 1.5px solid rgba(196, 146, 58, 0.52);
+  box-shadow:
+    inset 0 0 0 5px rgba(255, 252, 244, 0.72),
+    inset 0 0 0 6px rgba(196, 146, 58, 0.22),
+    0 20px 46px rgba(68, 48, 16, 0.13);
+}
+
+/* Anchored Corner Grecian Blossom on Upper Corners of Each Marble Pedestal */
+.houseCornerFloralLeft,
+.houseCornerFloralRight {
+  position: absolute;
+  top: -8px;
+  width: 108px;
+  height: auto;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 14px rgba(64, 44, 12, 0.18));
+}
+
+.houseCornerFloralLeft {
+  left: -8px;
+}
+
+.houseCornerFloralRight {
+  right: -8px;
+  transform: scaleX(-1);
+}
+
+/* Bespoke 3D 24K Gold & Marble Oval Medallion (`odyssey-noble-medallion.webp`) */
+.houseMedallionFrame {
+  position: relative;
+  width: 224px;
+  aspect-ratio: 580 / 700;
+  margin-bottom: 1.05rem;
+}
+
+.housePhotoInner {
+  position: absolute;
+  top: 19%;
+  left: 21%;
+  right: 21%;
+  bottom: 19%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #e6dac3;
+  z-index: 1;
+}
+
+.houseMedallionOverlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  z-index: 2;
+  pointer-events: none;
+  filter: drop-shadow(0 14px 26px rgba(72, 48, 10, 0.24));
+}
+
+.houseBadge {
+  font-family: var(--go-serif-display);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--go-gold-700);
+  margin: 0 0 0.45rem;
+}
+
+.houseFullName {
+  font-family: var(--go-serif-display);
+  font-size: 1.38rem;
+  font-weight: 700;
+  color: #1f170e;
+  line-height: 1.24;
+  margin: 0 0 0.55rem;
+}
+
+.houseParents {
+  font-family: var(--go-serif-body);
+  font-size: 1.06rem;
+  line-height: 1.55;
+  color: var(--go-ink-muted);
+  margin: 0;
+}
+
+/* ==========================================================================
+   ACT III — THE AEGEAN VOYAGE LOVE STORY MAP (MOBILE PORTRAIT RATIO)
+   ========================================================================== */
+.voyageChartShell {
+  position: relative;
+  border-radius: 22px;
+  padding: 1.25rem 1.05rem 1.35rem;
+  background: linear-gradient(
+    170deg,
+    rgba(13, 33, 56, 0.88) 0%,
+    rgba(8, 21, 38, 0.94) 100%
+  );
+  border: 1px solid rgba(232, 192, 112, 0.46);
+  box-shadow: 0 24px 56px rgba(3, 10, 20, 0.5);
+  backdrop-filter: blur(8px);
+}
+
+.voyageMapSvg {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.voyageTabsRow {
+  display: flex;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-bottom: 1.15rem;
+}
+
+.voyagePortTab {
+  flex: 1;
+  padding: 0.55rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 192, 112, 0.35);
+  background: rgba(16, 37, 61, 0.72);
+  color: rgba(247, 232, 198, 0.82);
+  font-family: var(--go-serif-display);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.voyagePortTabActive {
+  background: linear-gradient(135deg, #a77624, #e3b559 55%, #f6db96);
+  color: #161006;
+  border-color: #fff3c4;
+  box-shadow: 0 6px 18px rgba(214, 164, 72, 0.32);
+}
+
+.voyageStoryCard {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  text-align: center;
+  padding: 1.15rem;
+  border-radius: 16px;
+  background: rgba(17, 39, 64, 0.66);
+  border: 1px solid rgba(232, 192, 112, 0.3);
+}
+
+.voyagePhotoFrame {
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid rgba(236, 196, 114, 0.66);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.38);
+}
+
+.voyageStoryBody {
+  color: var(--go-ivory-text);
+}
+
+.voyagePortKicker {
+  font-family: var(--go-serif-display);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--go-gold-200);
+  margin: 0 0 0.35rem;
+}
+
+.voyageStoryTitle {
+  font-family: var(--go-serif-display);
+  font-size: 1.28rem;
+  font-weight: 700;
+  color: #fff7e5;
+  margin: 0 0 0.5rem;
+  line-height: 1.25;
+}
+
+.voyageStoryText {
+  font-family: var(--go-serif-body);
+  font-size: 1.08rem;
+  line-height: 1.62;
+  color: var(--go-ivory-muted);
+  margin: 0;
+}
+
+/* ==========================================================================
+   ACT IV — CELESTIAL ASTROLABE COUNTDOWN & MARBLE CALENDAR STELE
+   ========================================================================== */
+.astrolabeStack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.85rem;
+}
+
+.astrolabeDialPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.astrolabeWheelWrap {
+  position: relative;
+  width: min(74vw, 276px);
+  margin: 0 auto 1.2rem;
+}
+
+.astrolabeSvg {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 16px 36px rgba(0, 0, 0, 0.48));
+}
+
+.countdownPillGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.countdownUnitBox {
+  padding: 0.8rem 0.35rem;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(18, 41, 68, 0.9), rgba(9, 22, 39, 0.95));
+  border: 1px solid rgba(235, 195, 114, 0.44);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.32);
+}
+
+.countdownNumber {
+  display: block;
+  font-family: var(--go-serif-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--go-gold-200);
+  line-height: 1.1;
+}
+
+.countdownLabel {
+  display: block;
+  margin-top: 0.25rem;
+  font-family: var(--go-serif-display);
+  font-size: 0.6rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(247, 233, 202, 0.74);
+}
+
+.calendarSteleCard {
+  position: relative;
+  padding: 2.15rem 1.4rem 1.75rem;
+  border-radius: 22px;
+  background-color: #faf5ea;
+  background-image:
+    linear-gradient(180deg, rgba(254, 250, 242, 0.93), rgba(241, 229, 207, 0.96)),
+    url('/templates/golden-odyssey/assets/pentelic-marble-texture.png');
+  background-size: cover, 380px 380px;
+  border: 1.5px solid rgba(206, 158, 72, 0.68);
+  box-shadow: 0 24px 54px rgba(4, 10, 22, 0.48);
+  color: var(--go-ink-dark);
+  text-align: center;
+}
+
+.cardCrownFloral {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 178px;
+  height: auto;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.28));
+}
+
+.calendarMiniBanner {
+  width: 100%;
+  height: 148px;
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 1rem;
+  border: 1.5px solid rgba(196, 146, 58, 0.52);
+}
+
+.calendarMonthTitle {
+  font-family: var(--go-serif-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #241a0e;
+  margin: 0 0 0.75rem;
+}
+
+.calendarWeekdays,
+.calendarDaysGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.2rem;
+}
+
+.calendarWeekday {
+  font-family: var(--go-serif-display);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--go-gold-700);
+  padding-bottom: 0.3rem;
+}
+
+.calendarDayCell {
+  height: 33px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--go-serif-body);
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: #3a2e20;
+  border-radius: 50%;
+}
+
+.calendarDayActive {
+  background: linear-gradient(135deg, #9d6d1f, #dfa94a, #f5d88e);
+  color: #171006;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(176, 126, 38, 0.42);
+}
+
+.saveCalendarBtn {
+  margin-top: 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.72rem 1.35rem;
+  border-radius: 999px;
+  background: #132942;
+  color: #f8dfa0;
+  border: 1px solid rgba(226, 184, 98, 0.55);
+  font-family: var(--go-serif-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: transform 0.25s ease;
+}
+
+.saveCalendarBtn:hover {
+  transform: translateY(-2px);
+}
+
+/* ==========================================================================
+   ACT V — NOCTURNAL GRAND SYMPOSIUM, NOBLE ATTIRE & 3D TEMPLE ARCH GALLERY
+   ========================================================================== */
+.nocturnalSlab {
+  position: relative;
+  border-radius: 22px;
+  padding: 1.75rem 1.3rem;
+  background-color: #091628;
+  background-image:
+    linear-gradient(175deg, rgba(12, 26, 46, 0.88), rgba(6, 14, 26, 0.95)),
+    url('/templates/golden-odyssey/assets/obsidian-marble-texture.png');
+  background-size: cover, 420px 420px;
+  border: 1px solid rgba(224, 182, 98, 0.42);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58);
+  margin-bottom: 2.25rem;
+  text-align: center;
+}
+
+.venueEngravingFrame {
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid rgba(228, 186, 102, 0.62);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+  margin-bottom: 1.25rem;
+}
+
+.venueEngravingImg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.venueNameTitle {
+  font-family: var(--go-serif-display);
+  font-size: 1.36rem;
+  font-weight: 700;
+  color: var(--go-gold-200);
+  margin: 0 0 0.55rem;
+  line-height: 1.26;
+}
+
+.venueAddressText {
+  font-family: var(--go-serif-body);
+  font-size: 1.08rem;
+  line-height: 1.58;
+  color: var(--go-ivory-muted);
+  margin: 0 0 1.15rem;
+}
+
+.mapsCompassBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.45rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #a77624, #dfa94a 58%, #f6db96);
+  color: #171006;
+  font-family: var(--go-serif-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(196, 146, 58, 0.3);
+  margin-bottom: 1.65rem;
+}
+
+.eventsTimelineStack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.eventStageCard {
+  padding: 1.35rem 1.15rem;
+  border-radius: 16px;
+  background: rgba(15, 33, 56, 0.66);
+  border: 1px solid rgba(228, 186, 102, 0.32);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.eventMedallionIcon {
+  width: 62px;
+  height: 62px;
+  margin-bottom: 0.75rem;
+}
+
+.eventTimePill {
+  display: inline-block;
+  padding: 0.25rem 0.8rem;
+  margin-bottom: 0.55rem;
+  border-radius: 999px;
+  background: rgba(232, 192, 110, 0.15);
+  border: 1px solid rgba(232, 192, 110, 0.42);
+  color: var(--go-gold-200);
+  font-family: var(--go-serif-display);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.eventStageTitle {
+  font-family: var(--go-serif-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #fff6e2;
+  margin: 0 0 0.45rem;
+}
+
+.eventStageDesc {
+  font-family: var(--go-serif-body);
+  font-size: 1.02rem;
+  line-height: 1.54;
+  color: var(--go-ivory-muted);
+  margin: 0;
+}
+
+/* Interactive Noble Attire Studio (Mobile Portrait Stacked) */
+.attireSvgStage {
+  width: 100%;
+  max-width: 310px;
+  margin: 0 auto 1.2rem;
+  padding: 0.85rem;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 45%, rgba(232, 190, 106, 0.16), rgba(10, 22, 38, 0.66) 72%);
+  border: 1px solid rgba(228, 186, 102, 0.3);
+}
+
+.swatchMedallionRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+  margin: 1rem 0 0.8rem;
+}
+
+.swatchMedallionBtn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid rgba(244, 214, 140, 0.55);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.swatchMedallionBtnActive {
+  transform: scale(1.16);
+  border-color: #fff6d6;
+  box-shadow: 0 0 0 3px rgba(228, 186, 102, 0.35), 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+
+.activeSwatchCaption {
+  font-family: var(--go-serif-display);
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--go-gold-200);
+  margin: 0.25rem 0 0;
+}
+
+/* Hall of Muses — 2-Column Mobile Portrait Grid Framed in Bespoke 3D Temple Arches */
+.musesFloralHeaderCrest {
+  width: 184px;
+  height: auto;
+  display: block;
+  margin: 0 auto 0.55rem;
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.45));
+}
+
+.musesArchGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.95rem;
+}
+
+.museArchItem {
+  position: relative;
+  aspect-ratio: 680 / 880;
+  cursor: pointer;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.museArchItem:hover {
+  transform: translateY(-5px);
+}
+
+.museArchInner {
+  position: absolute;
+  top: 15.2%;
+  left: 17.5%;
+  right: 17.5%;
+  bottom: 10.5%;
+  border-radius: 110px 110px 3px 3px;
+  overflow: hidden;
+  background: #102338;
+  z-index: 1;
+}
+
+.museArchSculptedOverlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  z-index: 2;
+  pointer-events: none;
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.52));
+}
+
+/* ==========================================================================
+   ACT VI — 3D GREEK TREASURY KIBOTOS CHEST & RSVP STELE
+   ========================================================================== */
+.treasuryChestHero {
+  width: 168px;
+  height: auto;
+  display: block;
+  margin: -0.25rem auto 0.7rem;
+  animation: goFloatGentle 5.2s ease-in-out infinite;
+  filter: drop-shadow(0 16px 30px rgba(0, 0, 0, 0.58));
+}
+
+.ingotsStack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+  margin-top: 1.25rem;
+}
+
+.goldIngotCard {
+  position: relative;
+  overflow: hidden;
+  padding: 1.45rem 1.35rem;
+  border-radius: 16px;
+  background: linear-gradient(138deg, #fff1be 0%, #e5ba61 32%, #c18d32 68%, #8f6118 100%);
+  color: #1c1306;
+  border: 1px solid #fff7d8;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.44), inset 0 2px 3px rgba(255, 252, 238, 0.85);
+  text-align: left;
+}
+
+.ingotCornerSeal {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.ingotBankLabel {
+  font-family: var(--go-serif-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #4d3108;
+  margin: 0 0 0.45rem;
+}
+
+.ingotAccountNumber {
+  font-family: var(--go-serif-display);
+  font-size: 1.34rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: #181005;
+  margin: 0 0 0.35rem;
+}
+
+.ingotHolderName {
+  font-family: var(--go-serif-body);
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: #3a2608;
+  margin: 0 0 0.95rem;
+}
+
+.ingotCopyBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1.05rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 246, 214, 0.55);
+  background: #142235;
+  color: #fae09d;
+  font-family: var(--go-serif-display);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* Papyrus & Pentelic Marble RSVP Stele (Mobile Portrait Stacked) */
+.rsvpPapyrusStele {
+  position: relative;
+  border-radius: 22px;
+  padding: 2.25rem 1.35rem 1.85rem;
+  background-color: #f4ead4;
+  background-image:
+    linear-gradient(180deg, rgba(250, 243, 228, 0.92), rgba(236, 221, 192, 0.95)),
+    url('/templates/golden-odyssey/assets/papyrus-parchment-texture.png');
+  background-size: cover, 380px 380px;
+  border: 2px solid #c9963d;
+  box-shadow:
+    0 26px 64px rgba(0, 0, 0, 0.58),
+    inset 0 0 0 5px rgba(255, 250, 238, 0.58),
+    inset 0 0 0 6px rgba(176, 128, 46, 0.32);
+  color: #21180d;
+}
+
+.rsvpStack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.rsvpFormGroup {
+  margin-bottom: 0.95rem;
+  text-align: left;
+}
+
+.rsvpFieldLabel {
+  display: block;
+  font-family: var(--go-serif-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #6f4c14;
+  margin-bottom: 0.38rem;
+}
+
+.rsvpInput,
+.rsvpTextarea,
+.rsvpSelect {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.74rem 0.95rem;
+  border-radius: 12px;
+  border: 1px solid rgba(168, 122, 44, 0.45);
+  background: rgba(255, 252, 244, 0.88);
+  color: #1f170d;
+  font-family: var(--go-serif-body);
+  font-size: 1.05rem;
+  outline: none;
+}
+
+.rsvpInput:focus,
+.rsvpTextarea:focus,
+.rsvpSelect:focus {
+  border-color: #b58026;
+  box-shadow: 0 0 0 3px rgba(198, 147, 58, 0.2);
+}
+
+.rsvpAttendancePills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+}
+
+.rsvpStatusBtn {
+  padding: 0.62rem 0.35rem;
+  border-radius: 10px;
+  border: 1px solid rgba(168, 122, 44, 0.45);
+  background: rgba(255, 252, 244, 0.74);
+  color: #46351f;
+  font-family: var(--go-serif-display);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.rsvpStatusBtnActive {
+  background: #132840;
+  color: #f7dc96;
+  border-color: #c8963e;
+}
+
+.rsvpSubmitBtn {
+  width: 100%;
+  padding: 0.88rem 1.25rem;
+  border-radius: 999px;
+  border: 1px solid #fff1be;
+  background: linear-gradient(135deg, #9a6b1f, #d9a749 52%, #f1d184);
+  color: #1a1105;
+  font-family: var(--go-serif-display);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 10px 22px rgba(120, 82, 20, 0.26);
+}
+
+.waxStampedBanner {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-top: 0.95rem;
+  padding: 0.72rem 0.95rem;
+  border-radius: 14px;
+  background: rgba(255, 249, 232, 0.92);
+  border: 1px solid rgba(196, 146, 58, 0.5);
+  text-align: left;
+}
+
+.waxSealDrop {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  flex-shrink: 0;
+  animation: goStampDrop 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wishesScrollList {
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-right: 0.25rem;
+  text-align: left;
+}
+
+.wishScrollItem {
+  padding: 0.9rem 1.05rem;
+  border-radius: 14px;
+  background: rgba(255, 252, 244, 0.86);
+  border: 1px solid rgba(182, 136, 54, 0.36);
+}
+
+.wishItemHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  margin-bottom: 0.3rem;
+}
+
+.wishGuestStrong {
+  font-family: var(--go-serif-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #21170c;
+}
+
+.wishBadgeTag {
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  font-family: var(--go-serif-display);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: rgba(19, 40, 64, 0.1);
+  color: #5b3e10;
+}
+
+.wishMessageBody {
+  font-family: var(--go-serif-body);
+  font-size: 1.02rem;
+  line-height: 1.5;
+  color: #3e3020;
+  margin: 0;
+}
+
+/* Closing Sanctuary Colonnade Footer */
+.closingFooter {
+  position: relative;
+  text-align: center;
+  padding: 3.25rem 1rem 4.25rem;
+  color: var(--go-ivory-text);
+}
+
+.closingBlessingText {
+  margin: 0.95rem auto 1.35rem;
+  font-family: var(--go-serif-body);
+  font-size: 1.14rem;
+  font-style: italic;
+  line-height: 1.65;
+  color: var(--go-ivory-muted);
+}
+
+.closingCoupleSign {
+  font-family: var(--go-serif-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--go-gold-200);
+  margin: 0.45rem 0 0;
+}
+
+/* Floating Audio Medallion & Museum Lightbox */
+.floatingMusicBtn {
+  position: fixed;
+  right: 1.1rem;
+  bottom: 1.1rem;
+  z-index: 40;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1.5px solid #ffe8a3;
+  background: radial-gradient(circle at 35% 30%, #244366, #0b1b2e);
+  color: #fae09a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.rootInEditor .floatingMusicBtn {
+  position: sticky;
+  bottom: 1rem;
+  float: right;
+  margin-right: 1rem;
+  margin-top: -3.8rem;
+}
+
+.floatingMusicSpin {
+  animation: goSpinSlow 9s linear infinite;
+}
+
+.lightboxBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(4, 9, 18, 0.92);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+}
+
+.lightboxStage {
+  position: relative;
+  max-width: 780px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.lightboxImg {
+  max-height: 76vh;
+  max-width: 100%;
+  border-radius: 14px;
+  border: 2px solid rgba(234, 194, 112, 0.65);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7);
+  object-fit: contain;
+}
+
+.lightboxControls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.lightboxNavBtn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(234, 194, 112, 0.55);
+  background: rgba(16, 36, 58, 0.85);
+  color: #fae19e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}

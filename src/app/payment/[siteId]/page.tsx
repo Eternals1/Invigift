@@ -1,13 +1,16 @@
 'use client';
 
 import React, { useState, useEffect, use, useRef } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Building2, Clock, Copy, Lock, QrCode, Wallet } from 'lucide-react';
+import { Building2, Clock, Copy, ExternalLink, Lock, QrCode, ShieldCheck, Wallet } from 'lucide-react';
 import styles from './payment.module.css';
 import { useAuth } from '@/contexts/AuthContext';
 import * as storage from '@/lib/storage';
 import { getTemplateById } from '@/data/templates';
 import { getDisplaySitePath } from '@/lib/siteUrl';
+import { formatDisplayInvoiceId } from '@/lib/mayar';
+import { MERCHANT_INFO } from '@/lib/merchantInfo';
 import type { PaymentMethod, Site } from '@/types';
 
 declare global {
@@ -35,13 +38,21 @@ const formatRp = (n: number) =>
 
 interface CheckoutSession {
   orderId: string;
+  mayarInvoiceId?: string;
   amount: number;
-  mode: 'sandbox' | 'midtrans_sandbox' | 'production';
+  provider?: 'mayar' | 'midtrans' | 'sandbox';
+  mode:
+    | 'mayar_production'
+    | 'mayar_sandbox'
+    | 'sandbox'
+    | 'midtrans_sandbox'
+    | 'production';
   isProduction?: boolean;
   qrisPayload?: string;
   virtualAccount?: string;
   snapToken?: string;
   redirectUrl?: string;
+  expiresAt?: string;
 }
 
 function loadMidtransSnap(clientKey: string, isProduction: boolean): Promise<boolean> {
@@ -78,11 +89,12 @@ function loadMidtransSnap(clientKey: string, isProduction: boolean): Promise<boo
 export default function PaymentPage({ params }: { params: Promise<{ siteId: string }> }) {
   const { siteId } = use(params);
   const router = useRouter();
-  const { user, language } = useAuth();
+  const { user, loading: authLoading, language } = useAuth();
   const tr = (id: string, en: string) => (language === 'id' ? id : en);
 
   const [method, setMethod] = useState<PaymentMethod>('qris');
   const [loading, setLoading] = useState(false);
+  const [creatingSession, setCreatingSession] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState(15 * 60);
   const [site, setSite] = useState<Site | null>(null);
@@ -100,19 +112,74 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
   }, []);
 
   useEffect(() => {
+    if (authLoading) return;
     let mounted = true;
+    const cacheKey = `invigift_checkout_v2_${siteId}`;
+
+    const applySession = (found: Site, data: CheckoutSession) => {
+      if (!mounted) return;
+      setSession(data);
+      if (data.expiresAt) {
+        const remainingSec = Math.max(
+          60,
+          Math.floor((Date.parse(data.expiresAt) - Date.now()) / 1000)
+        );
+        if (Number.isFinite(remainingSec)) {
+          setTimeLeft(remainingSec);
+        }
+      }
+      storage.savePayment({
+        id: data.orderId,
+        siteId: found.id,
+        userId: found.userId,
+        amount: data.amount,
+        method: 'qris',
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+      });
+      if (found.status === 'draft') {
+        const pendingSite: Site = { ...found, status: 'pending_payment' };
+        storage.updateSite(pendingSite);
+        setSite(pendingSite);
+      }
+    };
+
     const loadSite = async () => {
+      setCreatingSession(true);
       let found = storage.getSiteById(siteId);
       if (!found && storage.isCloud()) {
         found = await storage.syncSiteByIdFromCloud(siteId);
       }
-      if (!mounted || !found) return;
+      if (!mounted || !found) {
+        if (mounted) setCreatingSession(false);
+        return;
+      }
 
       if (found.status === 'published') {
         router.replace(`/success/${siteId}`);
         return;
       }
       setSite(found);
+
+      // Reuse active checkout invoice within expiry window so reloads don't spam Mayar invoices
+      try {
+        const cachedRaw = window.sessionStorage.getItem(cacheKey);
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw) as CheckoutSession;
+          const expMs = cached.expiresAt ? Date.parse(cached.expiresAt) : 0;
+          if (
+            cached.orderId &&
+            expMs - Date.now() > 5 * 60 * 1000 &&
+            (cached.mode !== 'sandbox' || !cached.redirectUrl)
+          ) {
+            applySession(found, cached);
+            setCreatingSession(false);
+            return;
+          }
+        }
+      } catch {
+        // Ignore sessionStorage parse failure
+      }
 
       try {
         const res = await fetch('/api/payments/create', {
@@ -134,21 +201,15 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
           return;
         }
         if (mounted) {
-          setSession(data as CheckoutSession);
-          storage.savePayment({
-            id: data.orderId,
-            siteId: found.id,
-            userId: found.userId,
-            amount: data.amount,
-            method: 'qris',
-            status: 'pending',
-            createdAt: new Date().toISOString(),
-          });
-          if (found.status === 'draft') {
-            const pendingSite: Site = { ...found, status: 'pending_payment' };
-            storage.updateSite(pendingSite);
-            setSite(pendingSite);
+          const typedSession = data as CheckoutSession;
+          try {
+            if (typedSession.mode !== 'sandbox') {
+              window.sessionStorage.setItem(cacheKey, JSON.stringify(typedSession));
+            }
+          } catch {
+            // Ignore sessionStorage quota issues
           }
+          applySession(found, typedSession);
         }
       } catch (err) {
         console.error('[Payment] Failed to create checkout session:', err);
@@ -160,25 +221,32 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
             )
           );
         }
+      } finally {
+        if (mounted) setCreatingSession(false);
       }
     };
+
     loadSite();
     return () => {
       mounted = false;
     };
-  }, [siteId, router, user?.name, user?.email, language]);
+  }, [siteId, authLoading, router, user?.name, user?.email]);
 
   const template = site ? getTemplateById(site.templateId) : null;
   const price = session?.amount ?? template?.price ?? 0;
   const originalPrice = template?.originalPrice ?? price;
   const discount =
     template?.discount ?? (originalPrice > price ? Math.round((1 - price / originalPrice) * 100) : 0);
+
+  const isMayarMode =
+    session?.mode === 'mayar_production' || session?.mode === 'mayar_sandbox';
   const isMidtransMode =
     session?.mode === 'midtrans_sandbox' || session?.mode === 'production';
+  const isHostedGateway = isMayarMode || isMidtransMode;
 
-  // Render real SVG QRIS when method is qris (Sandbox preview mode)
+  // Render real SVG QRIS when method is qris (Local Sandbox preview mode only)
   useEffect(() => {
-    if (method !== 'qris' || !site || isMidtransMode) return;
+    if (method !== 'qris' || !site || isHostedGateway) return;
     let cancelled = false;
     const payload =
       session?.qrisPayload ??
@@ -205,7 +273,7 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
       cancelled = true;
       if (qrisRef.current) qrisRef.current.innerHTML = '';
     };
-  }, [method, site, price, session?.qrisPayload, isMidtransMode]);
+  }, [method, site, price, session?.qrisPayload, isHostedGateway]);
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
@@ -218,7 +286,23 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
     setErrorMsg(null);
     const orderId = session?.orderId ?? `INV-IGT-${Date.now()}`;
 
-    // Real Midtrans Snap checkout when server key is active
+    // 1. Mayar.id Hosted Checkout (QRIS, Virtual Account, E-Wallet, Minimarket, Credit Card)
+    if (isMayarMode && session?.redirectUrl) {
+      setLoading(true);
+      storage.savePayment({
+        id: orderId,
+        siteId: site.id,
+        userId: site.userId,
+        amount: price,
+        method,
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+      });
+      window.location.href = session.redirectUrl;
+      return;
+    }
+
+    // 2. Midtrans Snap fallback checkout
     if (isMidtransMode && session) {
       setLoading(true);
       storage.savePayment({
@@ -246,8 +330,8 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
               setLoading(false);
               setErrorMsg(
                 tr(
-                  'Pembayaran gagal diproses oleh Midtrans. Silakan coba lagi.',
-                  'Midtrans could not process the payment. Please try again.'
+                  'Pembayaran gagal diproses. Silakan coba lagi.',
+                  'Could not process the payment. Please try again.'
                 )
               );
             },
@@ -268,7 +352,7 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
       return;
     }
 
-    // Built-in Sandbox checkout flow
+    // 3. Built-in Local Sandbox checkout flow
     setLoading(true);
     const paidAt = new Date().toISOString();
 
@@ -286,7 +370,7 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
       storage.updatePaymentStatus(orderId, 'paid', paidAt);
       storage.updateSite({ ...site, status: 'published', publishedAt: paidAt });
       router.push(`/success/${siteId}`);
-    }, 1400);
+    }, 1200);
   };
 
   const copyVa = (num: string) => {
@@ -314,8 +398,8 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
             <h1 className={styles.pageTitle}>{tr('Pembayaran & Aktivasi Situs', 'Checkout & Site Activation')}</h1>
           </div>
           {session && (
-            <span className={styles.invoiceMeta}>
-              Invoice: <strong>{session.orderId}</strong>
+            <span className={styles.invoiceMeta} title={session.orderId}>
+              Invoice: <strong>{formatDisplayInvoiceId(session.orderId)}</strong>
             </span>
           )}
         </header>
@@ -332,8 +416,17 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
         {session?.mode === 'sandbox' && (
           <div className={styles.sandboxBanner}>
             {tr(
-              'Mode Sandbox Aktif: Tagihan dibuat oleh API server (/api/payments/create) dan dicatat ke tabel payments Supabase. Untuk transaksi uang sungguhan, isi MIDTRANS_SERVER_KEY di .env.local.',
-              'Sandbox Mode Active: Invoice is generated server-side (/api/payments/create) and persisted to Supabase payments. Add MIDTRANS_SERVER_KEY in .env.local for live Midtrans settlement.'
+              'Mode Sandbox Lokal Aktif: Untuk menerima pembayaran uang sungguhan secara otomatis 24 jam via Mayar.id, isi MAYAR_API_KEY di .env.local / Cloudflare Secrets.',
+              'Local Sandbox Mode Active: To accept live 24/7 automated payments via Mayar.id, set MAYAR_API_KEY in .env.local / Cloudflare Secrets.'
+            )}
+          </div>
+        )}
+
+        {session?.mode === 'mayar_sandbox' && (
+          <div className={styles.sandboxBanner}>
+            {tr(
+              'Terhubung ke Mayar Sandbox (api.mayar.io): Klik tombol bayar di bawah untuk menguji simulasi pembayaran resmi Mayar tanpa memotong saldo riil.',
+              'Connected to Mayar Sandbox (api.mayar.io): Click pay below to test Mayar hosted checkout simulation.'
             )}
           </div>
         )}
@@ -341,8 +434,8 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
         {session?.mode === 'midtrans_sandbox' && (
           <div className={styles.sandboxBanner}>
             {tr(
-              'Terhubung ke Midtrans Sandbox: Klik tombol bayar di bawah untuk membuka halaman pembayaran resmi Midtrans (QRIS, Virtual Account, GoPay/ShopeePay simulasi).',
-              'Connected to Midtrans Sandbox: Click the pay button below to open Midtrans Snap checkout (simulated QRIS, Virtual Account, and E-Wallet).'
+              'Terhubung ke Midtrans Sandbox: Klik tombol bayar di bawah untuk membuka simulasi pembayaran Midtrans Snap.',
+              'Connected to Midtrans Sandbox: Click pay below to open Midtrans Snap simulation.'
             )}
           </div>
         )}
@@ -350,6 +443,11 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
         <div className={styles.grid}>
           <section className={styles.card}>
             <h2 className={styles.cardTitle}>{tr('Ringkasan Pesanan', 'Order Summary')}</h2>
+
+            <div className={styles.summaryRow}>
+              <span className={styles.summaryLabel}>{tr('Merchant', 'Merchant')}</span>
+              <span className={styles.summaryValue}>{MERCHANT_INFO.brandName}</span>
+            </div>
 
             <div className={styles.summaryRow}>
               <span className={styles.summaryLabel}>{tr('Template', 'Template')}</span>
@@ -367,7 +465,7 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
             </div>
 
             <div className={styles.summaryRow}>
-              <span className={styles.summaryLabel}>{tr('Harga', 'Price')}</span>
+              <span className={styles.summaryLabel}>{tr('Harga (IDR)', 'Price (IDR)')}</span>
               <span className={styles.summaryValue}>
                 {originalPrice > price && (
                   <span className={styles.priceOriginal}>{formatRp(originalPrice)}</span>
@@ -411,7 +509,7 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
                 onClick={() => setMethod('bank_transfer')}
               >
                 <Building2 size={18} strokeWidth={1.75} />
-                <span>{tr('Transfer Virtual Account (BCA / BNI / BRI / Mandiri)', 'Bank Virtual Account (BCA / BNI / BRI / Mandiri)')}</span>
+                <span>{tr('Transfer Virtual Account (BCA / Mandiri / BNI / BRI / BSI)', 'Bank Virtual Account (BCA / Mandiri / BNI / BRI / BSI)')}</span>
               </button>
 
               <button
@@ -420,19 +518,19 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
                 onClick={() => setMethod('ewallet')}
               >
                 <Wallet size={18} strokeWidth={1.75} />
-                <span>{tr('Dompet Digital', 'Digital Wallet')}</span>
+                <span>{tr('Dompet Digital (GoPay / OVO / DANA / ShopeePay)', 'Digital Wallet (GoPay / OVO / DANA / ShopeePay)')}</span>
               </button>
             </div>
 
-            {!isMidtransMode && method === 'qris' && (
+            {!isHostedGateway && method === 'qris' && (
               <div className={styles.qrisBox}>
                 <div className={styles.qrisHeader}>
                   <div>
                     <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#B91C47' }}>QRIS</div>
-                    <div style={{ fontSize: '0.72rem', color: '#5A5A64' }}>NMID: ID2026INVIGIFT88</div>
+                    <div style={{ fontSize: '0.72rem', color: '#5A5A64' }}>Simulasi Sandbox</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontWeight: 700, fontSize: '0.8rem' }}>INVIGIFT INDONESIA</div>
+                    <div style={{ fontWeight: 700, fontSize: '0.8rem' }}>{MERCHANT_INFO.brandName.toUpperCase()}</div>
                     <div style={{ fontSize: '0.7rem', color: '#5A5A64' }}>{session?.orderId || site.id}</div>
                   </div>
                 </div>
@@ -446,16 +544,16 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
 
                 <div style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '0.25rem' }}>{formatRp(price)}</div>
                 <p style={{ fontSize: '0.78rem', color: '#5A5A64', margin: 0 }}>
-                  {tr('Pindai kode QR di atas dari GoPay, OVO, DANA, ShopeePay, atau BCA Mobile.', 'Scan with GoPay, OVO, DANA, ShopeePay, or any QRIS banking app.')}
+                  {tr('Pindai kode QR di atas dari GoPay, OVO, DANA, ShopeePay, atau aplikasi m-banking.', 'Scan with GoPay, OVO, DANA, ShopeePay, or any QRIS banking app.')}
                 </p>
               </div>
             )}
 
-            {!isMidtransMode && method === 'bank_transfer' && (
+            {!isHostedGateway && method === 'bank_transfer' && (
               <div className={styles.vaBox}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-caption)', color: 'var(--text-secondary)' }}>
-                  <span>BCA Virtual Account</span>
-                  <span>a.n. PT Invigift Digital Indonesia</span>
+                  <span>Virtual Account (Sandbox)</span>
+                  <span>a.n. {MERCHANT_INFO.brandName}</span>
                 </div>
                 <div className={styles.vaNumberRow}>
                   <span className={styles.vaNumber}>{vaNumber.replace(/(.{4})/g, '$1 ').trim()}</span>
@@ -475,7 +573,7 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
               </div>
             )}
 
-            {!isMidtransMode && method === 'ewallet' && (
+            {!isHostedGateway && method === 'ewallet' && (
               <div className={styles.vaBox}>
                 <p style={{ fontSize: 'var(--text-caption)', color: 'var(--text-secondary)', margin: 0 }}>
                   {tr('Pilih penyedia dompet digital:', 'Choose your digital wallet provider:')}
@@ -494,6 +592,21 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
                 </div>
                 <p style={{ fontSize: 'var(--text-tag)', color: 'var(--text-muted)', margin: 0 }}>
                   {tr(`Pembayaran akan diarahkan ke aplikasi ${selectedWallet}.`, `Payment will proceed via ${selectedWallet}.`)}
+                </p>
+              </div>
+            )}
+
+            {isMayarMode && (
+              <div className={styles.vaBox}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 700, fontSize: 'var(--text-caption)', color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
+                  <ShieldCheck size={16} strokeWidth={1.9} />
+                  <span>{tr('Pembayaran Otomatis 24 Jam via Mayar.id', '24/7 Automated Checkout via Mayar.id')}</span>
+                </div>
+                <p style={{ fontSize: 'var(--text-caption)', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.55 }}>
+                  {tr(
+                    'Klik tombol di bawah untuk membuka halaman pembayaran terenkripsi Mayar (mendukung QRIS semua bank/e-wallet, Virtual Account BCA/Mandiri/BNI/BRI/BSI, GoPay, OVO, DANA, ShopeePay, dan Minimarket). Halaman kado Anda otomatis aktif begitu pembayaran selesai.',
+                    'Click below to open encrypted Mayar checkout (supporting QRIS, major bank Virtual Accounts, GoPay, OVO, DANA, ShopeePay, and retail outlets). Your digital gift activates automatically upon payment.'
+                  )}
                 </p>
               </div>
             )}
@@ -520,25 +633,59 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
               type="button"
               className={styles.btnPay}
               onClick={handlePay}
-              disabled={loading || timeLeft === 0 || (!session && Boolean(errorMsg))}
+              disabled={loading || creatingSession || timeLeft === 0 || (!session && Boolean(errorMsg))}
             >
-              {loading ? (
+              {loading || creatingSession ? (
                 <>
                   <div className={styles.loader} />
-                  <span>{tr('Memproses Pembayaran...', 'Processing Payment...')}</span>
+                  <span>
+                    {creatingSession
+                      ? tr('Menyiapkan Tagihan...', 'Preparing Invoice...')
+                      : tr('Mengarahkan ke Pembayaran...', 'Redirecting to Checkout...')}
+                  </span>
                 </>
               ) : (
-                <span>
-                  {isMidtransMode
-                    ? tr(`Bayar Sekarang via Midtrans (${formatRp(price)})`, `Pay Now via Midtrans (${formatRp(price)})`)
-                    : tr(`Konfirmasi Pembayaran (${formatRp(price)})`, `Confirm Payment (${formatRp(price)})`)}
-                </span>
+                <>
+                  <span>
+                    {isMayarMode
+                      ? tr(`Bayar Sekarang (${formatRp(price)})`, `Pay Now (${formatRp(price)})`)
+                      : isMidtransMode
+                      ? tr(`Bayar Sekarang via Midtrans (${formatRp(price)})`, `Pay Now via Midtrans (${formatRp(price)})`)
+                      : tr(`Konfirmasi Pembayaran (${formatRp(price)})`, `Confirm Payment (${formatRp(price)})`)}
+                  </span>
+                  {isMayarMode && <ExternalLink size={15} strokeWidth={1.85} />}
+                </>
               )}
             </button>
 
             <p className={styles.securityNote}>
               <Lock size={13} strokeWidth={1.75} />
-              <span>{tr('Transaksi tercatat otomatis di halaman Akun & Tagihan Anda.', 'Invoices are saved automatically to your Account & Billing history.')}</span>
+              <span>
+                {tr(
+                  'Transaksi dalam Rupiah (IDR) & tercatat otomatis di Akun Anda.',
+                  'Billed in IDR & recorded automatically in your Account.'
+                )}
+              </span>
+            </p>
+
+            <p
+              style={{
+                marginTop: '0.6rem',
+                textAlign: 'center',
+                fontSize: 'var(--text-tag)',
+                color: 'var(--text-muted)',
+                lineHeight: 1.5,
+              }}
+            >
+              {tr('Dengan melanjutkan pembayaran, Anda menyetujui ', 'By proceeding, you agree to our ')}
+              <Link href="/legal/terms" style={{ color: 'var(--primary)', fontWeight: 600 }}>
+                {tr('Syarat & Ketentuan', 'Terms of Service')}
+              </Link>
+              {tr(' serta dilindungi ', ' and our ')}
+              <Link href="/legal/refund" style={{ color: 'var(--primary)', fontWeight: 600 }}>
+                {tr('Kebijakan Refund 100%', '100% Refund Policy')}
+              </Link>
+              .
             </p>
           </section>
         </div>
