@@ -12,7 +12,11 @@ interface AuthContextType {
   isCloud: boolean;
   login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   register: (name: string, email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
-  loginWithGoogle: (name?: string, email?: string, avatar?: string) => Promise<boolean>;
+  loginWithGoogle: (
+    optionsOrName?: { nextUrl?: string } | string,
+    email?: string,
+    avatar?: string
+  ) => Promise<{ ok: boolean; error?: string }>;
   resetPassword: (email: string) => Promise<{ ok: boolean; error?: string }>;
   updatePassword: (newPassword: string) => Promise<{ ok: boolean; error?: string }>;
   updateProfile: (name: string, lang?: Language) => Promise<{ ok: boolean; error?: string }>;
@@ -36,15 +40,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .maybeSingle();
 
       if (userDoc && !error) {
+        const googleAvatar = sbUser.user_metadata?.avatar_url || sbUser.user_metadata?.picture || undefined;
+        const resolvedAvatar = userDoc.avatar || googleAvatar;
         const userData: User = {
           id: userDoc.id,
           name: userDoc.name,
           email: userDoc.email,
           password: 'supabase-session',
-          avatar: userDoc.avatar,
+          avatar: resolvedAvatar,
           createdAt: userDoc.created_at || new Date().toISOString(),
           language: (userDoc.language as Language) || savedLang || 'id',
         };
+        if (!userDoc.avatar && googleAvatar) {
+          void supabase.from('users').update({ avatar: googleAvatar }).eq('id', sbUser.id);
+        }
         setUser(userData);
         storage.setCurrentUser(userData);
       } else {
@@ -225,28 +234,71 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loginWithGoogle = useCallback(
     async (
-      name = 'Pengguna Google',
+      optionsOrName?: { nextUrl?: string } | string,
       email = 'user.google@gmail.com',
       avatar?: string
-    ): Promise<boolean> => {
+    ): Promise<{ ok: boolean; error?: string }> => {
+      const nextUrl =
+        typeof optionsOrName === 'object' && optionsOrName?.nextUrl
+          ? optionsOrName.nextUrl
+          : '/dashboard';
+      const safeNext =
+        nextUrl.startsWith('/') && !nextUrl.startsWith('//') ? nextUrl : '/dashboard';
+
       if (isSupabaseConfigured) {
         try {
-          const { error } = await supabase.auth.signInWithOAuth({
+          if (typeof window !== 'undefined') {
+            try {
+              window.sessionStorage.setItem('invigift_oauth_next', safeNext);
+            } catch {
+              // Ignore storage quota issues
+            }
+          }
+
+          const redirectTo =
+            typeof window !== 'undefined'
+              ? `${window.location.origin}/auth/callback`
+              : undefined;
+
+          const { data, error } = await supabase.auth.signInWithOAuth({
             provider: 'google',
             options: {
-              redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : undefined,
+              redirectTo,
+              queryParams: {
+                access_type: 'offline',
+                prompt: 'select_account',
+              },
             },
           });
+
           if (error) {
             console.error('[Supabase Google OAuth] Error:', error.message);
-            return false;
+            const msg = error.message.toLowerCase();
+            if (msg.includes('provider') || msg.includes('unsupported')) {
+              return {
+                ok: false,
+                error:
+                  'Login Google belum diaktifkan di Supabase Dashboard (Authentication → Providers → Google).',
+              };
+            }
+            return { ok: false, error: error.message };
           }
-          return true;
+
+          // Supabase triggers window redirect automatically; ensure redirect fires if URL returned
+          if (data?.url && typeof window !== 'undefined') {
+            window.location.assign(data.url);
+          }
+
+          return { ok: true };
         } catch (err) {
           console.error('[Supabase Google OAuth] Exception:', err);
-          return false;
+          return {
+            ok: false,
+            error: 'Gagal menghubungkan ke Google. Silakan coba lagi.',
+          };
         }
       } else {
+        const name = typeof optionsOrName === 'string' && optionsOrName ? optionsOrName : 'Pengguna Google';
         const users = storage.getUsers();
         let existing = users.find((u) => u.email === email);
         if (!existing) {
@@ -266,7 +318,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         setUser(existing);
         storage.setCurrentUser(existing);
-        return true;
+        return { ok: true };
       }
     },
     [language]

@@ -10,9 +10,10 @@ export const isSupabaseConfigured = Boolean(
   !process.env.NEXT_PUBLIC_SUPABASE_URL.includes('demo-project')
 );
 
-// Inisialisasi Supabase Client
+// Inisialisasi Supabase Client dengan PKCE flow untuk Google OAuth yang aman
 export const supabase: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
+    flowType: 'pkce',
     persistSession: typeof window !== 'undefined',
     autoRefreshToken: typeof window !== 'undefined',
     detectSessionInUrl: true,
