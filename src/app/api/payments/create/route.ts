@@ -67,6 +67,12 @@ export async function POST(req: NextRequest) {
         { status: 404 }
       );
     }
+    if (template.comingSoon) {
+      return NextResponse.json(
+        { error: 'Template ini sedang dalam tahap penyempurnaan (Coming Soon).' },
+        { status: 400 }
+      );
+    }
 
     // Canonical server-side pricing (never trust client-submitted price)
     const amount = template.price;

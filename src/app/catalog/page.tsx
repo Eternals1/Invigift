@@ -139,59 +139,98 @@ export default function CatalogPage() {
         {/* Centered Responsive Grid (fits 3 across on desktop, 4 on ultrawide, 2 on tablet, 1 on phone) */}
         <div className={styles.grid}>
           {filteredTemplates.length > 0 ? (
-            filteredTemplates.map((template) => (
-              <article key={template.id} className={styles.catalogPlate}>
-                <div
-                  role="button"
-                  tabIndex={0}
-                  className={styles.previewStage}
-                  onClick={() => setPreviewTemplate(template)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setPreviewTemplate(template);
-                    }
-                  }}
-                  aria-label={`${tr('Buka pratinjau', 'Open preview')} ${template.name[language]}`}
+            filteredTemplates.map((template) => {
+              const isComingSoon = Boolean(template.comingSoon);
+              return (
+                <article
+                  key={template.id}
+                  className={`${styles.catalogPlate} ${isComingSoon ? styles.catalogPlateComingSoon : ''}`}
                 >
-                  <div className={styles.previewInner}>
-                    <TemplateQuickPreview
-                      template={template}
-                      language={language}
-                      schemeIndex={0}
-                      compact
-                    />
+                  <div
+                    role={isComingSoon ? undefined : 'button'}
+                    tabIndex={isComingSoon ? undefined : 0}
+                    className={`${styles.previewStage} ${isComingSoon ? styles.previewStageLocked : ''}`}
+                    onClick={isComingSoon ? undefined : () => setPreviewTemplate(template)}
+                    onKeyDown={
+                      isComingSoon
+                        ? undefined
+                        : (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setPreviewTemplate(template);
+                            }
+                          }
+                    }
+                    aria-label={
+                      isComingSoon
+                        ? `${template.name[language]} — ${tr('Segera Hadir', 'Coming Soon')}`
+                        : `${tr('Buka pratinjau', 'Open preview')} ${template.name[language]}`
+                    }
+                  >
+                    <div className={styles.previewInner}>
+                      <TemplateQuickPreview
+                        template={template}
+                        language={language}
+                        schemeIndex={0}
+                        compact
+                      />
+                    </div>
+                    {isComingSoon && (
+                      <div className={styles.comingSoonOverlay}>
+                        <span className={styles.comingSoonPill}>
+                          {tr('Segera Hadir', 'Coming Soon')}
+                        </span>
+                      </div>
+                    )}
                   </div>
-                </div>
 
-                <div className={styles.content}>
-                  <div className={styles.cardTop}>
-                    <h2 className={styles.cardTitle}>{template.name[language]}</h2>
-                    <span className={styles.categoryBadge}>
-                      {TEMPLATE_CATEGORY_LABELS[template.category][language]}
-                    </span>
+                  <div className={styles.content}>
+                    <div className={styles.cardTop}>
+                      <h2 className={styles.cardTitle}>{template.name[language]}</h2>
+                      <span
+                        className={`${styles.categoryBadge} ${
+                          isComingSoon ? styles.comingSoonBadge : ''
+                        }`}
+                      >
+                        {isComingSoon
+                          ? tr('Segera Hadir', 'Coming Soon')
+                          : TEMPLATE_CATEGORY_LABELS[template.category][language]}
+                      </span>
+                    </div>
+
+                    <p className={styles.editableMeta}>
+                      {isComingSoon
+                        ? tr(
+                            'Sedang dalam tahap penyempurnaan akhir',
+                            'Currently in final polish'
+                          )
+                        : getEditableSummary(template, language)}
+                    </p>
+
+                    <div className={styles.cardFooter}>
+                      <span className={styles.currentPrice}>
+                        {isComingSoon ? tr('Segera Hadir', 'Coming Soon') : formatPrice(template.price)}
+                      </span>
+
+                      <button
+                        type="button"
+                        className={`${styles.selectBtn} ${
+                          isComingSoon ? styles.selectBtnDisabled : ''
+                        }`}
+                        disabled={isComingSoon}
+                        onClick={
+                          isComingSoon ? undefined : () => handleSelectTemplate(template.id)
+                        }
+                      >
+                        {isComingSoon
+                          ? tr('Coming Soon', 'Coming Soon')
+                          : tr('Pilih & Edit Template', 'Select & Customize')}
+                      </button>
+                    </div>
                   </div>
-
-                  <p className={styles.editableMeta}>
-                    {getEditableSummary(template, language)}
-                  </p>
-
-                  <div className={styles.cardFooter}>
-                    <span className={styles.currentPrice}>
-                      {formatPrice(template.price)}
-                    </span>
-
-                    <button
-                      type="button"
-                      className={styles.selectBtn}
-                      onClick={() => handleSelectTemplate(template.id)}
-                    >
-                      {tr('Pilih & Edit Template', 'Select & Customize')}
-                    </button>
-                  </div>
-                </div>
-              </article>
-            ))
+                </article>
+              );
+            })
           ) : (
             <div className={styles.emptyState}>
               <p className={styles.emptyTitle}>

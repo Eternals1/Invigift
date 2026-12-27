@@ -19,6 +19,7 @@ export interface Template {
   price: number;
   originalPrice?: number;
   discount?: number;
+  comingSoon?: boolean;
   previewImage: string;
   colorSchemes: Array<{
     primary: string;
@@ -360,6 +361,7 @@ export const templates: Template[] = [
     },
     category: 'wedding',
     price: FLAT_TEMPLATE_PRICE,
+    comingSoon: true,
     previewImage: '/templates/golden-odyssey/assets/olympus-sunlit-panorama.webp',
     colorSchemes: [
       {

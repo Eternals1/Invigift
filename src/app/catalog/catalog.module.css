@@ -314,6 +314,55 @@
   background: var(--btn-ink-hover);
 }
 
+.catalogPlateComingSoon {
+  opacity: 0.92;
+}
+
+.previewStageLocked {
+  cursor: default;
+}
+
+.previewStageLocked:hover .previewInner {
+  transform: none;
+}
+
+.comingSoonOverlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(14, 14, 18, 0.56);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.comingSoonPill {
+  padding: 0.45rem 1.05rem;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.94);
+  color: #141416;
+  font-family: var(--font-primary);
+  font-size: var(--text-caption);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.comingSoonBadge {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.selectBtnDisabled,
+.selectBtnDisabled:hover {
+  background: var(--bg-section-alt);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  cursor: not-allowed;
+}
+
 /* Empty Filter State */
 .emptyState {
   width: 100%;

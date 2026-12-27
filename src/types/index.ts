@@ -38,6 +38,7 @@ export interface Template {
   price: number;
   originalPrice?: number;
   discount?: number;
+  comingSoon?: boolean;
   previewImage: string;
   colorSchemes: TemplateColorScheme[];
   fields: TemplateField[];
