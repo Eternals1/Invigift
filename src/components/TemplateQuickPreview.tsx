@@ -496,42 +496,43 @@ export default function TemplateQuickPreview({
   }
 
   if (template.id === 'golden-odyssey') {
-    const coupleSample = recipientName || 'Aurelia & Damian';
-    const assetBase = '/templates/golden-odyssey/assets';
+    const coupleSample = recipientName || 'Mega & Abay';
+    const figmaBase = '/images/golden-odyssey/figma';
 
     return (
       <div className={`${stageClass} ${styles.odysseyStageBg}`}>
         <img
-          src={`${assetBase}/olympus-sunlit-panorama.webp`}
+          src={`${figmaBase}/eed38a3a6fce805b.webp`}
           alt=""
           aria-hidden="true"
           className={styles.odysseyPanoramaImg}
         />
         <div className={styles.odysseySunGlow} aria-hidden="true" />
         <img
-          src={`${assetBase}/olympus-gold-pillar.webp`}
+          src={`${figmaBase}/844016c1080a958d.webp`}
           alt=""
           aria-hidden="true"
           style={{
             position: 'absolute',
-            left: -8,
-            top: '3%',
-            height: '94%',
+            left: -14,
+            top: 0,
+            height: '100%',
             width: 'auto',
             zIndex: 3,
             pointerEvents: 'none',
           }}
         />
         <img
-          src={`${assetBase}/olympus-gold-pillar.webp`}
+          src={`${figmaBase}/844016c1080a958d.webp`}
           alt=""
           aria-hidden="true"
           style={{
             position: 'absolute',
-            right: -8,
-            top: '3%',
-            height: '94%',
+            right: -14,
+            top: 0,
+            height: '100%',
             width: 'auto',
+            transform: 'scaleX(-1)',
             zIndex: 3,
             pointerEvents: 'none',
           }}
@@ -539,37 +540,26 @@ export default function TemplateQuickPreview({
 
         <div className={styles.odysseyCenterStack}>
           <img
-            src={`${assetBase}/odyssey-floral-crest.webp`}
+            src={`${figmaBase}/431d1ee57ed895fb.webp`}
             alt=""
             aria-hidden="true"
-            style={{ width: compact ? 68 : 96, height: 'auto', marginBottom: 2 }}
+            style={{ width: compact ? 74 : 108, height: 'auto', marginBottom: 2 }}
           />
-          <p className={styles.odysseyEyebrow}>THE GOLDEN ODYSSEY</p>
+          <p className={styles.odysseyEyebrow}>MOUNT OLYMPUS SANCTUARY</p>
           <p className={styles.odysseyCoupleTitle}>{coupleSample}</p>
 
           <div className={styles.odysseyMedallionWrap} aria-hidden="true">
             <span className={styles.odysseyMedallionHalo} />
             <img
-              src={`${assetBase}/odyssey-gate-seal.webp`}
+              src={`${figmaBase}/clean_baroque_seal.webp`}
               alt=""
               className={styles.odysseyMedallionSvg}
               style={{ objectFit: 'contain' }}
             />
           </div>
 
-          {!compact && (
-            <div className={styles.odysseyGuestPlaque}>
-              <span className={styles.odysseyGuestSmall}>
-                {language === 'id' ? 'Kepada Yth.' : 'Honored Guest'}
-              </span>
-              <span className={styles.odysseyGuestStrong}>
-                {language === 'id' ? 'Tamu Kehormatan' : 'Distinguished Guest'}
-              </span>
-            </div>
-          )}
-
           <span className={styles.odysseyGoldPill}>
-            {language === 'id' ? 'Buka Gerbang Olympus' : 'Enter Olympus'}
+            {language === 'id' ? 'Buka Undangan' : 'Open Invitation'}
           </span>
         </div>
       </div>

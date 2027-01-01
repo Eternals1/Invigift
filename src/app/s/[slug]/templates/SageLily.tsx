@@ -842,7 +842,18 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
     }
   };
 
-  const activeSwatch = DRESSCODE_SWATCHES[selectedSwatchIdx] || DRESSCODE_SWATCHES[0];
+  const dresscodeSwatches = useMemo(
+    () =>
+      DRESSCODE_SWATCHES.map((sw, idx) => {
+        const fieldId = `dresscode_color_${idx + 1}`;
+        const raw = typeof c[fieldId] === 'string' ? (c[fieldId] as string).trim() : '';
+        const hex = /^#[0-9a-fA-F]{3,8}$/.test(raw) ? raw : sw.hex;
+        return { ...sw, fieldId, hex };
+      }),
+    [c]
+  );
+
+  const activeSwatch = dresscodeSwatches[selectedSwatchIdx] || dresscodeSwatches[0];
 
   const storyChapters = [
     {
@@ -2307,18 +2318,25 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
                   role="group"
                   aria-label="Pilihan warna dresscode"
                 >
-                  {DRESSCODE_SWATCHES.map((sw, idx) => (
+                  {dresscodeSwatches.map((sw, idx) => (
                     <button
                       key={sw.id}
                       type="button"
-                      onClick={() => setSelectedSwatchIdx(idx)}
+                      onClick={() => {
+                        setSelectedSwatchIdx(idx);
+                        if (editorBridge) {
+                          editorBridge.onSelectField(sw.fieldId);
+                        }
+                      }}
                       className={`${styles.swatchCircleBtn} ${
                         selectedSwatchIdx === idx ? styles.swatchCircleActive : ''
                       }`}
                       style={{ backgroundColor: sw.hex }}
                       aria-label={sw.label}
                       title={sw.label}
-                    />
+                    >
+                      <span className={styles.swatchShineLayer} aria-hidden="true" />
+                    </button>
                   ))}
                 </div>
 

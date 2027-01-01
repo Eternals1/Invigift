@@ -412,6 +412,18 @@ const SAGE_LILY_PAGES: EditorPageGroup[] = [
         title: { id: 'Catatan & Label Palet Warna', en: 'Dresscode Note & Palette Label' },
         fieldIds: ['dresscode_note', 'dresscode_colors_label'],
       },
+      {
+        id: 'sl-dresscode-colors',
+        title: { id: 'Pilihan Warna Swatch Dresscode (Kilau Sutra)', en: 'Customizable Dresscode Swatch Colors' },
+        fieldIds: [
+          'dresscode_color_1',
+          'dresscode_color_2',
+          'dresscode_color_3',
+          'dresscode_color_4',
+          'dresscode_color_5',
+          'dresscode_color_6',
+        ],
+      },
     ],
   },
   {
@@ -631,17 +643,17 @@ const GOLDEN_ODYSSEY_PAGES: EditorPageGroup[] = [
   {
     id: 'gate',
     pageNumber: 1,
-    title: { id: 'Act I: Gerbang Olympus & Musik', en: 'Act I: Gates of Olympus & Music' },
-    shortTitle: { id: 'Act I', en: 'Act I' },
+    title: { id: 'Sampul: Pintu Gatefold & Segel Monogram', en: 'Cover: Gatefold Doors & Monogram Seal' },
+    shortTitle: { id: 'Sampul', en: 'Cover' },
     subsections: [
       {
-        id: 'go-gate-names',
-        title: { id: 'Tajuk, Nama Mempelai & Medali Segel', en: 'Kicker, Couple Names & Seal Monogram' },
-        fieldIds: ['hero_kicker', 'bride_nickname', 'groom_nickname', 'couple_monogram', 'gate_cta_label'],
+        id: 'go-gate-seal',
+        title: { id: 'Inisial Segel Monogram & Tombol Buka', en: 'Embossed Crest Monogram & Open Label' },
+        fieldIds: ['couple_monogram', 'gate_cta_label'],
       },
       {
         id: 'go-gate-guest',
-        title: { id: 'Plakat Tamu Kehormatan', en: 'Honored Guest Marble Plaque' },
+        title: { id: 'Sapaan Tamu Kehormatan', en: 'Honored Guest Greeting' },
         fieldIds: ['guest_greeting_label', 'default_guest_name'],
       },
       {
@@ -652,41 +664,54 @@ const GOLDEN_ODYSSEY_PAGES: EditorPageGroup[] = [
     ],
   },
   {
-    id: 'sanctuary',
+    id: 'hero',
     pageNumber: 2,
-    title: { id: 'Act II: Relung Suci & Sabda Cinta', en: 'Act II: Oracle Sanctuary & Verse' },
-    shortTitle: { id: 'Act II', en: 'Act II' },
+    title: { id: 'Act I: Hero Nama Mempelai (Full Layar)', en: 'Act I: Couple Names Hero (Full Viewport)' },
+    shortTitle: { id: 'Hero', en: 'Hero' },
+    subsections: [
+      {
+        id: 'go-hero-names',
+        title: { id: 'Nama Mempelai & Kalimat Pengantar', en: 'Couple Names & Opening Invitation Line' },
+        fieldIds: ['bride_nickname', 'groom_nickname', 'hero_kicker'],
+      },
+    ],
+  },
+  {
+    id: 'sanctuary',
+    pageNumber: 3,
+    title: { id: 'Prelude: Potret Utama & Sabda Cinta', en: 'Prelude: Sanctuary Portrait & Verse' },
+    shortTitle: { id: 'Prelude', en: 'Prelude' },
     subsections: [
       {
         id: 'go-sanctuary-hero',
-        title: { id: 'Potret Utama Relung Emas & Sabda', en: 'Main Rotunda Portrait & Marble Verse' },
-        fieldIds: ['couple_hero_photo', 'sanctuary_subtitle', 'opening_quote', 'opening_quote_source'],
+        title: { id: 'Potret Utama Relung Emas & Sabda', en: 'Main Sanctuary Portrait & Verse Plaque' },
+        fieldIds: ['couple_hero_photo', 'opening_quote', 'opening_quote_source'],
       },
     ],
   },
   {
     id: 'houses',
-    pageNumber: 3,
-    title: { id: 'Act III: Dua Rumah Bangsawan (Mempelai)', en: 'Act III: The Two Noble Houses' },
-    shortTitle: { id: 'Act III', en: 'Act III' },
+    pageNumber: 4,
+    title: { id: 'Act II: Dua Rumah Bangsawan (Mempelai)', en: 'Act II: The Two Noble Houses' },
+    shortTitle: { id: 'Act II', en: 'Act II' },
     subsections: [
       {
         id: 'go-house-bride',
-        title: { id: 'Pedestal Mempelai Wanita', en: 'Bride Ionic Pedestal' },
-        fieldIds: ['bride_photo', 'bride_title_badge', 'bride_full_name', 'bride_parents'],
+        title: { id: 'Profil & Potret Mempelai Wanita', en: 'Bride Portrait & Lineage' },
+        fieldIds: ['sanctuary_subtitle', 'bride_photo', 'bride_title_badge', 'bride_full_name', 'bride_parents'],
       },
       {
         id: 'go-house-groom',
-        title: { id: 'Pedestal Mempelai Pria', en: 'Groom Ionic Pedestal' },
+        title: { id: 'Profil & Potret Mempelai Pria', en: 'Groom Portrait & Lineage' },
         fieldIds: ['groom_photo', 'groom_title_badge', 'groom_full_name', 'groom_parents'],
       },
     ],
   },
   {
     id: 'voyage',
-    pageNumber: 4,
-    title: { id: 'Act IV: Peta Pelayaran Cinta (Aegean Map)', en: 'Act IV: Aegean Voyage Love Story' },
-    shortTitle: { id: 'Act IV', en: 'Act IV' },
+    pageNumber: 5,
+    title: { id: 'Act III: Peta Pelayaran (The Odyssey of Us)', en: 'Act III: The Odyssey of Us Voyage' },
+    shortTitle: { id: 'Act III', en: 'Act III' },
     subsections: [
       {
         id: 'go-voyage-head',
@@ -710,22 +735,22 @@ const GOLDEN_ODYSSEY_PAGES: EditorPageGroup[] = [
   },
   {
     id: 'astrolabe',
-    pageNumber: 5,
-    title: { id: 'Act V: Roda Astrolabe & Prasasti Tanggal', en: 'Act V: Celestial Astrolabe & Date' },
-    shortTitle: { id: 'Act V', en: 'Act V' },
+    pageNumber: 6,
+    title: { id: 'Act IV: Jam Astrolabe & Prasasti Tanggal', en: 'Act IV: Celestial Astrolabe & Date' },
+    shortTitle: { id: 'Act IV', en: 'Act IV' },
     subsections: [
       {
         id: 'go-astrolabe-date',
-        title: { id: 'Tanggal Pernikahan & Foto Prasasti', en: 'Wedding Date & Calendar Medallion' },
+        title: { id: 'Tanggal Pernikahan & Hitung Mundur', en: 'Wedding Date & Countdown' },
         fieldIds: ['savedate_headline', 'wedding_date', 'calendar_mini_photo'],
       },
     ],
   },
   {
     id: 'symposium',
-    pageNumber: 6,
-    title: { id: 'Act VI: Kuil Acara, Busana & Galeri', en: 'Act VI: Symposium, Attire & Gallery' },
-    shortTitle: { id: 'Act VI', en: 'Act VI' },
+    pageNumber: 7,
+    title: { id: 'Act V: Kuil Acara, Dress Code & Galeri', en: 'Act V: Symposium, Dress Code & Gallery' },
+    shortTitle: { id: 'Act V', en: 'Act V' },
     subsections: [
       {
         id: 'go-symp-venue',
@@ -734,7 +759,7 @@ const GOLDEN_ODYSSEY_PAGES: EditorPageGroup[] = [
       },
       {
         id: 'go-symp-events',
-        title: { id: '3 Babak Rangkaian Acara', en: '3-Act Symposium Timeline' },
+        title: { id: '4 Babak Rangkaian Acara (Progress Perisai)', en: '4-Stage Symposium Timeline (Shield Progress)' },
         fieldIds: [
           'akad_time',
           'akad_title',
@@ -745,12 +770,21 @@ const GOLDEN_ODYSSEY_PAGES: EditorPageGroup[] = [
           'afterparty_time',
           'afterparty_title',
           'afterparty_desc',
+          'event_4_time',
+          'event_4_title',
+          'event_4_desc',
         ],
       },
       {
         id: 'go-symp-attire',
-        title: { id: 'Panduan Busana Bangsawan (Dresscode)', en: 'Noble Attire Dresscode' },
-        fieldIds: ['dresscode_note', 'dresscode_colors_label'],
+        title: { id: 'Panduan & Medali Warna Dress Code', en: 'Dress Code Guidance & Shiny Color Medallions' },
+        fieldIds: [
+          'dresscode_note',
+          'dresscode_colors_label',
+          'dresscode_color_1',
+          'dresscode_color_2',
+          'dresscode_color_3',
+        ],
       },
       {
         id: 'go-symp-gallery',
@@ -761,9 +795,9 @@ const GOLDEN_ODYSSEY_PAGES: EditorPageGroup[] = [
   },
   {
     id: 'treasury',
-    pageNumber: 7,
-    title: { id: 'Act VII: Peti Emas & Prasasti RSVP', en: 'Act VII: Royal Treasury & RSVP Stele' },
-    shortTitle: { id: 'Act VII', en: 'Act VII' },
+    pageNumber: 8,
+    title: { id: 'Act VI: Peti Emas, RSVP & Penutup', en: 'Act VI: Royal Treasury, RSVP & Closing' },
+    shortTitle: { id: 'Act VI', en: 'Act VI' },
     subsections: [
       {
         id: 'go-treasury-ingots',

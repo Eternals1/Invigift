@@ -2160,13 +2160,55 @@
 }
 
 .swatchCircleBtn {
-  width: 38px;
-  height: 38px;
+  position: relative;
+  overflow: hidden;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  border: 2px solid rgba(42, 59, 26, 0.28);
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 3px 10px rgba(42, 59, 26, 0.2),
+    0 0 0 1px rgba(42, 59, 26, 0.26),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.18);
   cursor: pointer;
   padding: 0;
-  transition: transform 180ms ease-out, box-shadow 180ms ease-out;
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+.swatchShineLayer {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.18) 34%, transparent 62%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.34) 0%, transparent 48%, rgba(0, 0, 0, 0.18) 100%);
+}
+
+.swatchShineLayer::after {
+  content: '';
+  position: absolute;
+  top: -40%;
+  left: -130%;
+  width: 65%;
+  height: 180%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  transform: rotate(25deg);
+  animation: slSwatchShineSweep 4.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes slSwatchShineSweep {
+  0%, 58% {
+    left: -130%;
+  }
+  88%, 100% {
+    left: 165%;
+  }
 }
 
 .swatchCircleBtn:hover {
@@ -2174,9 +2216,12 @@
 }
 
 .swatchCircleActive {
-  transform: scale(1.14);
-  border-color: #2A3B1A;
-  box-shadow: 0 0 0 3px #F8F5EE, 0 0 0 5px #627359;
+  transform: scale(1.15);
+  border-color: #FFFFFF;
+  box-shadow:
+    0 4px 12px rgba(42, 59, 26, 0.25),
+    0 0 0 3px #F8F5EE,
+    0 0 0 5px #627359;
 }
 
 .swatchActiveLabel {

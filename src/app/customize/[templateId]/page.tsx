@@ -1453,10 +1453,20 @@ function CustomizeInner() {
     }
   };
 
-  const renderField = (field: TemplateField) => {
-    // Strip any legacy color field controls
-    if (field.type === 'color') return null;
+  const DRESSCODE_PRESET_CHIPS = [
+    '#AB6259',
+    '#DDB9A9',
+    '#FDC763',
+    '#EDE3CE',
+    '#7D8E74',
+    '#4F5D46',
+    '#DFB8BC',
+    '#9E8F80',
+    '#1E3A5F',
+    '#333633',
+  ];
 
+  const renderField = (field: TemplateField) => {
     const val = formData[field.id] ?? '';
     const label = language === 'id' ? field.label.id : field.label.en;
     const ph = field.placeholder
@@ -1469,6 +1479,99 @@ function CustomizeInner() {
     const uploadStage = uploadingFields[field.id];
     const isUploading = Boolean(uploadStage);
     const isSelected = selectedFieldId === field.id;
+
+    if (field.type === 'color') {
+      const defaultHex = /^#[0-9a-fA-F]{6}$/.test(ph.trim()) ? ph.trim().toUpperCase() : '#D4A54B';
+      const rawHex = typeof val === 'string' && val.trim() ? val.trim() : defaultHex;
+      const safePickerHex = /^#[0-9a-fA-F]{6}$/.test(rawHex) ? rawHex : defaultHex;
+      const isCustomColor = typeof val === 'string' && val.trim() !== '' && val.trim().toUpperCase() !== defaultHex;
+
+      return (
+        <div
+          key={field.id}
+          data-editor-field={field.id}
+          className={`${styles.fieldCard} ${isSelected ? styles.fieldCardSelected : ''}`}
+          onClick={() => {
+            setSelectedFieldId(field.id);
+            const loc = fieldLocationMap.get(field.id);
+            if (loc) {
+              setActivePageId(loc.pageId);
+              if (typeof loc.slideIndex === 'number') setActiveSlideIndex(loc.slideIndex);
+            }
+          }}
+        >
+          <div className={styles.fieldHeader}>
+            <label className={styles.label} htmlFor={`field-${field.id}`}>
+              {label}
+            </label>
+            {isCustomColor && (
+              <button
+                type="button"
+                className={styles.colorResetBtn}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleChange(field.id, defaultHex);
+                }}
+                title={tr('Kembalikan warna bawaan', 'Reset to default color')}
+              >
+                <RotateCcw size={12} />
+                <span>{tr('Reset', 'Reset')}</span>
+              </button>
+            )}
+          </div>
+          <div className={styles.colorControlRow}>
+            <label
+              className={styles.colorSwatchTrigger}
+              style={{ backgroundColor: safePickerHex }}
+              title={tr('Klik untuk memilih warna bebas', 'Click to pick custom color')}
+            >
+              <span className={styles.colorSwatchShine} aria-hidden="true" />
+              <input
+                id={`field-${field.id}`}
+                type="color"
+                value={safePickerHex}
+                onChange={(e) => handleChange(field.id, e.target.value.toUpperCase())}
+                className={styles.colorNativeInput}
+              />
+            </label>
+            <input
+              type="text"
+              className={`${styles.input} ${styles.colorHexInput}`}
+              value={typeof val === 'string' && val.length > 0 ? val : defaultHex}
+              placeholder={defaultHex}
+              maxLength={7}
+              onChange={(e) => {
+                const next = e.target.value.startsWith('#')
+                  ? e.target.value.toUpperCase()
+                  : `#${e.target.value.toUpperCase()}`;
+                handleChange(field.id, next);
+              }}
+            />
+          </div>
+          <div className={styles.colorPresetStrip} role="group" aria-label={tr('Pilihan cepat warna', 'Quick color presets')}>
+            {DRESSCODE_PRESET_CHIPS.map((chip) => {
+              const active = safePickerHex.toUpperCase() === chip.toUpperCase();
+              return (
+                <button
+                  key={chip}
+                  type="button"
+                  className={`${styles.colorPresetChip} ${active ? styles.colorPresetChipActive : ''}`}
+                  style={{ backgroundColor: chip }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleChange(field.id, chip);
+                  }}
+                  title={chip}
+                  aria-label={chip}
+                >
+                  <span className={styles.colorSwatchShine} aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
 
     if (field.type === 'photo') {
       const isDragging = draggingFieldId === field.id;
@@ -1877,7 +1980,7 @@ function CustomizeInner() {
   const renderSubsectionAccordion = (pageId: string, sub: EditorSubsectionGroup) => {
     const subFields = sub.fieldIds
       .map((fid) => fieldsById.get(fid))
-      .filter((f): f is TemplateField => Boolean(f) && f!.type !== 'color');
+      .filter((f): f is TemplateField => Boolean(f));
     if (subFields.length === 0) return null;
 
     const isSubOpen = openSubsections[sub.id] !== false;

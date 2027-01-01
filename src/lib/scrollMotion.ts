@@ -208,3 +208,248 @@ export function attachSmoothSectionScroll(
     if (rafId) window.cancelAnimationFrame(rafId);
   };
 }
+
+export interface InertialScrollOptions {
+  /** Exponential damping stiffness (default 11.5 -> ~87ms silky settle, never sluggish) */
+  damping?: number;
+  /** Wheel delta multiplier (default 0.92) */
+  wheelMultiplier?: number;
+  /** Optional lock predicate (e.g. while opening gatefold cover is closed) */
+  isLocked?: () => boolean;
+  /** Called on every smoothed scroll frame (both inertial wheel and native touch/scrollbar) */
+  onScrollFrame?: (scrollTop: number, viewportHeight: number) => void;
+}
+
+export interface InertialScrollController {
+  scrollTo: (top: number, immediate?: boolean) => void;
+  destroy: () => void;
+}
+
+function canNestedElementScroll(
+  startNode: EventTarget | null,
+  boundary: HTMLElement | Window,
+  deltaY: number
+): boolean {
+  if (!(startNode instanceof HTMLElement)) return false;
+  let el: HTMLElement | null = startNode;
+  const stopEl = boundary === window ? document.body : (boundary as HTMLElement);
+
+  while (el && el !== stopEl && el !== document.documentElement) {
+    const tag = el.tagName;
+    if (tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) {
+      return true;
+    }
+    const style = window.getComputedStyle(el);
+    if (/(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight + 2) {
+      if (deltaY < 0 && el.scrollTop > 0) return true;
+      if (deltaY > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1) return true;
+    }
+    el = el.parentElement;
+  }
+  return false;
+}
+
+/**
+ * Lightweight 60/120fps inertial smooth-scroll & parallax frame driver.
+ * Smooths stepped mouse-wheel & trackpad scrolling with natural exponential damping
+ * while preserving native mobile touch momentum and zero idle rAF overhead.
+ */
+export function attachInertialSmoothScroll(
+  scrollTarget: HTMLElement | Window,
+  options: InertialScrollOptions = {}
+): InertialScrollController {
+  const {
+    damping = 11.5,
+    wheelMultiplier = 0.94,
+    isLocked,
+    onScrollFrame,
+  } = options;
+
+  const isWin = scrollTarget === window;
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const getScrollTop = (): number =>
+    isWin ? window.scrollY || window.pageYOffset || 0 : (scrollTarget as HTMLElement).scrollTop;
+
+  const getViewportHeight = (): number =>
+    isWin
+      ? window.innerHeight || 800
+      : (scrollTarget as HTMLElement).clientHeight || window.innerHeight || 800;
+
+  const getMaxScroll = (): number => {
+    if (isWin) {
+      const docH = Math.max(
+        document.body.scrollHeight,
+        document.documentElement.scrollHeight
+      );
+      return Math.max(0, docH - (window.innerHeight || 0));
+    }
+    const el = scrollTarget as HTMLElement;
+    return Math.max(0, el.scrollHeight - el.clientHeight);
+  };
+
+  const applyScrollTop = (y: number) => {
+    if (isWin) {
+      window.scrollTo({ top: y, behavior: 'auto' });
+    } else {
+      (scrollTarget as HTMLElement).scrollTop = y;
+    }
+  };
+
+  let currentY = getScrollTop();
+  let targetY = currentY;
+  let rafId = 0;
+  let passiveRafId = 0;
+  let running = false;
+  let lastTime = 0;
+  let programmaticFrame = false;
+
+  const emitFrame = () => {
+    if (onScrollFrame) {
+      onScrollFrame(currentY, getViewportHeight());
+    }
+  };
+
+  const tick = (now: number) => {
+    const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 1 / 60;
+    lastTime = now;
+
+    const maxScroll = getMaxScroll();
+    targetY = Math.max(0, Math.min(maxScroll, targetY));
+
+    const diff = targetY - currentY;
+    if (Math.abs(diff) < 0.35 || reducedMotionQuery.matches) {
+      currentY = targetY;
+      programmaticFrame = true;
+      applyScrollTop(currentY);
+      programmaticFrame = false;
+      emitFrame();
+      running = false;
+      lastTime = 0;
+      return;
+    }
+
+    const alpha = 1 - Math.exp(-damping * dt);
+    currentY += diff * alpha;
+    programmaticFrame = true;
+    applyScrollTop(currentY);
+    programmaticFrame = false;
+    emitFrame();
+
+    rafId = window.requestAnimationFrame(tick);
+  };
+
+  const startLoop = () => {
+    if (!running) {
+      running = true;
+      lastTime = 0;
+      rafId = window.requestAnimationFrame(tick);
+    }
+  };
+
+  const onWheel = (e: WheelEvent) => {
+    if (reducedMotionQuery.matches) return;
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey) return;
+    if (isLocked?.()) {
+      e.preventDefault();
+      return;
+    }
+    // Let horizontal carousels / swipe gestures scroll natively
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 4) {
+      return;
+    }
+    if (canNestedElementScroll(e.target, scrollTarget, e.deltaY)) {
+      return;
+    }
+
+    let dy = e.deltaY;
+    if (e.deltaMode === 1) {
+      dy *= 34;
+    } else if (e.deltaMode === 2) {
+      dy *= getViewportHeight() * 0.85;
+    }
+
+    // Soft-clamp extreme single wheel ticks so scrolling stays calm and composed
+    const clampedDelta = Math.max(-240, Math.min(240, dy * wheelMultiplier));
+    const maxScroll = getMaxScroll();
+    if (maxScroll <= 0) return;
+
+    e.preventDefault();
+    if (!running) {
+      currentY = getScrollTop();
+      targetY = currentY;
+    }
+    targetY = Math.max(0, Math.min(maxScroll, targetY + clampedDelta));
+    startLoop();
+  };
+
+  const onNativeScroll = () => {
+    if (programmaticFrame) return;
+    if (!running) {
+      currentY = getScrollTop();
+      targetY = currentY;
+      if (!passiveRafId) {
+        passiveRafId = window.requestAnimationFrame(() => {
+          passiveRafId = 0;
+          emitFrame();
+        });
+      }
+    }
+  };
+
+  const onTouchStart = () => {
+    // Hand control back seamlessly to native hardware momentum on touch interaction
+    if (running) {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      running = false;
+      lastTime = 0;
+    }
+    currentY = getScrollTop();
+    targetY = currentY;
+  };
+
+  const onResize = () => {
+    const maxScroll = getMaxScroll();
+    targetY = Math.max(0, Math.min(maxScroll, targetY));
+    currentY = Math.max(0, Math.min(maxScroll, getScrollTop()));
+    emitFrame();
+  };
+
+  const wheelNode: HTMLElement | Window = isWin ? window : (scrollTarget as HTMLElement);
+  wheelNode.addEventListener('wheel', onWheel as EventListener, { passive: false });
+  scrollTarget.addEventListener('scroll', onNativeScroll, { passive: true });
+  wheelNode.addEventListener('touchstart', onTouchStart, { passive: true });
+  window.addEventListener('resize', onResize, { passive: true });
+
+  emitFrame();
+
+  return {
+    scrollTo: (nextTop: number, immediate = false) => {
+      const clamped = Math.max(0, Math.min(getMaxScroll(), nextTop));
+      if (immediate || reducedMotionQuery.matches) {
+        if (rafId) window.cancelAnimationFrame(rafId);
+        running = false;
+        currentY = clamped;
+        targetY = clamped;
+        programmaticFrame = true;
+        applyScrollTop(clamped);
+        programmaticFrame = false;
+        emitFrame();
+        return;
+      }
+      if (!running) {
+        currentY = getScrollTop();
+      }
+      targetY = clamped;
+      startLoop();
+    },
+    destroy: () => {
+      wheelNode.removeEventListener('wheel', onWheel as EventListener);
+      scrollTarget.removeEventListener('scroll', onNativeScroll);
+      wheelNode.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('resize', onResize);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (passiveRafId) window.cancelAnimationFrame(passiveRafId);
+    },
+  };
+}
