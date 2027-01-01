@@ -498,55 +498,64 @@ export default function TemplateQuickPreview({
   if (template.id === 'golden-odyssey') {
     const coupleSample = recipientName || 'Mega & Abay';
     const figmaBase = '/images/golden-odyssey/figma';
+    const goAssets = '/templates/golden-odyssey/assets';
+
+    const coupleParts = coupleSample
+      .split(/&|and|dan/i)
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const firstInitial = (coupleParts[0]?.[0] || 'M').toUpperCase();
+    const secondInitial = (coupleParts[1]?.[0] || 'A').toUpperCase();
 
     return (
       <div className={`${stageClass} ${styles.odysseyStageBg}`}>
         <img
-          src={`${figmaBase}/eed38a3a6fce805b.webp`}
+          src={`${goAssets}/olympus-sunlit-panorama.webp`}
           alt=""
           aria-hidden="true"
           className={styles.odysseyPanoramaImg}
         />
         <div className={styles.odysseySunGlow} aria-hidden="true" />
+
+        <div className={styles.odysseyStarsLayer} aria-hidden="true">
+          <span className={`${styles.odysseyStar} ${styles.odysseyStar1}`} />
+          <span className={`${styles.odysseyStar} ${styles.odysseyStar2}`} />
+          <span className={`${styles.odysseyStar} ${styles.odysseyStar3}`} />
+          <span className={`${styles.odysseyStar} ${styles.odysseyStar4}`} />
+        </div>
+
         <img
           src={`${figmaBase}/844016c1080a958d.webp`}
           alt=""
           aria-hidden="true"
-          style={{
-            position: 'absolute',
-            left: -14,
-            top: 0,
-            height: '100%',
-            width: 'auto',
-            zIndex: 3,
-            pointerEvents: 'none',
-          }}
+          className={`${styles.odysseyPillar} ${styles.odysseyPillarLeft}`}
         />
         <img
           src={`${figmaBase}/844016c1080a958d.webp`}
           alt=""
           aria-hidden="true"
-          style={{
-            position: 'absolute',
-            right: -14,
-            top: 0,
-            height: '100%',
-            width: 'auto',
-            transform: 'scaleX(-1)',
-            zIndex: 3,
-            pointerEvents: 'none',
-          }}
+          className={`${styles.odysseyPillar} ${styles.odysseyPillarRight}`}
+        />
+
+        <img
+          src={`${figmaBase}/5c1af05d1d35313c.webp`}
+          alt=""
+          aria-hidden="true"
+          className={`${styles.odysseyBlossom} ${styles.odysseyBlossomLeft}`}
+        />
+        <img
+          src={`${figmaBase}/5c1af05d1d35313c.webp`}
+          alt=""
+          aria-hidden="true"
+          className={`${styles.odysseyBlossom} ${styles.odysseyBlossomRight}`}
         />
 
         <div className={styles.odysseyCenterStack}>
-          <img
-            src={`${figmaBase}/431d1ee57ed895fb.webp`}
-            alt=""
-            aria-hidden="true"
-            style={{ width: compact ? 74 : 108, height: 'auto', marginBottom: 2 }}
-          />
-          <p className={styles.odysseyEyebrow}>MOUNT OLYMPUS SANCTUARY</p>
+          <p className={styles.odysseyEyebrow}>
+            {language === 'id' ? 'PERNIKAHAN' : 'THE WEDDING OF'}
+          </p>
           <p className={styles.odysseyCoupleTitle}>{coupleSample}</p>
+          {!compact && <p className={styles.odysseyDateLine}>22 • 05 • 2027</p>}
 
           <div className={styles.odysseyMedallionWrap} aria-hidden="true">
             <span className={styles.odysseyMedallionHalo} />
@@ -554,13 +563,27 @@ export default function TemplateQuickPreview({
               src={`${figmaBase}/clean_baroque_seal.webp`}
               alt=""
               className={styles.odysseyMedallionSvg}
-              style={{ objectFit: 'contain' }}
             />
+            <span className={styles.odysseyMonogramPair}>
+              <span className={styles.odysseyMonogramLead}>{firstInitial}</span>
+              <span className={styles.odysseyMonogramTrail}>{secondInitial}</span>
+            </span>
           </div>
+        </div>
 
-          <span className={styles.odysseyGoldPill}>
-            {language === 'id' ? 'Buka Undangan' : 'Open Invitation'}
-          </span>
+        <div className={styles.odysseyWaterShimmer} aria-hidden="true" />
+
+        <div className={styles.odysseyBarqueTrack} aria-hidden="true">
+          <img
+            src={`${figmaBase}/clean_royal_barque.webp`}
+            alt=""
+            className={styles.odysseyBarqueImg}
+          />
+          <img
+            src={`${figmaBase}/clean_royal_barque.webp`}
+            alt=""
+            className={styles.odysseyBarqueReflect}
+          />
         </div>
       </div>
     );

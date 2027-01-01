@@ -362,13 +362,12 @@ export const templates: Template[] = [
     id: 'golden-odyssey',
     name: { id: 'Golden Odyssey', en: 'Golden Odyssey' },
     description: {
-      id: 'Undangan pernikahan klasik Yunani Kuno & Mount Olympus bernuansa marmer gading hangat: gerbang utama minimalis dengan pancaran cahaya emas saat dibuka, bunga berayun lembut, peta pelayaran kapal Trireme interaktif, jam Romawi emas & kalender perkamen, pilar Kuil Perjamuan yang menyentak dari langit, linimasa perisai mengikuti guliran, medali warna dresscode berkilau, galeri horizontal scroll-lock, serta gulungan doa RSVP.',
-      en: 'Classical Mount Olympus & Ancient Greek parchment wedding invitation featuring a light-streaming minimalist royal gate, swaying sanctuary florals, interactive sailing Trireme voyage map, golden Roman clock & parchment calendar, sky-slamming Parthenon pillars, scroll-driven Greek shield timeline, shiny customizable dresscode medallions, scroll-locked horizontal gallery, and papyrus RSVP scroll.',
+      id: 'Undangan pernikahan klasik Yunani Kuno & Mount Olympus bernuansa marmer gading hangat: gerbang pintu ganda 3D dengan segel monogram barok timbul, hero pelabuhan Olympus layar penuh dengan kapal Royal Barque meluncur tenang, peta gulungan Aegea yang terbuka saat digulir, jam Romawi emas & kalender perkamen, pilar Kuil Perjamuan, linimasa perisai, medali dresscode, galeri Hall of Muses, serta gulungan doa RSVP.',
+      en: 'Classical Mount Olympus & Ancient Greek parchment wedding invitation featuring a 3D double-door gatefold with embossed baroque monogram crest, a living full-viewport sunlit harbour hero with a gliding Royal Barque, an unrolling Aegean scroll voyage map, golden Roman clock & parchment calendar, Parthenon sanctuary, scroll-driven Greek shield timeline, customizable dresscode medallions, Hall of Muses gallery, and papyrus RSVP scroll.',
     },
     category: 'wedding',
     price: FLAT_TEMPLATE_PRICE,
-    comingSoon: true,
-    previewImage: '/images/golden-odyssey/figma/eed38a3a6fce805b.webp',
+    previewImage: '/templates/golden-odyssey/assets/olympus-sunlit-panorama.webp',
     colorSchemes: [
       {
         primary: '#C6933A',
@@ -474,11 +473,11 @@ export const templates: Template[] = [
       { id: 'closing_message', type: 'textarea', label: { id: 'Sabda Terima Kasih Penutup', en: 'Closing Olympian Blessing' }, required: false, maxLength: 260 },
     ],
     features: [
-      { id: 'Transisi atmosfer sinematik Siang Olympus → Senja Aegea → Malam Rasi Bintang', en: 'Seamless Sunlit Olympus → Sunset Aegean → Starry Constellation scroll progression' },
-      { id: 'Gerbang kuil perunggu 3D dengan segel medali emas & musik YouTube/MP3', en: '3D bronze-and-marble temple doors with golden laurel seal & YouTube/MP3 soundtrack' },
-      { id: 'Peta Laut Aegea interaktif dengan kapal layar Trireme emas yang berlayar', en: 'Interactive Aegean archipelago map with animated sailing Golden Trireme ship' },
-      { id: 'Roda Astrolabe astronomi berputar live & prasasti kalender marmer', en: 'Multi-ring rotating Celestial Astrolabe live countdown & chiseled marble calendar' },
-      { id: 'Simulasi warna busana bangsawan Yunani & galeri lengkung Hall of Muses', en: 'Interactive Grecian noble attire color try-on & arched Hall of Muses lightbox' },
+      { id: 'Gerbang pintu ganda 3D dengan segel monogram barok timbul & musik YouTube/MP3', en: '3D double-door gatefold cover with embossed baroque monogram seal & YouTube/MP3 audio' },
+      { id: 'Hero layar penuh pelabuhan Olympus dengan kapal Royal Barque & kilau bintang', en: 'Full-viewport sunlit Olympus harbour hero with gliding Royal Barque & ambient starlight' },
+      { id: 'Peta gulungan Laut Aegea yang terbuka saat digulir dengan 3 bab kisah cinta', en: 'Scroll-unrolling Aegean parchment voyage map with interactive 3-chapter love story' },
+      { id: 'Jam Romawi emas live, kalender perkamen & rangkaian acara Kuil Perjamuan', en: 'Live golden Roman clock, parchment calendar & Parthenon event schedule timeline' },
+      { id: 'Medali warna busana bangsawan kustom & galeri lengkung Hall of Muses', en: 'Customizable noble dresscode color medallions & arched Hall of Muses lightbox gallery' },
       { id: 'Lempeng emas Royal Treasury, gulungan RSVP bercap segel & Tabel Dasbor', en: 'Royal Treasury gold ingots, wax-sealed RSVP scroll & Dashboard Attendance Table' },
     ],
   },

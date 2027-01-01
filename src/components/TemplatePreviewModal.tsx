@@ -1,10 +1,15 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { X } from 'lucide-react';
+import { ExternalLink, X } from 'lucide-react';
 import type { Template, TemplateCategory } from '@/data/templates';
 import TemplateQuickPreview from '@/components/TemplateQuickPreview';
 import styles from './TemplatePreviewModal.module.css';
+
+const LIVE_DEMO_ROUTES: Record<string, string> = {
+  'golden-odyssey': '/demo/golden-odyssey',
+  'midnight-lantern-2627': '/demo/midnight-lantern-2627',
+};
 
 export const TEMPLATE_CATEGORY_LABELS: Record<
   TemplateCategory,
@@ -111,6 +116,18 @@ export default function TemplatePreviewModal({
             >
               {tr('Kustomisasi Template Ini', 'Customize this template')}
             </button>
+
+            {LIVE_DEMO_ROUTES[template.id] && (
+              <a
+                href={LIVE_DEMO_ROUTES[template.id]}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.demoLinkBtn}
+              >
+                <ExternalLink size={15} strokeWidth={1.75} />
+                <span>{tr('Buka Demo Interaktif', 'Open Live Demo')}</span>
+              </a>
+            )}
           </div>
         </div>
       </div>

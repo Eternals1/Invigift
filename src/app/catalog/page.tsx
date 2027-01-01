@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, X } from 'lucide-react';
+import { Eye, Search, X } from 'lucide-react';
 import styles from './catalog.module.css';
 import { useAuth } from '@/contexts/AuthContext';
 import { templates } from '@/data/templates';
@@ -11,6 +11,8 @@ import TemplateQuickPreview from '@/components/TemplateQuickPreview';
 import TemplatePreviewModal, {
   TEMPLATE_CATEGORY_LABELS,
 } from '@/components/TemplatePreviewModal';
+
+const NEW_TEMPLATE_IDS = new Set<string>(['golden-odyssey']);
 
 const formatPrice = (price: number) =>
   new Intl.NumberFormat('id-ID', {
@@ -29,8 +31,8 @@ function getEditableSummary(template: Template, language: 'id' | 'en'): string {
     template.fields.filter((f) => f.type === 'text' || f.type === 'textarea').length
   );
   return language === 'id'
-    ? `${photoCount} slot foto, ${textCount} teks dapat diedit`
-    : `${photoCount} photo slots, ${textCount} editable texts`;
+    ? `${photoCount} slot foto · ${textCount} teks dapat diedit`
+    : `${photoCount} photo slots · ${textCount} editable texts`;
 }
 
 export default function CatalogPage() {
@@ -71,12 +73,24 @@ export default function CatalogPage() {
     setSearchQuery('');
   };
 
-  const categoryTabs: Array<{ value: 'all' | TemplateCategory; label: string }> = [
-    { value: 'all', label: tr('Semua Kategori', 'All Categories') },
-    { value: 'gift', label: TEMPLATE_CATEGORY_LABELS.gift[language] },
-    { value: 'greeting', label: tr('Kartu Ucapan', 'Greeting Card') },
-    { value: 'wedding', label: tr('Pernikahan', 'Wedding') },
-  ];
+  const categoryTabs = useMemo(() => {
+    const counts: Record<TemplateCategory, number> = {
+      gift: 0,
+      greeting: 0,
+      wedding: 0,
+    };
+    for (const tmpl of templates) {
+      counts[tmpl.category] = (counts[tmpl.category] ?? 0) + 1;
+    }
+
+    const tabs: Array<{ value: 'all' | TemplateCategory; label: string; count: number }> = [
+      { value: 'all', label: tr('Semua', 'All'), count: templates.length },
+      { value: 'gift', label: TEMPLATE_CATEGORY_LABELS.gift[language], count: counts.gift },
+      { value: 'wedding', label: tr('Pernikahan', 'Wedding'), count: counts.wedding },
+      { value: 'greeting', label: tr('Kartu Ucapan', 'Greeting Card'), count: counts.greeting },
+    ];
+    return tabs.filter((tab) => tab.value === 'all' || tab.count > 0);
+  }, [language]);
 
   return (
     <div className={styles.page}>
@@ -86,19 +100,19 @@ export default function CatalogPage() {
           <h1 className={styles.title}>Template Catalog</h1>
           <p className={styles.subtitle}>
             {tr(
-              'Bangun hadiahmu dalam hitungan menit.',
-              'Build your gift in minutes.'
+              'Pilih template hadiah digital atau undangan interaktif, lalu kustomisasi dalam hitungan menit.',
+              'Choose an interactive digital gift or wedding invitation and customize it in minutes.'
             )}
           </p>
 
           <div className={styles.searchWrap}>
-            <Search size={18} strokeWidth={1.85} className={styles.searchIcon} />
+            <Search size={18} strokeWidth={1.75} className={styles.searchIcon} />
             <input
               type="text"
               className={styles.searchInput}
               placeholder={tr(
-                'Cari nama template atau momen...',
-                'Search template name or occasion...'
+                'Cari nama template, tema, atau momen...',
+                'Search template name, theme, or occasion...'
               )}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -111,7 +125,7 @@ export default function CatalogPage() {
                 onClick={() => setSearchQuery('')}
                 aria-label={tr('Bersihkan pencarian', 'Clear search')}
               >
-                <X size={15} strokeWidth={2} />
+                <X size={15} strokeWidth={1.85} />
               </button>
             )}
           </div>
@@ -130,17 +144,19 @@ export default function CatalogPage() {
                 }`}
                 onClick={() => setSelectedCategory(tab.value)}
               >
-                {tab.label}
+                <span>{tab.label}</span>
+                <span className={styles.filterCount}>{tab.count}</span>
               </button>
             ))}
           </div>
         </header>
 
-        {/* Centered Responsive Grid (fits 3 across on desktop, 4 on ultrawide, 2 on tablet, 1 on phone) */}
+        {/* Centered Responsive Gallery Grid (3-col studio desktop, 2-col tablet, 1-col phone) */}
         <div className={styles.grid}>
           {filteredTemplates.length > 0 ? (
             filteredTemplates.map((template) => {
               const isComingSoon = Boolean(template.comingSoon);
+              const isNew = !isComingSoon && NEW_TEMPLATE_IDS.has(template.id);
               return (
                 <article
                   key={template.id}
@@ -175,6 +191,12 @@ export default function CatalogPage() {
                         compact
                       />
                     </div>
+                    {!isComingSoon && (
+                      <span className={styles.previewHoverCue} aria-hidden="true">
+                        <Eye size={14} strokeWidth={1.75} />
+                        <span>{tr('Pratinjau', 'Preview')}</span>
+                      </span>
+                    )}
                     {isComingSoon && (
                       <div className={styles.comingSoonOverlay}>
                         <span className={styles.comingSoonPill}>
@@ -187,45 +209,79 @@ export default function CatalogPage() {
                   <div className={styles.content}>
                     <div className={styles.cardTop}>
                       <h2 className={styles.cardTitle}>{template.name[language]}</h2>
-                      <span
-                        className={`${styles.categoryBadge} ${
-                          isComingSoon ? styles.comingSoonBadge : ''
-                        }`}
-                      >
-                        {isComingSoon
-                          ? tr('Segera Hadir', 'Coming Soon')
-                          : TEMPLATE_CATEGORY_LABELS[template.category][language]}
-                      </span>
+                      <div className={styles.badgeGroup}>
+                        {isNew && (
+                          <span className={styles.newBadge}>
+                            {tr('Baru', 'New')}
+                          </span>
+                        )}
+                        <span
+                          className={`${styles.categoryBadge} ${
+                            isComingSoon ? styles.comingSoonBadge : ''
+                          }`}
+                        >
+                          {isComingSoon
+                            ? tr('Segera Hadir', 'Coming Soon')
+                            : TEMPLATE_CATEGORY_LABELS[template.category][language]}
+                        </span>
+                      </div>
                     </div>
+
+                    <p className={styles.cardDesc}>
+                      {isComingSoon
+                        ? tr(
+                            'Sedang dalam tahap penyempurnaan akhir sebelum dirilis.',
+                            'Currently in final visual polish before release.'
+                          )
+                        : template.description[language]}
+                    </p>
 
                     <p className={styles.editableMeta}>
                       {isComingSoon
-                        ? tr(
-                            'Sedang dalam tahap penyempurnaan akhir',
-                            'Currently in final polish'
-                          )
+                        ? tr('Segera tersedia', 'Available soon')
                         : getEditableSummary(template, language)}
                     </p>
 
                     <div className={styles.cardFooter}>
-                      <span className={styles.currentPrice}>
-                        {isComingSoon ? tr('Segera Hadir', 'Coming Soon') : formatPrice(template.price)}
-                      </span>
+                      <div className={styles.priceLine}>
+                        <span className={styles.currentPrice}>
+                          {isComingSoon
+                            ? tr('Segera Hadir', 'Coming Soon')
+                            : formatPrice(template.price)}
+                        </span>
+                        {!isComingSoon && (
+                          <span className={styles.priceNote}>
+                            {tr('Sekali bayar', 'One-time')}
+                          </span>
+                        )}
+                      </div>
 
-                      <button
-                        type="button"
-                        className={`${styles.selectBtn} ${
-                          isComingSoon ? styles.selectBtnDisabled : ''
-                        }`}
-                        disabled={isComingSoon}
-                        onClick={
-                          isComingSoon ? undefined : () => handleSelectTemplate(template.id)
-                        }
-                      >
-                        {isComingSoon
-                          ? tr('Coming Soon', 'Coming Soon')
-                          : tr('Pilih & Edit Template', 'Select & Customize')}
-                      </button>
+                      <div className={styles.actionRow}>
+                        {!isComingSoon && (
+                          <button
+                            type="button"
+                            className={styles.previewBtn}
+                            onClick={() => setPreviewTemplate(template)}
+                          >
+                            <Eye size={15} strokeWidth={1.75} />
+                            <span>{tr('Pratinjau', 'Preview')}</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className={`${styles.selectBtn} ${
+                            isComingSoon ? styles.selectBtnDisabled : ''
+                          }`}
+                          disabled={isComingSoon}
+                          onClick={
+                            isComingSoon ? undefined : () => handleSelectTemplate(template.id)
+                          }
+                        >
+                          {isComingSoon
+                            ? tr('Coming Soon', 'Coming Soon')
+                            : tr('Pilih & Edit', 'Customize')}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </article>
@@ -236,13 +292,13 @@ export default function CatalogPage() {
               <p className={styles.emptyTitle}>
                 {tr(
                   'Belum ada template untuk pencarian ini',
-                  'No templates match your filter yet'
+                  'No templates match your filter'
                 )}
               </p>
               <p className={styles.emptyText}>
                 {tr(
-                  'Coba kata kunci lain atau pilih kategori Gift untuk melihat koleksi template interaktif yang tersedia.',
-                  'Try a different keyword or select the Gift category to explore available interactive templates.'
+                  'Coba kata kunci lain atau tampilkan semua kategori untuk menjelajahi seluruh koleksi template interaktif kami.',
+                  'Try a different keyword or show all categories to explore our full interactive template collection.'
                 )}
               </p>
               <button type="button" className={styles.clearBtn} onClick={resetFilters}>

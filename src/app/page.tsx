@@ -61,6 +61,7 @@ export default function Home() {
   const sakura = templates.find((t) => t.id === 'sakura-gift') ?? templates[0];
   const velvet = templates.find((t) => t.id === 'velvet-letter') ?? templates[0];
   const sageLily = templates.find((t) => t.id === 'sage-lily') ?? velvet;
+  const goldenOdyssey = templates.find((t) => t.id === 'golden-odyssey') ?? sageLily;
   const midnightLantern = templates.find((t) => t.id === 'midnight-lantern-2627') ?? sageLily;
 
   const deckEntries: DeckEntry[] = useMemo(
@@ -107,11 +108,11 @@ export default function Home() {
         offsetY: -3,
       },
       {
-        key: 'sakura-amber',
-        template: sakura,
-        schemeIndex: 2,
-        editionLabel: { id: 'Sakura Sunset', en: 'Sakura Sunset' },
-        recipientSample: 'Intan',
+        key: 'golden-odyssey-wedding',
+        template: goldenOdyssey,
+        schemeIndex: 0,
+        editionLabel: { id: 'Golden Odyssey', en: 'Golden Odyssey' },
+        recipientSample: 'Mega & Abay',
         rotDeg: 4.8,
         offsetY: 7,
       },
@@ -130,7 +131,7 @@ export default function Home() {
         },
       },
     ],
-    [sakura, velvet, sageLily, midnightLantern]
+    [sakura, velvet, sageLily, goldenOdyssey, midnightLantern]
   );
 
   useEffect(() => {
