@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, CreditCard, Monitor, Smartphone } from 'lucide-react';
+import { ChevronLeft, CreditCard, Gift, Monitor, Smartphone } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 import * as storage from '@/lib/storage';
 import { getDisplaySitePath } from '@/lib/siteUrl';
 import type { Site } from '@/types';
@@ -11,6 +12,7 @@ import styles from './preview.module.css';
 export default function PreviewPage({ params }: { params: Promise<{ siteId: string }> }) {
   const { siteId } = use(params);
   const router = useRouter();
+  const { partner } = useAuth();
   const [device, setDevice] = useState<'desktop' | 'mobile'>('mobile');
   const [site, setSite] = useState<Site | null>(null);
   const [loading, setLoading] = useState(true);
@@ -74,7 +76,9 @@ export default function PreviewPage({ params }: { params: Promise<{ siteId: stri
             <span>Edit Konten</span>
           </button>
           <span className={styles.slugLabel}>
-            <span className={styles.slugStrong}>{getDisplaySitePath(site.slug)}</span>
+            <span className={styles.slugStrong}>
+              {getDisplaySitePath(site.slug, { isPartner: Boolean(partner) })}
+            </span>
           </span>
           <span className={styles.draftBadge}>
             {site.status === 'published' ? 'Aktif' : 'Pratinjau Draf'}
@@ -107,8 +111,18 @@ export default function PreviewPage({ params }: { params: Promise<{ siteId: stri
           }
           className={styles.payBtn}
         >
-          <CreditCard size={15} strokeWidth={1.75} />
-          <span>{site.status === 'published' ? 'Lihat QR & Link' : 'Bayar & Aktifkan'}</span>
+          {site.status !== 'published' && partner && partner.freeCredits > 0 ? (
+            <Gift size={15} strokeWidth={1.85} />
+          ) : (
+            <CreditCard size={15} strokeWidth={1.75} />
+          )}
+          <span>
+            {site.status === 'published'
+              ? 'Lihat QR & Link'
+              : partner && partner.freeCredits > 0
+              ? `Aktifkan Gratis (${partner.freeCredits} Kuota)`
+              : 'Bayar & Aktifkan'}
+          </span>
         </button>
       </header>
 
@@ -127,6 +141,8 @@ export default function PreviewPage({ params }: { params: Promise<{ siteId: stri
         <p className={styles.bottomCopy}>
           {site.status === 'published'
             ? 'Situs ini sudah aktif dan dapat dibuka oleh penerima.'
+            : partner && partner.freeCredits > 0
+            ? `Situs siap diaktifkan menggunakan Kuota Gratis Mitra ${partner.shopName} (Rp 0).`
             : 'Puas dengan hasilnya? Selesaikan pembayaran satu kali untuk mengaktifkan tautan publik dan QR Code.'}
         </p>
         <button
@@ -136,7 +152,11 @@ export default function PreviewPage({ params }: { params: Promise<{ siteId: stri
           }
           className={styles.payBtn}
         >
-          {site.status === 'published' ? 'Buka Halaman Sukses' : 'Lanjut ke Pembayaran'}
+          {site.status === 'published'
+            ? 'Buka Halaman Sukses'
+            : partner && partner.freeCredits > 0
+            ? 'Lanjut Aktivasi Gratis'
+            : 'Lanjut ke Pembayaran'}
         </button>
       </footer>
     </div>

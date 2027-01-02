@@ -362,3 +362,174 @@ export async function downloadShapedQrPng(
     URL.revokeObjectURL(objectUrl);
   }
 }
+
+
+export interface GreetingCardQrPrintOptions {
+  qr: ShapedQrOptions;
+  shopName?: string;
+  recipientName?: string;
+  eyebrow?: string;
+  instruction?: string;
+  fileName?: string;
+}
+
+/**
+ * Generates a 1200x1680 (300 DPI A6 / bouquet tag ratio) print-ready editorial QR greeting card PNG
+ * with double-hairline stationery framing, centered Shaped QR, and custom florist/partner signature.
+ */
+export async function downloadPartnerGreetingCardPng({
+  qr,
+  shopName = '',
+  recipientName = '',
+  eyebrow = 'KEJUTAN DIGITAL SPESIAL',
+  instruction = 'Pindai QR Code dengan kamera ponsel untuk membuka halaman pesan, foto & musik.',
+  fileName = 'kartu-qr-siap-cetak.png',
+}: GreetingCardQrPrintOptions): Promise<void> {
+  const qrSize = 680;
+  const svg = generateShapedQrSvg({ ...qr, viewBoxSize: qrSize });
+  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+  const objectUrl = URL.createObjectURL(blob);
+
+  try {
+    const qrImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = (err) => reject(err);
+      el.src = objectUrl;
+    });
+
+    const W = 1200;
+    const H = 1680;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // 1. Warm cotton-ivory card stock background
+    ctx.fillStyle = '#FDFBF7';
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Editorial double-hairline frame
+    ctx.strokeStyle = '#D5BEA8';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(56, 56, W - 112, H - 112);
+
+    ctx.strokeStyle = '#E7D8C9';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(74, 74, W - 148, H - 148);
+
+    // Subtle corner ornaments (clean geometric letterpress ticks)
+    const tick = 22;
+    const corners: Array<[number, number, number, number]> = [
+      [92, 92, 1, 1],
+      [W - 92, 92, -1, 1],
+      [92, H - 92, 1, -1],
+      [W - 92, H - 92, -1, -1],
+    ];
+    ctx.strokeStyle = '#B89778';
+    ctx.lineWidth = 2.5;
+    for (const [cx, cy, dx, dy] of corners) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + dy * tick);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx + dx * tick, cy);
+      ctx.stroke();
+    }
+
+    ctx.textAlign = 'center';
+
+    // 3. Top eyebrow
+    ctx.fillStyle = '#8C6D53';
+    ctx.font = '600 24px Georgia, "Times New Roman", serif';
+    ctx.fillText(eyebrow.toUpperCase(), W / 2, 205);
+
+    // Divider line
+    ctx.strokeStyle = '#DFCBB7';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 90, 238);
+    ctx.lineTo(W / 2 + 90, 238);
+    ctx.stroke();
+
+    // 4. Headline / Recipient
+    const cleanRecipient = recipientName.trim();
+    ctx.fillStyle = '#241C18';
+    ctx.font = 'italic 54px Georgia, "Times New Roman", serif';
+    const titleText = cleanRecipient
+      ? `Untuk ${cleanRecipient.slice(0, 32)}`
+      : 'Sebuah Pesan Untukmu';
+    ctx.fillText(titleText, W / 2, 326);
+
+    // 5. White QR Medallion Plate
+    const platePad = 36;
+    const plateSize = qrSize + platePad * 2;
+    const plateX = (W - plateSize) / 2;
+    const plateY = 398;
+
+    ctx.save();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#EAE0D5';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(plateX, plateY, plateSize, plateSize, 36);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.drawImage(qrImg, (W - qrSize) / 2, plateY + platePad, qrSize, qrSize);
+
+    // 6. Wrapped instruction text below QR
+    ctx.fillStyle = '#5E5047';
+    ctx.font = '400 28px Georgia, "Times New Roman", serif';
+    const words = instruction.split(/\s+/);
+    const lines: string[] = [];
+    let current = '';
+    const maxTextWidth = 820;
+    for (const w of words) {
+      const candidate = current ? `${current} ${w}` : w;
+      if (ctx.measureText(candidate).width > maxTextWidth && current) {
+        lines.push(current);
+        current = w;
+      } else {
+        current = candidate;
+      }
+    }
+    if (current) lines.push(current);
+
+    let textY = plateY + plateSize + 86;
+    for (const line of lines.slice(0, 3)) {
+      ctx.fillText(line, W / 2, textY);
+      textY += 42;
+    }
+
+    // 7. Footer signature (Partner Shop Name)
+    const cleanShop = shopName.trim();
+    if (cleanShop) {
+      ctx.strokeStyle = '#E5D6C6';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 70, H - 196);
+      ctx.lineTo(W / 2 + 70, H - 196);
+      ctx.stroke();
+
+      ctx.fillStyle = '#9A7E67';
+      ctx.font = '400 22px Georgia, "Times New Roman", serif';
+      ctx.fillText('Disiapkan dengan hangat oleh', W / 2, H - 152);
+
+      ctx.fillStyle = '#2A201B';
+      ctx.font = '700 32px Georgia, "Times New Roman", serif';
+      ctx.fillText(cleanShop.slice(0, 40), W / 2, H - 110);
+    }
+
+    const pngUrl = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = pngUrl;
+    a.download = fileName.endsWith('.png') ? fileName : `${fileName}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}

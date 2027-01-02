@@ -1,15 +1,22 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import type { User, Language } from '@/types';
+import type { User, Language, PartnerProfile } from '@/types';
 import * as storage from '@/lib/storage';
+import {
+  fetchMyPartnerProfile,
+  getCachedPartnerProfile,
+  setCachedPartnerProfile,
+} from '@/lib/partners';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 interface AuthContextType {
   user: User | null;
+  partner: PartnerProfile | null;
   loading: boolean;
   language: Language;
   isCloud: boolean;
+  refreshPartner: () => Promise<PartnerProfile | null>;
   login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   register: (name: string, email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   loginWithGoogle: (
@@ -28,8 +35,34 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [partner, setPartner] = useState<PartnerProfile | null>(() => getCachedPartnerProfile());
   const [loading, setLoading] = useState(true);
   const [language, setLang] = useState<Language>('id');
+
+  const refreshPartner = useCallback(
+    async (targetUser?: User | null): Promise<PartnerProfile | null> => {
+      const u = targetUser ?? user;
+      if (!u) {
+        setPartner(null);
+        setCachedPartnerProfile(null);
+        return null;
+      }
+      const profile = await fetchMyPartnerProfile(u.email, u.id);
+      setPartner(profile);
+      return profile;
+    },
+    [user]
+  );
+
+  useEffect(() => {
+    if (!user) {
+      setPartner(null);
+      return;
+    }
+    void fetchMyPartnerProfile(user.email, user.id).then((profile) => {
+      setPartner(profile);
+    });
+  }, [user?.id, user?.email]);
 
   const syncSupabaseUser = useCallback(async (sbUser: any, savedLang?: Language) => {
     try {
@@ -410,6 +443,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await supabase.auth.signOut();
     }
     setUser(null);
+    setPartner(null);
+    setCachedPartnerProfile(null);
     storage.clearCurrentUser();
     storage.clearAllDraftsAndMedia();
   }, []);
@@ -432,9 +467,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
+        partner,
         loading,
         language,
         isCloud: isSupabaseConfigured,
+        refreshPartner,
         login,
         register,
         loginWithGoogle,

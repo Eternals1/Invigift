@@ -32,7 +32,9 @@ import VelvetLetter from '@/app/s/[slug]/templates/VelvetLetter';
 import SageLily from '@/app/s/[slug]/templates/SageLily';
 import MidnightLantern from '@/app/s/[slug]/templates/MidnightLantern';
 import GoldenOdyssey from '@/app/s/[slug]/templates/GoldenOdyssey';
+import LaPetiteFleuriste from '@/app/s/[slug]/templates/LaPetiteFleuriste';
 import defaultMidnightLanternConfig from '@/app/s/[slug]/templates/midnight-lantern-2627/config.json';
+import defaultLaPetiteFleuristeConfig from '@/app/s/[slug]/templates/la-petite-fleuriste/config.json';
 import ShapedQrCode from '@/components/ShapedQrCode';
 import SmartMusicCatchPanel from '@/components/SmartMusicCatchPanel';
 import { extractYouTubeVideoId } from '@/lib/midnightLanternAudio';
@@ -58,8 +60,13 @@ import {
   isAcceptedImageFile,
   isHeicSignatureFast,
 } from '@/lib/imageCompression';
-import { getDisplayHost } from '@/lib/siteUrl';
-import type { Site } from '@/types';
+import {
+  checkGlobalSlugAvailable,
+  fetchCustomerOrderByToken,
+  saveCustomerOrderContent,
+} from '@/lib/partners';
+import { getDisplayHost, getPartnerDisplayHost } from '@/lib/siteUrl';
+import type { PartnerCustomerOrderPayload, Site } from '@/types';
 
 const DEFAULT_QR_FG = '#141416';
 const DEFAULT_QR_BG = '#FFFFFF';
@@ -103,7 +110,7 @@ function buildMockSite(
     colorScheme: scheme,
     font:
       formData.fontFamily ??
-      (templateId === 'golden-odyssey'
+      (templateId === 'golden-odyssey' || templateId === 'la-petite-fleuriste'
         ? 'Cormorant Garamond'
         : templateId === 'sage-lily' || templateId === 'midnight-lantern-2627'
           ? 'Adelora'
@@ -141,6 +148,8 @@ function LiveTemplatePreview({
     content = <MidnightLantern site={site} editorBridge={editorBridge} />;
   } else if (templateId === 'golden-odyssey') {
     content = <GoldenOdyssey site={site} editorBridge={editorBridge} />;
+  } else if (templateId === 'la-petite-fleuriste') {
+    content = <LaPetiteFleuriste site={site} editorBridge={editorBridge} />;
   } else {
     const col = site.colorScheme;
     const c = site.customization;
@@ -306,15 +315,17 @@ function SlugInput({
   userId,
   editingSiteId,
   language,
+  displayHostOverride,
 }: {
   value: string;
   onChange: (v: string) => void;
-  userId: string;
+  userId?: string;
   editingSiteId: string | null;
   language: 'id' | 'en';
+  displayHostOverride?: string;
 }) {
   const [status, setStatus] = useState<'idle' | 'ok' | 'taken' | 'invalid'>('idle');
-  const displayHost = getDisplayHost();
+  const displayHost = displayHostOverride || getDisplayHost();
   const tr = (id: string, en: string) => (language === 'id' ? id : en);
 
   useEffect(() => {
@@ -334,15 +345,21 @@ function SlugInput({
     }
 
     const timer = setTimeout(async () => {
+      const available = await checkGlobalSlugAvailable(v, editingSiteId);
+      if (!mounted) return;
+      if (available) {
+        setStatus('ok');
+        return;
+      }
       let existing = storage.getSiteBySlug(v);
       if (!existing && storage.isCloud()) {
         existing = await storage.syncSiteBySlugFromCloud(v);
       }
       if (!mounted) return;
-      if (existing && existing.userId !== userId && existing.id !== editingSiteId) {
-        setStatus('taken');
-      } else {
+      if (existing && ((userId && existing.userId === userId && !editingSiteId) || existing.id === editingSiteId)) {
         setStatus('ok');
+      } else {
+        setStatus('taken');
       }
     }, 320);
 
@@ -421,7 +438,14 @@ function CustomizeInner() {
   const searchParams = useSearchParams();
   const templateId = params.templateId as string;
   const editSiteId = searchParams.get('siteId');
-  const { user, loading, language } = useAuth();
+  const partnerToken = (searchParams.get('partnerToken') || '').trim();
+  const isPartnerCustomer = partnerToken.length > 0;
+  const { user, partner, loading, language } = useAuth();
+
+  const [partnerCustomerSession, setPartnerCustomerSession] =
+    useState<PartnerCustomerOrderPayload | null>(null);
+  const [partnerSessionLoading, setPartnerSessionLoading] = useState<boolean>(isPartnerCustomer);
+  const [partnerSessionError, setPartnerSessionError] = useState<string | null>(null);
 
   const template = getTemplateById(templateId);
   const fields: TemplateField[] = useMemo(() => template?.fields ?? [], [template]);
@@ -735,24 +759,116 @@ function CustomizeInner() {
     link.href = `https://fonts.googleapis.com/css2?${familyParams}&display=swap`;
   }, [formData.fontFamily, fieldFonts]);
 
-  // Auth guard
+  // Auth guard (bypassed when editing via valid B2B customer partnerToken)
   useEffect(() => {
+    if (isPartnerCustomer) return;
     if (!loading && !user) {
       const target = editSiteId
         ? `/customize/${templateId}?siteId=${editSiteId}`
         : `/customize/${templateId}`;
       router.push(`/auth/login?next=${encodeURIComponent(target)}`);
     }
-  }, [user, loading, router, templateId, editSiteId]);
+  }, [user, loading, router, templateId, editSiteId, isPartnerCustomer]);
+
+  // Hydrate B2B Customer self-fill session via partnerToken (no login required)
+  useEffect(() => {
+    if (!isPartnerCustomer) return;
+    let active = true;
+
+    const loadPartnerOrder = async () => {
+      setPartnerSessionLoading(true);
+      setPartnerSessionError(null);
+      const payload = await fetchCustomerOrderByToken(partnerToken);
+      if (!active) return;
+
+      if (!payload) {
+        setPartnerSessionError('Tautan pengisian pesanan tidak ditemukan atau sudah tidak berlaku.');
+        setPartnerSessionLoading(false);
+        return;
+      }
+
+      if (payload.site.status === 'published' || payload.order.status === 'activated') {
+        router.replace(`/p/${encodeURIComponent(partnerToken)}`);
+        return;
+      }
+
+      setPartnerCustomerSession(payload);
+      setExistingSiteRecord(payload.site);
+
+      const defaultFont =
+        templateId === 'golden-odyssey' || templateId === 'la-petite-fleuriste'
+          ? 'Cormorant Garamond'
+          : templateId === 'sage-lily' || templateId === 'midnight-lantern-2627'
+            ? 'Adelora'
+            : 'Gilroy';
+      const initial: Record<string, any> = { colorScheme: 0, fontFamily: defaultFont };
+      fields.forEach((f) => {
+        initial[f.id] = '';
+      });
+
+      const custom = (payload.site.customization || {}) as Record<string, any>;
+      const sameTemplate = payload.site.templateId === templateId;
+      const matchedSchemeIdx = sameTemplate
+        ? template?.colorSchemes.findIndex(
+            (s) => s.primary.toLowerCase() === payload.site.colorScheme?.primary?.toLowerCase()
+          )
+        : 0;
+
+      Object.assign(initial, custom, {
+        colorScheme:
+          matchedSchemeIdx !== undefined && matchedSchemeIdx >= 0 ? matchedSchemeIdx : 0,
+        fontFamily: sameTemplate ? payload.site.font || defaultFont : defaultFont,
+      });
+
+      setSlug(payload.site.slug);
+      setFieldFonts(sameTemplate ? (custom.fieldFonts as Record<string, string>) || {} : {});
+      setPhotoFrames(sameTemplate ? (custom.photoFrames as Record<string, PhotoFrame>) || {} : {});
+      if (
+        payload.site.qrConfig?.shape &&
+        QR_SHAPE_OPTIONS.some((s) => s.id === payload.site.qrConfig.shape)
+      ) {
+        setQrShape(payload.site.qrConfig.shape as QrShapeId);
+      }
+
+      // Restore unsaved local edits for this specific token + template if present
+      try {
+        const localDraftRaw = localStorage.getItem(`draft_partner_${partnerToken}_${templateId}`);
+        if (localDraftRaw) {
+          const saved = JSON.parse(localDraftRaw);
+          Object.keys(saved).forEach((k) => {
+            if (saved[k] === '__base64_photo__' || saved[k] === '__base64_audio__') {
+              delete saved[k];
+            }
+          });
+          Object.assign(initial, saved);
+          if (saved.slug) setSlug(saved.slug);
+          if (saved.qrShape && QR_SHAPE_OPTIONS.some((s) => s.id === saved.qrShape)) {
+            setQrShape(saved.qrShape as QrShapeId);
+          }
+          if (saved.fieldFonts) setFieldFonts(saved.fieldFonts);
+          if (saved.photoFrames) setPhotoFrames(saved.photoFrames);
+        }
+      } catch {}
+
+      setFormData(initial);
+      setPartnerSessionLoading(false);
+    };
+
+    void loadPartnerOrder();
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPartnerCustomer, partnerToken, templateId]);
 
   // Initialize form from existing site (edit mode) or localStorage draft
   useEffect(() => {
-    if (!user) return;
+    if (isPartnerCustomer || !user) return;
     let active = true;
 
     const initForm = async () => {
       const defaultFont =
-        templateId === 'golden-odyssey'
+        templateId === 'golden-odyssey' || templateId === 'la-petite-fleuriste'
           ? 'Cormorant Garamond'
           : templateId === 'sage-lily' || templateId === 'midnight-lantern-2627'
             ? 'Adelora'
@@ -829,9 +945,12 @@ function CustomizeInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templateId, editSiteId, user?.id]);
 
-  // Auto-save local draft for new sites
+  // Auto-save local draft for new sites (or active B2B customer token drafts)
   useEffect(() => {
-    if (editSiteId || Object.keys(formData).length === 0) return;
+    if ((!isPartnerCustomer && editSiteId) || Object.keys(formData).length === 0) return;
+    const draftKey = isPartnerCustomer
+      ? `draft_partner_${partnerToken}_${templateId}`
+      : `draft_${templateId}`;
     const timer = setTimeout(() => {
       const toSave: Record<string, any> = {
         ...formData,
@@ -848,11 +967,22 @@ function CustomizeInner() {
         }
       }
       try {
-        localStorage.setItem(`draft_${templateId}`, JSON.stringify(toSave));
+        localStorage.setItem(draftKey, JSON.stringify(toSave));
       } catch {}
     }, 800);
     return () => clearTimeout(timer);
-  }, [formData, slug, qrShape, fieldFonts, photoFrames, templateId, editSiteId, user?.id]);
+  }, [
+    formData,
+    slug,
+    qrShape,
+    fieldFonts,
+    photoFrames,
+    templateId,
+    editSiteId,
+    user?.id,
+    isPartnerCustomer,
+    partnerToken,
+  ]);
 
   const tr = useCallback(
     (id: string, en: string) => (language === 'id' ? id : en),
@@ -970,28 +1100,36 @@ function CustomizeInner() {
         }
       }
 
-      if (isSupabaseConfigured && user) {
+      if (isSupabaseConfigured && (user || isPartnerCustomer)) {
         // Primary storage (production Cloudflare Workers): Cloudflare R2 via /api/media/upload.
         // Skip on localhost because initOpenNextCloudflareForDev() only writes to local Miniflare
         // disk while emitting https://media.invigift.biz.id/... URLs (which 404).
         const isLocalDevHost =
           typeof window !== 'undefined' &&
           (window.location.hostname === 'localhost' ||
+            window.location.hostname.endsWith('.localhost') ||
             window.location.hostname === '127.0.0.1' ||
             window.location.hostname === '::1');
 
         if (!isLocalDevHost) {
           try {
-            const { data: sessionData } = await supabase.auth.getSession();
-            const accessToken = sessionData.session?.access_token;
-            if (accessToken) {
+            let authHeaders: Record<string, string> | null = null;
+            if (isPartnerCustomer) {
+              authHeaders = { 'x-partner-token': partnerToken };
+            } else {
+              const { data: sessionData } = await supabase.auth.getSession();
+              const accessToken = sessionData.session?.access_token;
+              if (accessToken) {
+                authHeaders = { Authorization: `Bearer ${accessToken}` };
+              }
+            }
+
+            if (authHeaders) {
               const fd = new FormData();
               fd.append('file', file, file.name || (isAudioField ? 'audio.mp3' : 'photo.jpg'));
               const r2Res = await fetch('/api/media/upload', {
                 method: 'POST',
-                headers: {
-                  Authorization: `Bearer ${accessToken}`,
-                },
+                headers: authHeaders,
                 body: fd,
               });
               if (!isCurrentJob()) return;
@@ -1021,7 +1159,9 @@ function CustomizeInner() {
               ? 'png'
               : file.name.split('.').pop()?.toLowerCase() || (isAudioField ? 'mp3' : 'jpg');
           const fileName = `${Date.now()}_${Math.random().toString(36).substring(2)}.${fileExt}`;
-          const filePath = `${user.id}/${fileName}`;
+          const filePath = isPartnerCustomer
+            ? `partner-orders/${partnerToken}/${fileName}`
+            : `${user!.id}/${fileName}`;
 
           const { error: uploadError } = await supabase.storage
             .from('site-media')
@@ -1061,7 +1201,16 @@ function CustomizeInner() {
       };
       reader.readAsDataURL(file);
     },
-    [fieldsById, handleChange, resetPhotoFrame, setFieldUploadStage, tr, user]
+    [
+      fieldsById,
+      handleChange,
+      resetPhotoFrame,
+      setFieldUploadStage,
+      tr,
+      user,
+      isPartnerCustomer,
+      partnerToken,
+    ]
   );
 
   // Auto-expand parent Page/Subsection and auto-scroll directly to the selected field card
@@ -1277,7 +1426,68 @@ function CustomizeInner() {
     [templateId, formData, fieldFonts, photoFrames, qrShape]
   );
 
-  if (loading || !user) {
+  if (isPartnerCustomer) {
+    if (partnerSessionLoading) {
+      return (
+        <div
+          style={{
+            minHeight: '100vh',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: 'var(--bg-dark)',
+          }}
+        >
+          <div
+            style={{
+              width: 40,
+              height: 40,
+              border: '3px solid var(--border)',
+              borderTopColor: 'var(--primary)',
+              borderRadius: '50%',
+              animation: 'spin 0.8s linear infinite',
+            }}
+          />
+        </div>
+      );
+    }
+
+    if (partnerSessionError || !partnerCustomerSession) {
+      return (
+        <div
+          style={{
+            minHeight: '100vh',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '1rem',
+            padding: '2rem',
+            background: 'var(--bg-dark)',
+            textAlign: 'center',
+          }}
+        >
+          <h1 style={{ fontSize: '1.65rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+            {tr('Tautan Pesanan Tidak Valid', 'Invalid Order Link')}
+          </h1>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', maxWidth: 420 }}>
+            {partnerSessionError ||
+              tr(
+                'Silakan periksa kembali tautan yang dikirimkan oleh admin toko Anda.',
+                'Please check the link sent by your store admin.'
+              )}
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push(`/p/${encodeURIComponent(partnerToken)}`)}
+            className="btn-primary"
+          >
+            {tr('Kembali ke Halaman Pesanan', 'Back to Order Portal')}
+          </button>
+        </div>
+      );
+    }
+  } else if (loading || !user) {
     return (
       <div
         style={{
@@ -1328,16 +1538,20 @@ function CustomizeInner() {
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', maxWidth: 420 }}>
           {tr(
-            'Template yang Anda cari tidak tersedia. Pilih template aktif dari katalog kami.',
-            'The requested template is unavailable. Choose an active template from our catalog.'
+            'Template yang Anda cari tidak tersedia. Pilih template aktif dari daftar desain.',
+            'The requested template is unavailable. Choose an active design.'
           )}
         </p>
         <button
           type="button"
-          onClick={() => router.push('/catalog')}
+          onClick={() =>
+            router.push(
+              isPartnerCustomer ? `/p/${encodeURIComponent(partnerToken)}` : '/catalog'
+            )
+          }
           className="btn btn-primary"
         >
-          {tr('Kembali ke Katalog', 'Back to Catalog')}
+          {tr('Kembali ke Daftar Desain', 'Back to Templates')}
         </button>
       </div>
     );
@@ -1375,15 +1589,22 @@ function CustomizeInner() {
       return;
     }
 
+    const slugAvailable = await checkGlobalSlugAvailable(
+      slug,
+      existingSiteRecord?.id ?? null
+    );
     let existingBySlug = storage.getSiteBySlug(slug);
     if (!existingBySlug && storage.isCloud()) {
       existingBySlug = await storage.syncSiteBySlugFromCloud(slug);
     }
 
     if (
-      existingBySlug &&
-      existingBySlug.userId !== user.id &&
-      existingBySlug.id !== existingSiteRecord?.id
+      !slugAvailable &&
+      !(
+        existingBySlug &&
+        ((user && existingBySlug.userId === user.id && !existingSiteRecord) ||
+          existingBySlug.id === existingSiteRecord?.id)
+      )
     ) {
       alert(tr('Nama tautan sudah digunakan orang lain.', 'This URL slug is already taken.'));
       setActiveSection('link');
@@ -1406,31 +1627,81 @@ function CustomizeInner() {
       text: '#FFE8F0',
     };
 
+    const resolvedFont =
+      formData.fontFamily ??
+      (templateId === 'golden-odyssey' || templateId === 'la-petite-fleuriste'
+        ? 'Cormorant Garamond'
+        : templateId === 'sage-lily' || templateId === 'midnight-lantern-2627'
+          ? 'Adelora'
+          : 'Gilroy');
+
+    const resolvedQrConfig = {
+      shape: qrShape,
+      foreground: DEFAULT_QR_FG,
+      background: DEFAULT_QR_BG,
+      cornerColor: DEFAULT_QR_FG,
+    };
+
+    // B2B Partner Customer Mode: save straight into partner's site via token & return to white-label portal
+    if (isPartnerCustomer && partnerCustomerSession) {
+      const weddingPair =
+        customizationPayload.bride_nickname && customizationPayload.groom_nickname
+          ? `${customizationPayload.bride_nickname} & ${customizationPayload.groom_nickname}`
+          : '';
+      const derivedTitle = String(
+        weddingPair ||
+          customizationPayload.recipient_name ||
+          partnerCustomerSession.order.customerLabel ||
+          slug
+      );
+
+      const saveRes = await saveCustomerOrderContent({
+        token: partnerToken,
+        templateId,
+        slug,
+        title: derivedTitle,
+        customization: customizationPayload,
+        colorScheme: scheme,
+        font: resolvedFont,
+        qrConfig: resolvedQrConfig,
+        markSubmitted: true,
+      });
+
+      if (!saveRes.ok) {
+        alert(
+          saveRes.error ||
+            tr(
+              'Gagal menyimpan pesanan. Silakan periksa nama tautan dan coba lagi.',
+              'Failed to save order. Please check your URL slug and try again.'
+            )
+        );
+        setSaving(false);
+        return;
+      }
+
+      try {
+        localStorage.removeItem(`draft_partner_${partnerToken}_${templateId}`);
+      } catch {}
+
+      router.push(`/p/${encodeURIComponent(partnerToken)}?saved=1`);
+      return;
+    }
+
+    const activeUser = user!;
     const ownedTarget =
-      existingSiteRecord ?? (existingBySlug?.userId === user.id ? existingBySlug : null);
+      existingSiteRecord ?? (existingBySlug?.userId === activeUser.id ? existingBySlug : null);
     const siteId = ownedTarget?.id ?? storage.generateId();
     const isAlreadyPublished = ownedTarget?.status === 'published';
 
     const nextSite: Site = {
       id: siteId,
-      userId: user.id,
+      userId: activeUser.id,
       templateId,
       slug,
       customization: customizationPayload,
       colorScheme: scheme,
-      font:
-      formData.fontFamily ??
-      (templateId === 'golden-odyssey'
-        ? 'Cormorant Garamond'
-        : templateId === 'sage-lily' || templateId === 'midnight-lantern-2627'
-          ? 'Adelora'
-          : 'Gilroy'),
-      qrConfig: {
-        shape: qrShape,
-        foreground: DEFAULT_QR_FG,
-        background: DEFAULT_QR_BG,
-        cornerColor: DEFAULT_QR_FG,
-      },
+      font: resolvedFont,
+      qrConfig: resolvedQrConfig,
       status: isAlreadyPublished ? 'published' : ownedTarget?.status ?? 'draft',
       views: ownedTarget?.views ?? 0,
       createdAt: ownedTarget?.createdAt ?? new Date().toISOString(),
@@ -1462,7 +1733,7 @@ function CustomizeInner() {
     }
   };
 
-  const displayHost = getDisplayHost();
+  const displayHost = isPartnerCustomer || partner ? getPartnerDisplayHost() : getDisplayHost();
   const globalFontValue = String(
     formData.fontFamily ??
       (templateId === 'golden-odyssey'
@@ -1727,14 +1998,18 @@ function CustomizeInner() {
 
     if (field.type === 'audio') {
       const isYoutubeOnlyTemplate =
-        templateId === 'midnight-lantern-2627' || templateId === 'golden-odyssey';
+        templateId === 'midnight-lantern-2627' ||
+        templateId === 'golden-odyssey' ||
+        templateId === 'la-petite-fleuriste';
       const isDragging = draggingFieldId === field.id;
       const songSlotMatch = field.id.match(/^song_(\d+)_audio$/);
       const slotNum = songSlotMatch ? Number(songSlotMatch[1]) : 0;
       const defMlSong =
         templateId === 'midnight-lantern-2627' && slotNum >= 1
           ? defaultMidnightLanternConfig.favoriteSongs.songs[slotNum - 1]
-          : undefined;
+          : templateId === 'la-petite-fleuriste' && slotNum >= 1
+            ? defaultLaPetiteFleuristeConfig.musicBox.songs[slotNum - 1]
+            : undefined;
 
       const effectiveAudioVal =
         typeof val === 'string' && val.trim().length > 0
@@ -2100,13 +2375,20 @@ function CustomizeInner() {
     </div>
   );
 
+  const partnerShopName = partnerCustomerSession?.partner.shopName || 'Toko';
+
   const renderLinkAndSaveControls = () => (
     <div>
       <p
         className={styles.helperText}
         style={{ marginTop: 0, marginBottom: '1rem', fontSize: '0.84rem' }}
       >
-        {isPublishedEdit
+        {isPartnerCustomer
+          ? tr(
+              `Tentukan alamat tautan unik halaman Anda, lalu klik Simpan & Kirim ke ${partnerShopName}. Anda masih dapat mengedit kembali sebelum pesanan diaktifkan.`,
+              `Choose your unique page URL slug, then click Save & Submit to ${partnerShopName}. You can still edit anytime before activation.`
+            )
+          : isPublishedEdit
           ? tr(
               'Situs ini sudah aktif. Menyimpan perubahan akan langsung memperbarui tautan publik tanpa biaya tambahan.',
               'This site is already live. Saving updates your public page immediately at no extra cost.'
@@ -2120,15 +2402,22 @@ function CustomizeInner() {
       <SlugInput
         value={slug}
         onChange={setSlug}
-        userId={user.id}
+        userId={user?.id}
         editingSiteId={existingSiteRecord?.id ?? null}
         language={language}
+        displayHostOverride={displayHost}
       />
 
       <div className={styles.summaryCard}>
         <p className={styles.summaryHeading}>
           {tr('Ringkasan Konfigurasi', 'Configuration Summary')}
         </p>
+        {isPartnerCustomer && (
+          <div className={styles.summaryRow}>
+            <span className={styles.summaryKey}>{tr('Toko', 'Store')}</span>
+            <span className={styles.summaryVal}>{partnerShopName}</span>
+          </div>
+        )}
         <div className={styles.summaryRow}>
           <span className={styles.summaryKey}>{tr('Template', 'Template')}</span>
           <span className={styles.summaryVal}>{template.name[language]}</span>
@@ -2145,18 +2434,27 @@ function CustomizeInner() {
             {QR_SHAPE_OPTIONS.find((s) => s.id === qrShape)?.label[language] ?? qrShape}
           </span>
         </div>
-        <div className={styles.summaryRow}>
-          <span className={styles.summaryKey}>{tr('Biaya', 'Price')}</span>
-          <span className={styles.summaryVal}>
-            {isPublishedEdit
-              ? tr('Sudah Lunas (Rp 0)', 'Already Paid (Rp 0)')
-              : new Intl.NumberFormat('id-ID', {
-                  style: 'currency',
-                  currency: 'IDR',
-                  minimumFractionDigits: 0,
-                }).format(template.price)}
-          </span>
-        </div>
+        {!isPartnerCustomer && (
+          <div className={styles.summaryRow}>
+            <span className={styles.summaryKey}>
+              {partner ? tr('Harga Mitra', 'Partner Price') : tr('Biaya', 'Price')}
+            </span>
+            <span className={styles.summaryVal}>
+              {isPublishedEdit
+                ? tr('Sudah Lunas (Rp 0)', 'Already Paid (Rp 0)')
+                : partner && partner.freeCredits > 0
+                ? tr(
+                    `Rp 0 (Sisa ${partner.freeCredits} Kuota Gratis)`,
+                    `Rp 0 (${partner.freeCredits} Free Credits Left)`
+                  )
+                : new Intl.NumberFormat('id-ID', {
+                    style: 'currency',
+                    currency: 'IDR',
+                    minimumFractionDigits: 0,
+                  }).format(partner ? partner.partnerPrice : template.price)}
+            </span>
+          </div>
+        )}
       </div>
 
       <button
@@ -2165,7 +2463,19 @@ function CustomizeInner() {
         disabled={saving || !slug || slug.length < 3}
         className={styles.btnPrimaryFull}
       >
-        {isPublishedEdit ? (
+        {isPartnerCustomer ? (
+          <>
+            <Save size={16} strokeWidth={1.85} />
+            <span>
+              {saving
+                ? tr('Menyimpan...', 'Saving...')
+                : tr(
+                    `Simpan & Kirim ke ${partnerShopName}`,
+                    `Save & Submit to ${partnerShopName}`
+                  )}
+            </span>
+          </>
+        ) : isPublishedEdit ? (
           <>
             <Save size={16} strokeWidth={1.85} />
             <span>
@@ -2241,11 +2551,21 @@ function CustomizeInner() {
           <button
             type="button"
             className={styles.backBtn}
-            onClick={() => router.push(editSiteId ? '/dashboard' : '/catalog')}
+            onClick={() =>
+              router.push(
+                isPartnerCustomer
+                  ? `/p/${encodeURIComponent(partnerToken)}`
+                  : editSiteId
+                  ? '/dashboard'
+                  : '/catalog'
+              )
+            }
           >
             <ChevronLeft size={16} strokeWidth={2} />
             <span className={styles.backBtnText}>
-              {editSiteId
+              {isPartnerCustomer
+                ? tr('Ganti Desain / Kembali', 'Switch Design / Back')
+                : editSiteId
                 ? tr('Kembali ke Dasbor', 'Back to Dashboard')
                 : tr('Kembali ke Katalog', 'Back to Catalog')}
             </span>
@@ -2254,8 +2574,12 @@ function CustomizeInner() {
 
         <div className={styles.topNavCenter}>
           <h1 className={styles.topTemplateTitle}>{template.name[language]}</h1>
-          {isPublishedEdit && (
-            <span className={styles.liveBadge}>{tr('Aktif', 'Live')}</span>
+          {isPartnerCustomer ? (
+            <span className={styles.liveBadge}>{partnerShopName}</span>
+          ) : (
+            isPublishedEdit && (
+              <span className={styles.liveBadge}>{tr('Aktif', 'Live')}</span>
+            )
           )}
         </div>
 
@@ -2293,7 +2617,7 @@ function CustomizeInner() {
             onClick={handleSave}
             disabled={saving}
           >
-            {isPublishedEdit ? (
+            {isPartnerCustomer || isPublishedEdit ? (
               <Save size={15} strokeWidth={2} />
             ) : (
               <Eye size={15} strokeWidth={2} />
@@ -2306,6 +2630,8 @@ function CustomizeInner() {
                     `Memproses foto (${activeUploadCount})...`,
                     `Processing photos (${activeUploadCount})...`
                   )
+                : isPartnerCustomer
+                ? tr(`Kirim ke ${partnerShopName}`, `Submit to ${partnerShopName}`)
                 : isPublishedEdit
                 ? tr('Simpan', 'Save')
                 : tr('Pratinjau & Simpan', 'Save & Preview')}

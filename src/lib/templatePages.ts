@@ -821,6 +821,234 @@ const GOLDEN_ODYSSEY_PAGES: EditorPageGroup[] = [
   },
 ];
 
+const LA_PETITE_FLEURISTE_PAGES: EditorPageGroup[] = [
+  {
+    id: 'gate',
+    pageNumber: 1,
+    title: { id: 'Babak 0: Pintu Kaca Berembun Atelier', en: 'Prologue: Frosted Atelier Glass Door' },
+    shortTitle: { id: 'Pintu', en: 'Door' },
+    subsections: [
+      {
+        id: 'lpf-gate-identity',
+        title: { id: 'Nama Pasangan & Segel Monogram', en: 'Couple Names & Wax Seal Monogram' },
+        fieldIds: ['atelier_label', 'recipient_name', 'sender_name', 'seal_initials'],
+      },
+      {
+        id: 'lpf-gate-copy',
+        title: { id: 'Judul Pintu & Tombol Masuk', en: 'Door Headline & Enter Button' },
+        fieldIds: ['door_headline', 'door_subtitle', 'door_cta'],
+      },
+    ],
+  },
+  {
+    id: 'entree',
+    pageNumber: 2,
+    title: { id: 'Scene 1: Meja Sambutan & Mangkuk Air Mawar', en: 'Scene 1: Welcome Table & Rosewater Basin' },
+    shortTitle: { id: 'Scene 1', en: 'Scene 1' },
+    subsections: [
+      {
+        id: 'lpf-s1-welcome',
+        title: { id: 'Kartu Sambutan Pembuka', en: 'Welcome Card Note' },
+        fieldIds: ['welcome_eyebrow', 'welcome_title', 'welcome_quote'],
+      },
+    ],
+  },
+  {
+    id: 'music',
+    pageNumber: 3,
+    title: { id: 'Scene 2: Kotak Musik Porselen & 5 Lagu', en: 'Scene 2: Porcelain Music Box (5 Songs)' },
+    shortTitle: { id: 'Scene 2', en: 'Scene 2' },
+    subsections: [
+      {
+        id: 'lpf-s2-head',
+        title: { id: 'Judul & Pengantar Kotak Musik', en: 'Music Box Heading & Intro' },
+        fieldIds: ['music_section_title', 'music_section_subtitle'],
+      },
+      {
+        id: 'lpf-s2-song1',
+        title: { id: 'Piringan Bunga 1 (Lagu Utama)', en: 'Floral Disc 1 (Main Track)' },
+        fieldIds: ['song_1_audio', 'song_1_when'],
+      },
+      {
+        id: 'lpf-s2-song2',
+        title: { id: 'Piringan Bunga 2', en: 'Floral Disc 2' },
+        fieldIds: ['song_2_audio', 'song_2_when'],
+      },
+      {
+        id: 'lpf-s2-song3',
+        title: { id: 'Piringan Bunga 3', en: 'Floral Disc 3' },
+        fieldIds: ['song_3_audio', 'song_3_when'],
+      },
+      {
+        id: 'lpf-s2-song4',
+        title: { id: 'Piringan Bunga 4', en: 'Floral Disc 4' },
+        fieldIds: ['song_4_audio', 'song_4_when'],
+      },
+      {
+        id: 'lpf-s2-song5',
+        title: { id: 'Piringan Bunga 5', en: 'Floral Disc 5' },
+        fieldIds: ['song_5_audio', 'song_5_when'],
+      },
+    ],
+  },
+  {
+    id: 'cabinet',
+    pageNumber: 4,
+    title: { id: 'Scene 3: Kabinet 5 Laci Apoteker Kenangan', en: 'Scene 3: 5-Drawer Herbarium Cabinet' },
+    shortTitle: { id: 'Scene 3', en: 'Scene 3' },
+    subsections: [
+      {
+        id: 'lpf-s3-head',
+        title: { id: 'Judul & Petunjuk Kabinet', en: 'Cabinet Heading & Hint' },
+        fieldIds: ['cabinet_section_title', 'cabinet_section_subtitle'],
+      },
+      {
+        id: 'lpf-s3-d1',
+        title: { id: 'Laci I — Parfum Kristal Mawar', en: 'Drawer I — Crystal Rose Perfume' },
+        fieldIds: ['drawer_1_photo', 'drawer_1_title', 'drawer_1_date', 'drawer_1_story'],
+      },
+      {
+        id: 'lpf-s3-d2',
+        title: { id: 'Laci II — Liontin Emas Enamel Pink', en: 'Drawer II — Blush Enamel Heart Locket' },
+        fieldIds: ['drawer_2_photo', 'drawer_2_title', 'drawer_2_date', 'drawer_2_story'],
+      },
+      {
+        id: 'lpf-s3-d3',
+        title: { id: 'Laci III — Jurnal Herbarium Bunga Kering', en: 'Drawer III — Pressed-Flower Journal' },
+        fieldIds: ['drawer_3_photo', 'drawer_3_title', 'drawer_3_date', 'drawer_3_story'],
+      },
+      {
+        id: 'lpf-s3-d4',
+        title: { id: 'Laci IV — Kamera Film Rose-Gold', en: 'Drawer IV — Rose-Gold Film Camera' },
+        fieldIds: ['drawer_4_photo', 'drawer_4_title', 'drawer_4_date', 'drawer_4_story'],
+      },
+      {
+        id: 'lpf-s3-d5',
+        title: { id: 'Laci V — Kotak Porselen Makaron Mawar', en: 'Drawer V — Porcelain Rose Macaron Tin' },
+        fieldIds: ['drawer_5_photo', 'drawer_5_title', 'drawer_5_date', 'drawer_5_story'],
+      },
+    ],
+  },
+  {
+    id: 'cloche',
+    pageNumber: 5,
+    title: { id: 'Scene 4: Kubah Kristal Mekar & 6 Foto', en: 'Scene 4: Blooming Cloche & 6 Photos' },
+    shortTitle: { id: 'Scene 4', en: 'Scene 4' },
+    subsections: [
+      {
+        id: 'lpf-s4-head',
+        title: { id: 'Judul & Petunjuk Kubah Kristal', en: 'Crystal Cloche Heading & Hint' },
+        fieldIds: ['cloche_section_title', 'cloche_section_subtitle'],
+      },
+      {
+        id: 'lpf-s4-p12',
+        title: { id: 'Foto Herbarium 1 & 2', en: 'Herbarium Photos 1 & 2' },
+        fieldIds: [
+          'cloche_1_photo',
+          'cloche_1_date',
+          'cloche_1_caption',
+          'cloche_2_photo',
+          'cloche_2_date',
+          'cloche_2_caption',
+        ],
+      },
+      {
+        id: 'lpf-s4-p34',
+        title: { id: 'Foto Herbarium 3 & 4', en: 'Herbarium Photos 3 & 4' },
+        fieldIds: [
+          'cloche_3_photo',
+          'cloche_3_date',
+          'cloche_3_caption',
+          'cloche_4_photo',
+          'cloche_4_date',
+          'cloche_4_caption',
+        ],
+      },
+      {
+        id: 'lpf-s4-p56',
+        title: { id: 'Foto Herbarium 5 & 6', en: 'Herbarium Photos 5 & 6' },
+        fieldIds: [
+          'cloche_5_photo',
+          'cloche_5_date',
+          'cloche_5_caption',
+          'cloche_6_photo',
+          'cloche_6_date',
+          'cloche_6_caption',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'clock',
+    pageNumber: 6,
+    title: { id: 'Scene 5: Jam Tanggal Jadian & Surat Utama', en: 'Scene 5: Anniversary Clock & Love Letter' },
+    shortTitle: { id: 'Scene 5', en: 'Scene 5' },
+    subsections: [
+      {
+        id: 'lpf-s5-clock',
+        title: { id: 'Tanggal Jadian & Penghitung Waktu', en: 'Anniversary Date & Live Counter' },
+        fieldIds: ['clock_section_title', 'anniversary_date', 'counter_heading'],
+      },
+      {
+        id: 'lpf-s5-letter',
+        title: { id: 'Surat Cinta Utama di Bawah Jam', en: 'Main Love Letter Below Clock' },
+        fieldIds: ['letter_greeting', 'letter_body'],
+      },
+    ],
+  },
+  {
+    id: 'bouquet',
+    pageNumber: 7,
+    title: { id: 'Scene 6: Meja Rangkai Buket & 5 Pesan Bunga', en: 'Scene 6: Bouquet Wrapping & 5 Stem Notes' },
+    shortTitle: { id: 'Scene 6', en: 'Scene 6' },
+    subsections: [
+      {
+        id: 'lpf-s6-head',
+        title: { id: 'Judul Meja Rangkai & Ucapan Valentine', en: 'Wrapping Table & Valentine Greeting' },
+        fieldIds: ['bouquet_section_title', 'bouquet_section_subtitle', 'valentine_greeting'],
+      },
+      {
+        id: 'lpf-s6-stems',
+        title: { id: '5 Pesan Rahasia pada Tiap Tangkai Buket', en: '5 Secret Love Notes on Bouquet Stems' },
+        fieldIds: ['stem_1_note', 'stem_2_note', 'stem_3_note', 'stem_4_note', 'stem_5_note'],
+      },
+    ],
+  },
+  {
+    id: 'finale',
+    pageNumber: 8,
+    title: { id: 'Scene 7: 3 Kartu Janji & Voucher Valentine', en: 'Scene 7: 3 Promise Cards & Date Voucher' },
+    shortTitle: { id: 'Scene 7', en: 'Scene 7' },
+    subsections: [
+      {
+        id: 'lpf-s7-promises',
+        title: { id: '3 Kartu Janji Gantung di Dahan Mawar', en: '3 Hanging Rose-Branch Promise Cards' },
+        fieldIds: [
+          'finale_section_title',
+          'promise_1_title',
+          'promise_1_body',
+          'promise_2_title',
+          'promise_2_body',
+          'promise_3_title',
+          'promise_3_body',
+        ],
+      },
+      {
+        id: 'lpf-s7-voucher',
+        title: { id: 'Kartu Voucher Kencan / Kejutan Valentine Berpita', en: 'Ribbon-Sealed Valentine Date / Gift Voucher' },
+        fieldIds: [
+          'voucher_ribbon_prompt',
+          'voucher_eyebrow',
+          'voucher_title',
+          'voucher_datetime',
+          'voucher_location',
+          'closing_signature',
+        ],
+      },
+    ],
+  },
+];
+
 export function getTemplateEditorPages(
   templateId: string,
   fields: TemplateField[]
@@ -830,6 +1058,7 @@ export function getTemplateEditorPages(
   if (templateId === 'sage-lily') return SAGE_LILY_PAGES;
   if (templateId === 'midnight-lantern-2627') return MIDNIGHT_LANTERN_PAGES;
   if (templateId === 'golden-odyssey') return GOLDEN_ODYSSEY_PAGES;
+  if (templateId === 'la-petite-fleuriste') return LA_PETITE_FLEURISTE_PAGES;
 
   return [
     {

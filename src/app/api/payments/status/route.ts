@@ -41,10 +41,32 @@ export async function GET(req: NextRequest) {
 
     const supabaseUrl = pick('NEXT_PUBLIC_SUPABASE_URL');
     const serviceRoleKey = pick('SUPABASE_SERVICE_ROLE_KEY');
+    const anonKey = pick('NEXT_PUBLIC_SUPABASE_ANON_KEY');
     const admin =
       supabaseUrl && serviceRoleKey ? createClient(supabaseUrl, serviceRoleKey) : null;
 
     let resolvedSiteId = siteId;
+
+    // Fallback check via public RLS ('published' sites are readable by anon) when service_role is absent locally
+    if (!admin && supabaseUrl && anonKey && siteId) {
+      const anonClient = createClient(supabaseUrl, anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: pubSite } = await anonClient
+        .from('sites')
+        .select('id, status')
+        .eq('id', siteId)
+        .eq('status', 'published')
+        .maybeSingle();
+      if (pubSite?.status === 'published') {
+        return NextResponse.json({
+          orderId: orderId || null,
+          status: 'paid',
+          transactionStatus: 'settled',
+          source: 'supabase_published',
+        });
+      }
+    }
 
     // 1. Authoritative Supabase check (handles Admin ACC & already-processed webhooks)
     if (admin) {

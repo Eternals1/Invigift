@@ -1,0 +1,237 @@
+{
+  "templateId": "la-petite-fleuriste",
+  "opening": {
+    "atelierLabel": "LA PETITE FLEURISTE • ÉDITION SAINT-VALENTIN",
+    "recipientName": "Clarissa",
+    "senderName": "Reyhan",
+    "monogram": "C & R",
+    "doorHeadline": "Sebuah Buket yang Mekar dari Cerita Kita",
+    "doorSubtitle": "Usap embun pagi pada kaca pintu, lalu melangkahlah ke dalam atelier kecil ini",
+    "doorCta": "Masuk ke Atelier",
+    "welcomeEyebrow": "SELAMAT DATANG DI ATELIER KITA",
+    "welcomeTitle": "Untukmu, di Hari Kasih Sayang",
+    "welcomeQuote": "Setiap kelopak di ruangan ini menyimpan satu alasan mengapa hari-hariku terasa jauh lebih hangat dan utuh sejak ada kamu."
+  },
+  "musicBox": {
+    "sectionEyebrow": "TANGKAI PERTAMA • NADA YANG TERSIMPAN",
+    "sectionTitle": "La Boîte à Musique",
+    "sectionSubtitle": "Putar lima piringan resin kelopak mawar ini—masing-masing menyimpan melodi yang selalu membawaku pulang kepadamu.",
+    "songs": [
+      {
+        "id": "s1",
+        "title": "Until I Found You",
+        "singer": "Stephen Sanchez",
+        "memoryNote": "Lagu yang selalu mengingatkanku pada tatapan pertamamu",
+        "coverImage": "https://i.ytimg.com/vi/GxldQ9eX2wo/hqdefault.jpg",
+        "audioUrl": "yt:GxldQ9eX2wo",
+        "startTimeSec": 32
+      },
+      {
+        "id": "s2",
+        "title": "Golden Hour",
+        "singer": "JVKE",
+        "memoryNote": "Seperti warna langit sore setiap kali kita jalan berdua",
+        "coverImage": "https://i.ytimg.com/vi/jYEp86vn9EM/hqdefault.jpg",
+        "audioUrl": "yt:jYEp86vn9EM",
+        "startTimeSec": 38
+      },
+      {
+        "id": "s3",
+        "title": "A Thousand Years",
+        "singer": "Christina Perri",
+        "memoryNote": "Untuk kesabaran dan ketulusan yang kita rawat pelan-pelan",
+        "coverImage": "https://i.ytimg.com/vi/rtOvBOTyX00/hqdefault.jpg",
+        "audioUrl": "yt:rtOvBOTyX00",
+        "startTimeSec": 48
+      },
+      {
+        "id": "s4",
+        "title": "Perfect",
+        "singer": "Ed Sheeran",
+        "memoryNote": "Melodi untuk malam tenang saat dunia terasa milik berdua",
+        "coverImage": "https://i.ytimg.com/vi/2Vv-BfVoq4g/hqdefault.jpg",
+        "audioUrl": "yt:2Vv-BfVoq4g",
+        "startTimeSec": 20
+      },
+      {
+        "id": "s5",
+        "title": "I See The Light",
+        "singer": "Mandy Moore & Zachary Levi",
+        "memoryNote": "Karena bersamamu, segala arah masa depan tampak terang",
+        "coverImage": "https://i.ytimg.com/vi/hYbHzzWmKUs/hqdefault.jpg",
+        "audioUrl": "yt:hYbHzzWmKUs",
+        "startTimeSec": 42
+      }
+    ]
+  },
+  "herbariumCabinet": {
+    "sectionEyebrow": "TANGKAI KEDUA • LACI KENANGAN",
+    "sectionTitle": "Le Cabinet d'Herbier",
+    "sectionSubtitle": "Ketuk dua kali secara berurutan pada laci yang berpendar untuk membuka lima benda kecil yang merekam perjalanan kita.",
+    "drawers": [
+      {
+        "id": "d1",
+        "roman": "I",
+        "artifactLabel": "Eau de Rose",
+        "title": "Kesan Pertama yang Tertinggal",
+        "date": "14 Februari 2024",
+        "story": "Aku masih ingat betapa gugup sekaligus nyamannya percakapan pertama kita—seolah kita sudah saling mengenal jauh sebelum hari itu tiba.",
+        "photoUrl": ""
+      },
+      {
+        "id": "d2",
+        "roman": "II",
+        "artifactLabel": "Médaillon Doré",
+        "title": "Tawa Kecil yang Paling Aku Rindukan",
+        "date": "28 April 2024",
+        "story": "Ada cara khas saat kamu tertawa lepas karena hal sederhana, dan sejak saat itu aku selalu ingin menjadi alasan di balik senyum itu.",
+        "photoUrl": ""
+      },
+      {
+        "id": "d3",
+        "roman": "III",
+        "artifactLabel": "Carnet d'Herbier",
+        "title": "Sore Panjang Tanpa Ingin Pulang",
+        "date": "19 Juli 2024",
+        "story": "Berjam-jam terasa seperti beberapa menit saja. Kita bercerita tentang banyak hal tanpa pernah kehabisan rasa hangat.",
+        "photoUrl": ""
+      },
+      {
+        "id": "d4",
+        "roman": "IV",
+        "artifactLabel": "Chambre Rosée",
+        "title": "Potret Favorit di Sudut Kota",
+        "date": "06 Oktober 2024",
+        "story": "Dari sekian banyak tempat yang kita singgahi, momen ketika kamu menoleh sambil tersenyum tetap menjadi bingkai favoritku.",
+        "photoUrl": ""
+      },
+      {
+        "id": "d5",
+        "roman": "V",
+        "artifactLabel": "Douceur de Paris",
+        "title": "Manisnya Hari-Hari Sederhana",
+        "date": "21 Desember 2024",
+        "story": "Tidak perlu hari besar untuk merasa bahagia; duduk menikmati makanan favorit bersamamu sudah lebih dari cukup.",
+        "photoUrl": ""
+      }
+    ]
+  },
+  "crystalCloche": {
+    "sectionEyebrow": "TANGKAI KETIGA • KELOPAK YANG MEKAR",
+    "sectionTitle": "La Serre de Cristal",
+    "sectionSubtitle": "Teteskan embun empat kali pada kubah kristal hingga kuncup peony mekar sempurna dan menyingkap lembaran foto kita.",
+    "photos": [
+      {
+        "id": "p1",
+        "photoUrl": "",
+        "date": "Musim Semi",
+        "caption": "Langkah awal dari ribuan cerita baik setelahnya."
+      },
+      {
+        "id": "p2",
+        "photoUrl": "",
+        "date": "Sore Teduh",
+        "caption": "Langit merah muda dan tanganmu yang hangat."
+      },
+      {
+        "id": "p3",
+        "photoUrl": "",
+        "date": "Akhir Pekan",
+        "caption": "Sudut kafe kecil yang menjadi saksi obrolan panjang kita."
+      },
+      {
+        "id": "p4",
+        "photoUrl": "",
+        "date": "Malam Hujan",
+        "caption": "Berteduh bersama sambil menertawakan rencana yang berubah."
+      },
+      {
+        "id": "p5",
+        "photoUrl": "",
+        "date": "Perjalanan Kita",
+        "caption": "Menjelajah tempat baru dengan rasa tenang di sisimu."
+      },
+      {
+        "id": "p6",
+        "photoUrl": "",
+        "date": "Hari Ini",
+        "caption": "Masih jatuh cinta pada orang yang sama, setiap harinya."
+      }
+    ]
+  },
+  "loveClock": {
+    "sectionEyebrow": "TANGKAI KEEMPAT • WAKTU BERSAMAMU",
+    "sectionTitle": "L'Horloge des Saisons",
+    "anniversaryDate": "2024-02-14",
+    "counterHeading": "Kita Telah Tumbuh & Mekar Bersama Selama",
+    "letterGreeting": "Untukmu yang selalu menjadi rumah paling teduh,",
+    "letterBody": "Waktu tidak pernah terasa terburu-buru saat aku menghabiskannya bersamamu. Terima kasih telah hadir dengan kesabaran, kelembutan, dan cara mencintai yang membuatku selalu ingin tumbuh menjadi pribadi yang lebih baik di sampingmu."
+  },
+  "bouquetTable": {
+    "sectionEyebrow": "PUNCAK RANGKAIAN • LIMA TANGKAI KITA",
+    "sectionTitle": "La Table du Fleuriste",
+    "sectionSubtitle": "Kelima bunga telah berkumpul di atas kertas linen. Tarik pita satin merah muda untuk mengikat buket Valentine milikmu, lalu sentuh tiap bunganya.",
+    "valentineGreeting": "Happy Valentine's Day, My Dearest",
+    "stems": [
+      {
+        "id": "stem1",
+        "flowerName": "Sarah Bernhardt Peony",
+        "meaning": "Ketulusan & Kehangatan",
+        "note": "Terima kasih karena selalu menyambutku dengan hati yang paling hangat, bahkan di hari-hariku yang paling lelah."
+      },
+      {
+        "id": "stem2",
+        "flowerName": "Pink Garden Ranunculus",
+        "meaning": "Pesona yang Tak Pernah Pudar",
+        "note": "Aku mengagumi caramu memperhatikan hal-hal kecil yang sering luput dari mata orang lain."
+      },
+      {
+        "id": "stem3",
+        "flowerName": "French Parrot Tulip",
+        "meaning": "Cinta yang Tumbuh Berani",
+        "note": "Bersamamu aku belajar bahwa cinta terbaik adalah yang membuat kita sama-sama merasa aman menjadi diri sendiri."
+      },
+      {
+        "id": "stem4",
+        "flowerName": "Juliet David Austin Rose",
+        "meaning": "Kesetiaan Setiap Musim",
+        "note": "Setiap hari sejak tanggal kita memulai semuanya adalah halaman yang tidak akan pernah ingin kutukar."
+      },
+      {
+        "id": "stem5",
+        "flowerName": "Sweet Pea & Lily of the Valley",
+        "meaning": "Kebahagiaan Masa Depan",
+        "note": "Masih begitu banyak musim, kota, dan mimpi indah yang tidak sabar kujalani bersamamu."
+      }
+    ]
+  },
+  "finale": {
+    "sectionEyebrow": "JANJI & KEJUTAN PENUTUP",
+    "sectionTitle": "Les Rubans de Promesse",
+    "promiseCards": [
+      {
+        "id": "h1",
+        "title": "Janji Mendengar",
+        "body": "Selalu menjadi tempat pertama yang siap mendengarkan cerita, tawa, maupun keluh kesahmu tanpa menghakimi."
+      },
+      {
+        "id": "h2",
+        "title": "Janji Bertumbuh",
+        "body": "Terus merayakan langkah-langkah kecil kita dan saling menguatkan dalam setiap musim kehidupan."
+      },
+      {
+        "id": "h3",
+        "title": "Janji Pulang",
+        "body": "Sejauh apa pun kesibukan membawa kita melangkah, hatiku akan selalu memilih pulang kepadamu."
+      }
+    ],
+    "voucher": {
+      "ribbonPrompt": "Lepas Pita Kejutan Valentine",
+      "eyebrow": "INVITATION DE SAINT-VALENTIN",
+      "title": "Romantic Candlelight Dinner & Fresh Bouquet",
+      "dateTime": "14 Februari • 19:30 WIB",
+      "locationNote": "Dresscode: Sentuhan Blush Pink atau Cream — Aku jemput tepat waktu.",
+      "closingSignature": "Dengan seluruh cintaku, Reyhan"
+    }
+  }
+}

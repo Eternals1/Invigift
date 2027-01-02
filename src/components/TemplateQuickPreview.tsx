@@ -589,6 +589,81 @@ export default function TemplateQuickPreview({
     );
   }
 
+  if (template.id === 'la-petite-fleuriste') {
+    const sampleRecipient = recipientName || 'Clarissa';
+    const lpfAssets = '/templates/la-petite-fleuriste/assets';
+
+    return (
+      <div className={`${stageClass} ${styles.fleuristeStageBg}`}>
+        <img
+          src={`${lpfAssets}/atelier-morning-bg.webp`}
+          alt=""
+          aria-hidden="true"
+          className={styles.fleuristeBgImg}
+        />
+        <div className={styles.fleuristeSunHalo} aria-hidden="true" />
+
+        <img
+          src={`${lpfAssets}/scalloped-crest-banner.webp`}
+          alt=""
+          aria-hidden="true"
+          className={styles.fleuristeTopCrest}
+        />
+
+        <img
+          src={`${lpfAssets}/stem-1-peony.webp`}
+          alt=""
+          aria-hidden="true"
+          className={styles.fleuristePeonyLeft}
+        />
+        <img
+          src={`${lpfAssets}/stem-4-juliet-rose.webp`}
+          alt=""
+          aria-hidden="true"
+          className={styles.fleuristeRoseRight}
+        />
+
+        <div className={styles.fleuristePlaqueCard}>
+          <p className={styles.fleuristeKicker}>LA PETITE FLEURISTE</p>
+          <p className={styles.fleuristePour}>
+            {language === 'id' ? 'Khusus Untuk' : 'Prepared For'} {sampleRecipient}
+          </p>
+          {!compact && (
+            <p className={styles.fleuristeTagline}>
+              {language === 'id'
+                ? '5 Tangkai Cerita & Buket Pita Satin'
+                : '5 Botanical Stems & Satin Bouquet'}
+            </p>
+          )}
+          <div className={styles.fleuristeCtaPill}>
+            <img
+              src={`${lpfAssets}/wax-seal-rose.webp`}
+              alt=""
+              aria-hidden="true"
+              className={styles.fleuristeCtaSeal}
+            />
+            <span className={styles.fleuristeCtaText}>
+              {language === 'id' ? 'Masuk ke Atelier' : 'Enter Atelier'}
+            </span>
+          </div>
+        </div>
+
+        <img
+          src={`${lpfAssets}/blush-envelope-front.webp`}
+          alt=""
+          aria-hidden="true"
+          className={styles.fleuristeBasinBottom}
+        />
+        <img
+          src={`${lpfAssets}/bouquet-satin-bow.webp`}
+          alt=""
+          aria-hidden="true"
+          className={styles.fleuristePreviewBow}
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       className={stageClass}

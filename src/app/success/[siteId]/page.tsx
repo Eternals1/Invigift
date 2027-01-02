@@ -17,7 +17,7 @@ import * as storage from '@/lib/storage';
 import { getDisplaySitePath, getPublicSiteUrl } from '@/lib/siteUrl';
 import { formatDisplayInvoiceId } from '@/lib/mayar';
 import { getSupportWhatsAppUrl } from '@/lib/merchantInfo';
-import { downloadShapedQrPng } from '@/lib/shapedQr';
+import { downloadPartnerGreetingCardPng, downloadShapedQrPng } from '@/lib/shapedQr';
 import ShapedQrCode from '@/components/ShapedQrCode';
 import type { Payment, Site } from '@/types';
 import styles from './success.module.css';
@@ -26,7 +26,7 @@ function SuccessInner({ siteId }: { siteId: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const orderIdParam = searchParams.get('order_id');
-  const { user, language } = useAuth();
+  const { user, partner, language } = useAuth();
   const tr = (id: string, en: string) => (language === 'id' ? id : en);
 
   const [site, setSite] = useState<Site | null>(null);
@@ -152,7 +152,7 @@ function SuccessInner({ siteId }: { siteId: string }) {
     return () => window.clearInterval(interval);
   }, [paymentState, site, orderIdParam, payment?.id, verifyPaymentStatus]);
 
-  const siteUrl = site ? getPublicSiteUrl(site.slug) : '';
+  const siteUrl = site ? getPublicSiteUrl(site.slug, { isPartner: Boolean(partner) }) : '';
 
   const handleCopy = () => {
     navigator.clipboard.writeText(siteUrl).then(() => {
@@ -170,9 +170,30 @@ function SuccessInner({ siteId }: { siteId: string }) {
         foreground: site.qrConfig?.foreground || '#141416',
         background: site.qrConfig?.background || '#FFFFFF',
       },
-      `qr-${site.slug || 'invigift'}.png`,
+      `qr-${site.slug || 'gift'}.png`,
       600
     );
+  };
+
+  const handleDownloadPrintCard = () => {
+    if (!site) return;
+    const recipient = String(
+      site.customization?.recipient_name ||
+        (site.customization?.bride_nickname && site.customization?.groom_nickname
+          ? `${site.customization.bride_nickname} & ${site.customization.groom_nickname}`
+          : '')
+    ).trim();
+    void downloadPartnerGreetingCardPng({
+      qr: {
+        data: siteUrl,
+        shape: site.qrConfig?.shape || 'rounded',
+        foreground: site.qrConfig?.foreground || '#141416',
+        background: site.qrConfig?.background || '#FFFFFF',
+      },
+      shopName: partner?.shopName || '',
+      recipientName: recipient,
+      fileName: `kartu-qr-${site.slug || 'gift'}.png`,
+    });
   };
 
   if (!site || paymentState === 'checking') {
@@ -341,9 +362,13 @@ function SuccessInner({ siteId }: { siteId: string }) {
           </div>
 
           <div className={styles.qrBtnRow}>
-            <button type="button" onClick={handleDownloadQr} className={styles.btnPrimary}>
+            <button type="button" onClick={handleDownloadPrintCard} className={styles.btnPrimary}>
               <Download size={15} strokeWidth={1.75} />
-              <span>{tr('Unduh QR Code', 'Download QR Code')}</span>
+              <span>{tr('Unduh Kartu Siap Cetak', 'Download Print Card')}</span>
+            </button>
+            <button type="button" onClick={handleDownloadQr} className={styles.btnOutline}>
+              <Download size={15} strokeWidth={1.75} />
+              <span>{tr('QR Polos (PNG)', 'Plain QR (PNG)')}</span>
             </button>
             <a href={whatsappUrl} target="_blank" rel="noreferrer" className={styles.btnWhatsApp}>
               <Share2 size={15} strokeWidth={1.75} />

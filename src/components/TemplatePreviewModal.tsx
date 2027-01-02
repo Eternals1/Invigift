@@ -12,6 +12,7 @@ const LIVE_DEMO_ROUTES: Record<string, string> = {
   'sage-lily': '/demo/sage-lily',
   'midnight-lantern-2627': '/demo/midnight-lantern-2627',
   'golden-odyssey': '/demo/golden-odyssey',
+  'la-petite-fleuriste': '/demo/la-petite-fleuriste',
 };
 
 export const TEMPLATE_CATEGORY_LABELS: Record<
@@ -29,6 +30,11 @@ interface TemplatePreviewModalProps {
   language: 'id' | 'en';
   onClose: () => void;
   onSelectTemplate: (templateId: string) => void;
+  effectivePrice?: number;
+  originalRetailPrice?: number;
+  isPartnerPrice?: boolean;
+  hidePrice?: boolean;
+  ctaLabel?: string;
 }
 
 const formatIdr = (price: number) =>
@@ -44,6 +50,11 @@ export default function TemplatePreviewModal({
   language,
   onClose,
   onSelectTemplate,
+  effectivePrice,
+  originalRetailPrice,
+  isPartnerPrice = false,
+  hidePrice = false,
+  ctaLabel,
 }: TemplatePreviewModalProps) {
   const tr = (id: string, en: string) => (language === 'id' ? id : en);
 
@@ -107,17 +118,40 @@ export default function TemplatePreviewModal({
           </div>
 
           <div className={styles.actionBlock}>
-            <div className={styles.priceRow}>
-              <span className={styles.priceLabel}>{tr('Harga', 'Price')}</span>
-              <span className={styles.priceValue}>{formatIdr(template.price)}</span>
-            </div>
+            {!hidePrice && (
+              <div className={styles.priceRow}>
+                <span className={styles.priceLabel}>
+                  {isPartnerPrice
+                    ? tr('Harga Mitra', 'Partner Price')
+                    : tr('Harga', 'Price')}
+                </span>
+                <span className={styles.priceValue}>
+                  {originalRetailPrice &&
+                    effectivePrice !== undefined &&
+                    originalRetailPrice > effectivePrice && (
+                      <span
+                        style={{
+                          textDecoration: 'line-through',
+                          opacity: 0.55,
+                          fontSize: '0.84em',
+                          marginRight: '0.45rem',
+                          fontWeight: 500,
+                        }}
+                      >
+                        {formatIdr(originalRetailPrice)}
+                      </span>
+                    )}
+                  {formatIdr(effectivePrice ?? template.price)}
+                </span>
+              </div>
+            )}
 
             <button
               type="button"
               className={styles.customizeBtn}
               onClick={() => onSelectTemplate(template.id)}
             >
-              {tr('Kustomisasi Template Ini', 'Customize this template')}
+              {ctaLabel || tr('Kustomisasi Template Ini', 'Customize this template')}
             </button>
 
             {LIVE_DEMO_ROUTES[template.id] && (

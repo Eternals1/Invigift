@@ -4,42 +4,97 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  CheckCircle2,
   ClipboardList,
   Copy,
   CreditCard,
   Download,
   ExternalLink,
   Eye,
+  Gift,
+  Link2,
+  MessageCircle,
   Pencil,
   Plus,
   QrCode,
   Receipt,
   Search,
+  Settings,
   Share2,
+  Store,
   Trash2,
   UserPlus,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import * as storage from '@/lib/storage';
+import {
+  createCustomerOrderLink,
+  fetchMyPartnerOrders,
+  updateMyPartnerSettings,
+} from '@/lib/partners';
 import { getTemplateById } from '@/data/templates';
-import { getDisplaySitePath, getPublicSiteUrl } from '@/lib/siteUrl';
-import { downloadShapedQrPng } from '@/lib/shapedQr';
+import {
+  getDisplaySitePath,
+  getPartnerOrderUrl,
+  getPublicSiteUrl,
+} from '@/lib/siteUrl';
+import {
+  downloadPartnerGreetingCardPng,
+  downloadShapedQrPng,
+} from '@/lib/shapedQr';
 import ShapedQrCode from '@/components/ShapedQrCode';
-import type { RsvpAttendanceStatus, Site, SiteRsvp } from '@/types';
+import type {
+  PartnerOrder,
+  PartnerProfile,
+  RsvpAttendanceStatus,
+  Site,
+  SiteRsvp,
+} from '@/types';
 import styles from './dashboard.module.css';
+
+const formatRp = (n: number) =>
+  new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+  }).format(n);
 
 function QrModal({
   site,
+  partner,
   onClose,
   tr,
 }: {
   site: Site;
+  partner: PartnerProfile | null;
   onClose: () => void;
   tr: (id: string, en: string) => string;
 }) {
   const [copied, setCopied] = useState(false);
-  const url = getPublicSiteUrl(site.slug);
+  const [cardShopName, setCardShopName] = useState(partner?.shopName || '');
+  const url = getPublicSiteUrl(site.slug, { isPartner: Boolean(partner) });
+
+  const recipientLabel = String(
+    site.customization?.recipient_name ||
+      (site.customization?.bride_nickname && site.customization?.groom_nickname
+        ? `${site.customization.bride_nickname} & ${site.customization.groom_nickname}`
+        : '')
+  ).trim();
+
+  const handleDownloadCard = () => {
+    void downloadPartnerGreetingCardPng({
+      qr: {
+        data: url,
+        shape: site.qrConfig?.shape || 'rounded',
+        foreground: site.qrConfig?.foreground || '#141416',
+        background: site.qrConfig?.background || '#FFFFFF',
+      },
+      shopName: cardShopName.trim(),
+      recipientName: recipientLabel,
+      fileName: `kartu-qr-${site.slug}.png`,
+    });
+  };
 
   const handleDownload = () => {
     void downloadShapedQrPng(
@@ -72,7 +127,7 @@ function QrModal({
     <div className={styles.modalOverlay} onClick={onClose}>
       <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
         <div className={styles.modalHeader}>
-          <h3 className={styles.modalTitle}>{tr('QR Code & Tautan', 'QR Code & Share Link')}</h3>
+          <h3 className={styles.modalTitle}>{tr('QR Code & Kartu Siap Cetak', 'QR Code & Print Card')}</h3>
           <button type="button" className={styles.modalClose} onClick={onClose} aria-label="Close">
             <X size={16} strokeWidth={1.75} />
           </button>
@@ -84,7 +139,7 @@ function QrModal({
             shape={site.qrConfig?.shape || 'rounded'}
             foreground={site.qrConfig?.foreground || '#141416'}
             background={site.qrConfig?.background || '#FFFFFF'}
-            size={220}
+            size={210}
             alt={`QR ${site.slug}`}
           />
         </div>
@@ -95,21 +150,59 @@ function QrModal({
             color: 'var(--text-secondary)',
             wordBreak: 'break-all',
             textAlign: 'center',
-            marginBottom: '1rem',
+            marginBottom: '0.85rem',
           }}
         >
           {url}
         </p>
 
+        <div style={{ marginBottom: '0.9rem' }}>
+          <label
+            style={{
+              display: 'block',
+              fontSize: '0.75rem',
+              fontWeight: 600,
+              color: 'var(--text-secondary)',
+              marginBottom: '0.3rem',
+            }}
+          >
+            {tr('Nama Toko / Pengirim di Kartu Cetak (Opsional)', 'Store / Sender Signature on Print Card')}
+          </label>
+          <input
+            type="text"
+            value={cardShopName}
+            onChange={(e) => setCardShopName(e.target.value)}
+            placeholder={tr('Contoh: Aulia Flogift', 'e.g. Aulia Flogift')}
+            style={{
+              width: '100%',
+              padding: '0.55rem 0.78rem',
+              borderRadius: 'var(--radius-sm, 8px)',
+              border: '1px solid var(--border-strong)',
+              background: 'var(--bg-dark)',
+              color: 'var(--text-primary)',
+              fontSize: '0.82rem',
+            }}
+          />
+        </div>
+
         <div className={styles.modalBtnStack}>
           <button
             type="button"
-            onClick={handleDownload}
+            onClick={handleDownloadCard}
             className={`${styles.btnAction} ${styles.btnPayAction}`}
             style={{ padding: '0.68rem' }}
           >
             <Download size={15} strokeWidth={1.75} />
-            <span>{tr('Unduh QR Code (PNG)', 'Download QR Code (PNG)')}</span>
+            <span>{tr('Unduh Kartu Ucapan QR Siap Cetak (PNG)', 'Download Print-Ready QR Card (PNG)')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleDownload}
+            className={styles.btnAction}
+            style={{ padding: '0.68rem' }}
+          >
+            <QrCode size={15} strokeWidth={1.75} />
+            <span>{tr('Unduh QR Code Polos (PNG)', 'Download Plain QR Code (PNG)')}</span>
           </button>
           <button
             type="button"
@@ -501,13 +594,29 @@ function AttendanceModal({
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { user, loading, language } = useAuth();
+  const { user, partner, refreshPartner, loading, language } = useAuth();
   const [sites, setSites] = useState<Site[]>([]);
+  const [partnerOrders, setPartnerOrders] = useState<PartnerOrder[]>([]);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [qrSite, setQrSite] = useState<Site | null>(null);
   const [attendanceSite, setAttendanceSite] = useState<Site | null>(null);
   const [rsvpCounts, setRsvpCounts] = useState<Record<string, number>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedOrderToken, setCopiedOrderToken] = useState<string | null>(null);
+
+  // Partner customer link generator modal state
+  const [showCreateLinkModal, setShowCreateLinkModal] = useState(false);
+  const [customerLabelInput, setCustomerLabelInput] = useState('');
+  const [creatingLink, setCreatingLink] = useState(false);
+  const [createdOrderResult, setCreatedOrderResult] = useState<PartnerOrder | null>(null);
+  const [copiedCreatedMode, setCopiedCreatedMode] = useState<'url' | 'wa' | null>(null);
+  const [partnerError, setPartnerError] = useState<string | null>(null);
+
+  // Partner shop & WhatsApp settings modal state
+  const [showPartnerSettings, setShowPartnerSettings] = useState(false);
+  const [shopNameInput, setShopNameInput] = useState('');
+  const [shopWaInput, setShopWaInput] = useState('');
+  const [savingPartnerSettings, setSavingPartnerSettings] = useState(false);
 
   const tr = (id: string, en: string) => (language === 'id' ? id : en);
 
@@ -527,6 +636,26 @@ export default function DashboardPage() {
       });
     }
   }, [user]);
+
+  useEffect(() => {
+    if (!user || !partner) {
+      setPartnerOrders([]);
+      return;
+    }
+    setShopNameInput(partner.shopName);
+    setShopWaInput(partner.whatsapp || '');
+    fetchMyPartnerOrders(user.id).then((orders) => {
+      setPartnerOrders(orders);
+    });
+  }, [user, partner]);
+
+  const partnerOrdersBySiteId = useMemo(() => {
+    const map: Record<string, PartnerOrder> = {};
+    for (const o of partnerOrders) {
+      map[o.siteId] = o;
+    }
+    return map;
+  }, [partnerOrders]);
 
   // Prefetch RSVP counts for wedding sites so badge displays immediately on dashboard cards
   useEffect(() => {
@@ -574,14 +703,82 @@ export default function DashboardPage() {
   const handleDelete = (id: string) => {
     storage.deleteSite(id);
     setSites((prev) => prev.filter((s) => s.id !== id));
+    setPartnerOrders((prev) => prev.filter((o) => o.siteId !== id));
     setDeleteConfirm(null);
   };
 
   const handleCopySlug = (site: Site) => {
-    navigator.clipboard.writeText(getPublicSiteUrl(site.slug)).then(() => {
-      setCopiedId(site.id);
-      setTimeout(() => setCopiedId(null), 1800);
+    navigator.clipboard
+      .writeText(getPublicSiteUrl(site.slug, { isPartner: Boolean(partner) }))
+      .then(() => {
+        setCopiedId(site.id);
+        setTimeout(() => setCopiedId(null), 1800);
+      });
+  };
+
+  const buildCustomerWhatsAppShareText = (order: PartnerOrder) => {
+    const orderUrl = getPartnerOrderUrl(order.token);
+    const shop = partner?.shopName || 'Toko Kami';
+    const buyer = order.customerLabel ? ` (${order.customerLabel})` : '';
+    return tr(
+      `Halo Kak! Berikut tautan khusus dari ${shop} untuk memilih desain template serta mengisi foto, musik, dan ucapan kartu digital pesanan Anda${buyer}:\n\n${orderUrl}\n\nCatatan: Tidak perlu daftar/login akun. Setelah selesai mengisi dan klik Simpan/Kirim, kabari kami kembali ya Kak agar segera kami aktifkan dan cetak QR Code-nya. Terima kasih!`,
+      `Hi! Here is your personal link from ${shop} to choose a template and fill in photos, music, and wishes for your digital card${buyer}:\n\n${orderUrl}\n\nNo account sign-up required. Once you save & submit, let us know so we can activate and print your QR card!`
+    );
+  };
+
+  const handleCopyOrderLink = (order: PartnerOrder) => {
+    navigator.clipboard.writeText(getPartnerOrderUrl(order.token)).then(() => {
+      setCopiedOrderToken(order.token);
+      setTimeout(() => setCopiedOrderToken(null), 2000);
     });
+  };
+
+  const handleCreateCustomerLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !partner) return;
+    setCreatingLink(true);
+    setPartnerError(null);
+    try {
+      const res = await createCustomerOrderLink({
+        customerLabel: customerLabelInput.trim() || 'Pesanan Customer',
+        defaultTemplateId: 'la-petite-fleuriste',
+        partner,
+        userId: user.id,
+      });
+
+      if (!res.ok || !res.order) {
+        setPartnerError(res.error || tr('Gagal membuat tautan customer.', 'Failed to create customer link.'));
+        return;
+      }
+
+      setCreatedOrderResult(res.order);
+      setPartnerOrders((prev) => [res.order!, ...prev]);
+      if (storage.isCloud()) {
+        const refreshedSites = await storage.syncUserSitesFromCloud(user.id);
+        setSites(refreshedSites);
+      } else {
+        setSites(storage.getUserSites(user.id));
+      }
+    } finally {
+      setCreatingLink(false);
+    }
+  };
+
+  const handleSavePartnerSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingPartnerSettings(true);
+    setPartnerError(null);
+    try {
+      const res = await updateMyPartnerSettings(shopNameInput, shopWaInput);
+      if (!res.ok) {
+        setPartnerError(res.error || 'Gagal menyimpan pengaturan toko.');
+        return;
+      }
+      await refreshPartner();
+      setShowPartnerSettings(false);
+    } finally {
+      setSavingPartnerSettings(false);
+    }
   };
 
   const handleCountChange = (siteId: string, nextCount: number) => {
@@ -590,6 +787,10 @@ export default function DashboardPage() {
 
   const publishedCount = sites.filter((s) => s.status === 'published').length;
   const totalViews = sites.reduce((acc, site) => acc + (site.views || 0), 0);
+  const submittedCustomerOrdersCount = partnerOrders.filter((o) => {
+    const linkedSite = sites.find((s) => s.id === o.siteId);
+    return o.status === 'submitted' && linkedSite && linkedSite.status !== 'published';
+  }).length;
 
   return (
     <div className={styles.page}>
@@ -631,6 +832,185 @@ export default function DashboardPage() {
           </div>
         </section>
 
+        {partner && (
+          <section
+            aria-label="Partner B2B Panel"
+            style={{
+              background: 'var(--bg-card)',
+              border: '1.5px solid var(--primary)',
+              borderRadius: 'var(--radius-md)',
+              padding: '1.35rem 1.5rem',
+              marginBottom: '2.25rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1.1rem',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                flexWrap: 'wrap',
+                gap: '1rem',
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.42rem',
+                    padding: '0.24rem 0.65rem',
+                    borderRadius: 999,
+                    background: 'var(--primary-soft)',
+                    color: 'var(--primary)',
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.03em',
+                    marginBottom: '0.5rem',
+                  }}
+                >
+                  <Store size={13} strokeWidth={2} />
+                  <span>PANEL MITRA RESMI · {partner.shopName.toUpperCase()}</span>
+                </div>
+                <h2
+                  style={{
+                    fontFamily: 'var(--font-serif)',
+                    fontSize: '1.35rem',
+                    fontWeight: 500,
+                    margin: '0 0 0.25rem',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  {tr(
+                    'Buat Kartu Digital untuk Pembeli Buket Anda',
+                    'Create Digital Gift Cards for Your Customers'
+                  )}
+                </h2>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: 'var(--text-body-sm)',
+                    color: 'var(--text-secondary)',
+                    maxWidth: 640,
+                    lineHeight: 1.55,
+                  }}
+                >
+                  {tr(
+                    'Kirim tautan khusus tanpa harga & tanpa login agar customer mengisi sendiri, atau kerjakan langsung oleh admin toko.',
+                    'Send a price-free, no-login link for your customer to fill in themselves, or build it directly as store admin.'
+                  )}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShopNameInput(partner.shopName);
+                  setShopWaInput(partner.whatsapp || '');
+                  setPartnerError(null);
+                  setShowPartnerSettings(true);
+                }}
+                className={styles.btnSecondary}
+                style={{ padding: '0.55rem 0.9rem' }}
+              >
+                <Settings size={14} strokeWidth={1.85} />
+                <span>{tr('Nama Toko & WA', 'Store & WhatsApp')}</span>
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                gap: '0.75rem',
+              }}
+            >
+              <div
+                style={{
+                  padding: '0.8rem 1rem',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--bg-dark)',
+                  border: '1px solid var(--border)',
+                }}
+              >
+                <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>
+                  {tr('Harga Modal Mitra', 'Partner Unit Rate')}
+                </div>
+                <div style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--primary)' }}>
+                  {formatRp(partner.partnerPrice)}{' '}
+                  <span
+                    style={{
+                      fontSize: '0.76rem',
+                      color: 'var(--text-muted)',
+                      textDecoration: 'line-through',
+                      fontWeight: 500,
+                    }}
+                  >
+                    Rp 38.000
+                  </span>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  padding: '0.8rem 1rem',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--bg-dark)',
+                  border: '1px solid var(--border)',
+                }}
+              >
+                <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>
+                  {tr('Kuota Gratis (Trial)', 'Free Trial Credits')}
+                </div>
+                <div style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  {partner.freeCredits} {tr('slot gratis', 'free slots')}
+                </div>
+              </div>
+
+              <div
+                style={{
+                  padding: '0.8rem 1rem',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--bg-dark)',
+                  border: '1px solid var(--border)',
+                }}
+              >
+                <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>
+                  {tr('Siap Diaktifkan (Diisi Customer)', 'Filled by Customer')}
+                </div>
+                <div style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  {submittedCustomerOrdersCount} {tr('pesanan', 'orders')}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomerLabelInput('');
+                  setCreatedOrderResult(null);
+                  setCopiedCreatedMode(null);
+                  setPartnerError(null);
+                  setShowCreateLinkModal(true);
+                }}
+                className={styles.btnCreate}
+                style={{ padding: '0.76rem 1.25rem' }}
+              >
+                <Link2 size={16} strokeWidth={2} />
+                <span>{tr('Buat Link Isi Sendiri (Untuk Customer)', 'Create Self-Fill Link for Customer')}</span>
+              </button>
+
+              <Link href="/catalog" className={styles.btnSecondary} style={{ padding: '0.76rem 1.15rem' }}>
+                <Plus size={15} strokeWidth={1.85} />
+                <span>{tr('Isi Sendiri oleh Admin Toko', 'Fill Directly as Store Admin')}</span>
+              </Link>
+            </div>
+          </section>
+        )}
+
         {sites.length === 0 ? (
           <div className={styles.emptyState}>
             <h2 className={styles.emptyTitle}>
@@ -653,6 +1033,11 @@ export default function DashboardPage() {
               const isPublished = site.status === 'published';
               const isPending = site.status === 'pending_payment';
               const isWedding = template?.category === 'wedding';
+              const linkedOrder = partnerOrdersBySiteId[site.id];
+              const isCustomerSubmitted =
+                Boolean(linkedOrder) && !isPublished && linkedOrder.status === 'submitted';
+              const isWaitingCustomer =
+                Boolean(linkedOrder) && !isPublished && linkedOrder.status === 'pending_fill';
               const subtitlePerson =
                 site.customization?.bride_nickname && site.customization?.groom_nickname
                   ? `${String(site.customization.bride_nickname)} & ${String(
@@ -673,9 +1058,33 @@ export default function DashboardPage() {
                       }, ${site.colorScheme?.background ?? '#1A0A0F'})`,
                     }}
                   >
+                    {linkedOrder ? (
+                      <span
+                        style={{
+                          padding: '0.22rem 0.58rem',
+                          borderRadius: 4,
+                          background: 'rgba(20, 20, 22, 0.72)',
+                          color: '#FFFFFF',
+                          fontSize: '0.7rem',
+                          fontWeight: 600,
+                          maxWidth: '58%',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                        title={linkedOrder.customerLabel}
+                      >
+                        {linkedOrder.customerLabel}
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+
                     <span
                       className={`${styles.statusBadge} ${
                         isPublished
+                          ? styles.statusPublished
+                          : isCustomerSubmitted
                           ? styles.statusPublished
                           : isPending
                           ? styles.statusPending
@@ -684,6 +1093,10 @@ export default function DashboardPage() {
                     >
                       {isPublished
                         ? tr('Aktif', 'Published')
+                        : isCustomerSubmitted
+                        ? tr('Sudah Diisi Customer', 'Customer Submitted')
+                        : isWaitingCustomer
+                        ? tr('Menunggu Customer Isi', 'Waiting for Customer')
                         : isPending
                         ? tr('Menunggu Bayar', 'Pending Payment')
                         : tr('Draf', 'Draft')}
@@ -691,7 +1104,9 @@ export default function DashboardPage() {
                   </div>
 
                   <div className={styles.siteInfo}>
-                    <h3 className={styles.siteName}>{getDisplaySitePath(site.slug)}</h3>
+                    <h3 className={styles.siteName}>
+                      {getDisplaySitePath(site.slug, { isPartner: Boolean(partner) })}
+                    </h3>
                     <p className={styles.templateName}>
                       {template?.name[language] ?? site.templateId}
                       {subtitlePerson ? ` — ${subtitlePerson}` : ''}
@@ -737,7 +1152,7 @@ export default function DashboardPage() {
                             onClick={() => setQrSite(site)}
                           >
                             <QrCode size={14} strokeWidth={1.75} />
-                            <span>{tr('QR Code', 'QR Code')}</span>
+                            <span>{tr('QR & Kartu', 'QR & Card')}</span>
                           </button>
                           <button
                             type="button"
@@ -757,9 +1172,33 @@ export default function DashboardPage() {
                           href={`/payment/${site.id}`}
                           className={`${styles.btnAction} ${styles.btnPayAction}`}
                         >
-                          <CreditCard size={14} strokeWidth={1.75} />
-                          <span>{tr('Bayar & Aktifkan', 'Pay & Publish')}</span>
+                          {partner && partner.freeCredits > 0 ? (
+                            <Gift size={14} strokeWidth={1.85} />
+                          ) : (
+                            <CreditCard size={14} strokeWidth={1.75} />
+                          )}
+                          <span>
+                            {partner && partner.freeCredits > 0
+                              ? tr('Aktifkan (Gratis)', 'Activate (Free)')
+                              : tr('Bayar & Aktifkan', 'Pay & Publish')}
+                          </span>
                         </Link>
+                      )}
+
+                      {!isPublished && linkedOrder && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopyOrderLink(linkedOrder)}
+                          className={styles.btnAction}
+                          style={{ gridColumn: '1 / -1' }}
+                        >
+                          <Link2 size={14} strokeWidth={1.8} />
+                          <span>
+                            {copiedOrderToken === linkedOrder.token
+                              ? tr('Link Isi Customer Tersalin!', 'Customer Fill Link Copied!')
+                              : tr('Salin Link Pengisian Customer', 'Copy Customer Fill Link')}
+                          </span>
+                        </button>
                       )}
 
                       {isWedding && (
@@ -835,7 +1274,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {qrSite && <QrModal site={qrSite} onClose={() => setQrSite(null)} tr={tr} />}
+      {qrSite && <QrModal site={qrSite} partner={partner} onClose={() => setQrSite(null)} tr={tr} />}
       {attendanceSite && (
         <AttendanceModal
           site={attendanceSite}
@@ -843,6 +1282,302 @@ export default function DashboardPage() {
           onCountChange={handleCountChange}
           tr={tr}
         />
+      )}
+
+      {showCreateLinkModal && partner && (
+        <div className={styles.modalOverlay} onClick={() => setShowCreateLinkModal(false)}>
+          <div
+            className={styles.modalCard}
+            style={{ maxWidth: 470 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={styles.modalHeader}>
+              <h3 className={styles.modalTitle}>
+                {createdOrderResult
+                  ? tr('Link Customer Siap Dikirim', 'Customer Link Ready')
+                  : tr('Buat Link Isi Sendiri untuk Customer', 'Create Customer Self-Fill Link')}
+              </h3>
+              <button
+                type="button"
+                className={styles.modalClose}
+                onClick={() => setShowCreateLinkModal(false)}
+                aria-label="Close"
+              >
+                <X size={16} strokeWidth={1.75} />
+              </button>
+            </div>
+
+            {partnerError && (
+              <div
+                style={{
+                  padding: '0.7rem 0.9rem',
+                  borderRadius: 8,
+                  background: 'var(--error-soft)',
+                  color: 'var(--error)',
+                  fontSize: '0.8rem',
+                  marginBottom: '0.9rem',
+                }}
+              >
+                {partnerError}
+              </div>
+            )}
+
+            {!createdOrderResult ? (
+              <form onSubmit={handleCreateCustomerLink}>
+                <p
+                  style={{
+                    fontSize: 'var(--text-body-sm)',
+                    color: 'var(--text-secondary)',
+                    lineHeight: 1.55,
+                    marginBottom: '1rem',
+                  }}
+                >
+                  {tr(
+                    'Customer akan membuka halaman khusus berlabel nama toko Anda (tanpa harga & tanpa perlu daftar akun) untuk memilih template serta mengisi foto, musik, dan ucapan.',
+                    'Your customer will open a price-free, no-login portal branded with your store name to choose a template and fill in photos, music, and wishes.'
+                  )}
+                </p>
+
+                <label
+                  style={{
+                    display: 'block',
+                    fontSize: '0.78rem',
+                    fontWeight: 600,
+                    color: 'var(--text-secondary)',
+                    marginBottom: '0.35rem',
+                  }}
+                >
+                  {tr('Nama Pembeli / Catatan Buket', 'Customer Name / Bouquet Note')}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={customerLabelInput}
+                  onChange={(e) => setCustomerLabelInput(e.target.value)}
+                  placeholder={tr('Contoh: Kak Rina - Buket Mawar Pink', 'e.g. Rina - Pink Rose Bouquet')}
+                  style={{
+                    width: '100%',
+                    padding: '0.7rem 0.85rem',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px solid var(--border-strong)',
+                    background: 'var(--bg-dark)',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.88rem',
+                    marginBottom: '1.15rem',
+                  }}
+                />
+
+                <button
+                  type="submit"
+                  disabled={creatingLink}
+                  className={`${styles.btnAction} ${styles.btnPayAction}`}
+                  style={{ width: '100%', padding: '0.75rem' }}
+                >
+                  <Link2 size={15} strokeWidth={1.85} />
+                  <span>
+                    {creatingLink
+                      ? tr('Membuat Link...', 'Generating Link...')
+                      : tr('Buat Link Customer Sekarang', 'Generate Customer Link')}
+                  </span>
+                </button>
+              </form>
+            ) : (
+              <div>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    color: 'var(--success, #16a34a)',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    marginBottom: '0.65rem',
+                  }}
+                >
+                  <CheckCircle2 size={16} strokeWidth={2} />
+                  <span>
+                    {tr(
+                      `Link untuk "${createdOrderResult.customerLabel}" berhasil dibuat!`,
+                      `Link for "${createdOrderResult.customerLabel}" created!`
+                    )}
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    padding: '0.75rem 0.85rem',
+                    borderRadius: 'var(--radius-sm)',
+                    background: 'var(--bg-dark)',
+                    border: '1px solid var(--border)',
+                    fontSize: '0.8rem',
+                    wordBreak: 'break-all',
+                    color: 'var(--text-primary)',
+                    marginBottom: '1rem',
+                  }}
+                >
+                  {getPartnerOrderUrl(createdOrderResult.token)}
+                </div>
+
+                <div className={styles.modalBtnStack}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard
+                        .writeText(buildCustomerWhatsAppShareText(createdOrderResult))
+                        .then(() => {
+                          setCopiedCreatedMode('wa');
+                          setTimeout(() => setCopiedCreatedMode(null), 2200);
+                        });
+                    }}
+                    className={`${styles.btnAction} ${styles.btnPayAction}`}
+                    style={{ padding: '0.72rem' }}
+                  >
+                    <MessageCircle size={15} strokeWidth={1.85} />
+                    <span>
+                      {copiedCreatedMode === 'wa'
+                        ? tr('Pesan WA Tersalin! Tinggal Paste ke Pembeli', 'WA Message Copied!')
+                        : tr('Salin Pesan Siap Kirim ke WA Pembeli', 'Copy Ready-to-Send WhatsApp Message')}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard
+                        .writeText(getPartnerOrderUrl(createdOrderResult.token))
+                        .then(() => {
+                          setCopiedCreatedMode('url');
+                          setTimeout(() => setCopiedCreatedMode(null), 2200);
+                        });
+                    }}
+                    className={styles.btnAction}
+                    style={{ padding: '0.68rem' }}
+                  >
+                    <Copy size={15} strokeWidth={1.75} />
+                    <span>
+                      {copiedCreatedMode === 'url'
+                        ? tr('Link Tersalin!', 'Link Copied!')
+                        : tr('Salin Link Saja', 'Copy Link Only')}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {showPartnerSettings && partner && (
+        <div className={styles.modalOverlay} onClick={() => setShowPartnerSettings(false)}>
+          <div
+            className={styles.modalCard}
+            style={{ maxWidth: 430 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={styles.modalHeader}>
+              <h3 className={styles.modalTitle}>
+                {tr('Pengaturan Profil Toko Mitra', 'Partner Store Settings')}
+              </h3>
+              <button
+                type="button"
+                className={styles.modalClose}
+                onClick={() => setShowPartnerSettings(false)}
+                aria-label="Close"
+              >
+                <X size={16} strokeWidth={1.75} />
+              </button>
+            </div>
+
+            {partnerError && (
+              <div
+                style={{
+                  padding: '0.7rem 0.9rem',
+                  borderRadius: 8,
+                  background: 'var(--error-soft)',
+                  color: 'var(--error)',
+                  fontSize: '0.8rem',
+                  marginBottom: '0.9rem',
+                }}
+              >
+                {partnerError}
+              </div>
+            )}
+
+            <form onSubmit={handleSavePartnerSettings}>
+              <label
+                style={{
+                  display: 'block',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  color: 'var(--text-secondary)',
+                  marginBottom: '0.32rem',
+                }}
+              >
+                {tr('Nama Tampilan Toko', 'Store Display Name')}
+              </label>
+              <input
+                type="text"
+                required
+                value={shopNameInput}
+                onChange={(e) => setShopNameInput(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '0.68rem 0.85rem',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--border-strong)',
+                  background: 'var(--bg-dark)',
+                  color: 'var(--text-primary)',
+                  fontSize: '0.88rem',
+                  marginBottom: '0.95rem',
+                }}
+              />
+
+              <label
+                style={{
+                  display: 'block',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  color: 'var(--text-secondary)',
+                  marginBottom: '0.32rem',
+                }}
+              >
+                {tr(
+                  'Nomor WhatsApp Admin Toko (Tujuan Konfirmasi Customer)',
+                  'Store Admin WhatsApp Number (for Customer Confirmation)'
+                )}
+              </label>
+              <input
+                type="text"
+                value={shopWaInput}
+                onChange={(e) => setShopWaInput(e.target.value)}
+                placeholder="6281234567890"
+                style={{
+                  width: '100%',
+                  padding: '0.68rem 0.85rem',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--border-strong)',
+                  background: 'var(--bg-dark)',
+                  color: 'var(--text-primary)',
+                  fontSize: '0.88rem',
+                  marginBottom: '1.15rem',
+                }}
+              />
+
+              <button
+                type="submit"
+                disabled={savingPartnerSettings}
+                className={`${styles.btnAction} ${styles.btnPayAction}`}
+                style={{ width: '100%', padding: '0.72rem' }}
+              >
+                <span>
+                  {savingPartnerSettings
+                    ? tr('Menyimpan...', 'Saving...')
+                    : tr('Simpan Pengaturan Toko', 'Save Store Settings')}
+                </span>
+              </button>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

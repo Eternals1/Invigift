@@ -35,7 +35,7 @@ function getEditableSummary(template: Template, language: 'id' | 'en'): string {
 
 export default function CatalogPage() {
   const router = useRouter();
-  const { user, language } = useAuth();
+  const { user, partner, language } = useAuth();
 
   const [selectedCategory, setSelectedCategory] = useState<'all' | TemplateCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -209,7 +209,18 @@ export default function CatalogPage() {
 
                     <div className={styles.cardFooter}>
                       <span className={styles.currentPrice}>
-                        {isComingSoon ? tr('Segera Hadir', 'Coming Soon') : formatPrice(template.price)}
+                        {isComingSoon ? (
+                          tr('Segera Hadir', 'Coming Soon')
+                        ) : partner ? (
+                          <span style={{ display: 'inline-flex', flexDirection: 'column', lineHeight: 1.2 }}>
+                            <span style={{ fontSize: '0.72rem', textDecoration: 'line-through', opacity: 0.55, fontWeight: 500 }}>
+                              {formatPrice(template.price)}
+                            </span>
+                            <span>{formatPrice(partner.partnerPrice)}</span>
+                          </span>
+                        ) : (
+                          formatPrice(template.price)
+                        )}
                       </span>
 
                       <button
@@ -260,6 +271,9 @@ export default function CatalogPage() {
           language={language}
           onClose={() => setPreviewTemplate(null)}
           onSelectTemplate={handleSelectTemplate}
+          effectivePrice={partner ? partner.partnerPrice : previewTemplate.price}
+          originalRetailPrice={partner ? previewTemplate.price : undefined}
+          isPartnerPrice={Boolean(partner)}
         />
       )}
     </div>

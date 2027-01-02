@@ -14,7 +14,7 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pathname = usePathname();
-  const { user, language, setLanguage, logout } = useAuth();
+  const { user, partner, language, setLanguage, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
@@ -99,6 +99,26 @@ export default function Navbar() {
           <div className={styles.authContainerDesktop}>
             {user ? (
               <div className={styles.userMenu}>
+                {partner && (
+                  <Link
+                    href="/dashboard"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      padding: '0.26rem 0.62rem',
+                      borderRadius: 999,
+                      background: 'var(--primary-soft)',
+                      color: 'var(--primary)',
+                      fontSize: '0.7rem',
+                      fontWeight: 700,
+                      letterSpacing: '0.03em',
+                      whiteSpace: 'nowrap',
+                    }}
+                    title={`Akun Mitra Resmi: ${partner.shopName}`}
+                  >
+                    MITRA · {partner.shopName}
+                  </Link>
+                )}
                 <Link href="/profile" className={styles.userPill}>
                   <span className={styles.avatar}>
                     <UserIcon size={14} strokeWidth={1.75} />

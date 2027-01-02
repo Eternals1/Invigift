@@ -7,6 +7,7 @@ import VelvetLetter from '@/app/s/[slug]/templates/VelvetLetter';
 import SageLily from '@/app/s/[slug]/templates/SageLily';
 import MidnightLantern from '@/app/s/[slug]/templates/MidnightLantern';
 import GoldenOdyssey from '@/app/s/[slug]/templates/GoldenOdyssey';
+import LaPetiteFleuriste from '@/app/s/[slug]/templates/LaPetiteFleuriste';
 import { getTemplateById } from '@/data/templates';
 import type { Site } from '@/types';
 
@@ -23,7 +24,7 @@ function buildDemoSite(templateId: string): Site | null {
   };
 
   const defaultFont =
-    templateId === 'golden-odyssey'
+    templateId === 'golden-odyssey' || templateId === 'la-petite-fleuriste'
       ? 'Cormorant Garamond'
       : templateId === 'sage-lily' || templateId === 'midnight-lantern-2627'
         ? 'Adelora'
@@ -86,6 +87,7 @@ export default function DynamicTemplateDemoPage() {
   if (templateId === 'sage-lily') return <SageLily site={demoSite} />;
   if (templateId === 'midnight-lantern-2627') return <MidnightLantern site={demoSite} />;
   if (templateId === 'golden-odyssey') return <GoldenOdyssey site={demoSite} />;
+  if (templateId === 'la-petite-fleuriste') return <LaPetiteFleuriste site={demoSite} />;
 
   notFound();
 }

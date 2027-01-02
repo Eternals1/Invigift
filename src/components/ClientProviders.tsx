@@ -11,6 +11,8 @@ import { getSupportWhatsAppUrl, MERCHANT_INFO } from '@/lib/merchantInfo';
 
 function isStandalonePage(pathname: string): boolean {
   return (
+    pathname === '/p' ||
+    pathname.startsWith('/p/') ||
     pathname.startsWith('/s/') ||
     pathname.startsWith('/preview/') ||
     pathname.startsWith('/customize/') ||

@@ -117,6 +117,50 @@ export interface SiteRsvp {
   createdAt: string;
 }
 
+// B2B Partner & White-Label Customer Order Links
+export interface PartnerProfile {
+  id: string;
+  email: string;
+  userId?: string | null;
+  slug: string;
+  shopName: string;
+  whatsapp: string;
+  logoUrl?: string;
+  partnerPrice: number;
+  freeCredits: number;
+  isActive: boolean;
+  notes?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export type PartnerOrderStatus = 'pending_fill' | 'submitted' | 'activated';
+
+export interface PartnerOrder {
+  token: string;
+  partnerId: string;
+  partnerUserId: string;
+  siteId: string;
+  customerLabel: string;
+  status: PartnerOrderStatus;
+  submittedAt?: string | null;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface PartnerPublicBrand {
+  shopName: string;
+  slug: string;
+  whatsapp: string;
+  logoUrl?: string;
+}
+
+export interface PartnerCustomerOrderPayload {
+  order: PartnerOrder;
+  partner: PartnerPublicBrand;
+  site: Site;
+}
+
 // i18n
 export type Language = 'id' | 'en';
 export interface LocalizedString {

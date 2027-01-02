@@ -21,6 +21,7 @@ async function readRuntimeEnv(): Promise<Record<string, string>> {
   return {
     NEXT_PUBLIC_APP_URL: pick('NEXT_PUBLIC_APP_URL'),
     NEXT_PUBLIC_SUPABASE_URL: pick('NEXT_PUBLIC_SUPABASE_URL'),
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: pick('NEXT_PUBLIC_SUPABASE_ANON_KEY'),
     SUPABASE_SERVICE_ROLE_KEY: pick('SUPABASE_SERVICE_ROLE_KEY'),
     PAYMENT_PROVIDER: pick('PAYMENT_PROVIDER'),
     MAYAR_API_KEY: pick('MAYAR_API_KEY'),
@@ -75,7 +76,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Canonical server-side pricing (never trust client-submitted price)
-    const amount = template.price;
+    let amount = template.price;
     const now = new Date();
 
     const env = await readRuntimeEnv();
@@ -94,8 +95,46 @@ export async function POST(req: NextRequest) {
 
     const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL;
     const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
+    const anonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     const admin =
       supabaseUrl && serviceRoleKey ? createClient(supabaseUrl, serviceRoleKey) : null;
+    const priceLookupClient =
+      admin ||
+      (supabaseUrl && anonKey
+        ? createClient(supabaseUrl, anonKey, {
+            auth: { persistSession: false, autoRefreshToken: false },
+          })
+        : null);
+
+    // Server-verified B2B Partner discounted unit price lookup
+    if (priceLookupClient) {
+      try {
+        const { data: partnerPrice, error: priceErr } = await priceLookupClient.rpc(
+          'get_effective_site_price',
+          { p_site_id: siteId }
+        );
+        if (
+          !priceErr &&
+          typeof partnerPrice === 'number' &&
+          Number.isFinite(partnerPrice) &&
+          partnerPrice > 0
+        ) {
+          amount = Math.round(partnerPrice);
+        } else if (admin && userId) {
+          const { data: pRow } = await admin
+            .from('partners')
+            .select('partner_price, is_active')
+            .eq('user_id', userId)
+            .eq('is_active', true)
+            .maybeSingle();
+          if (pRow && typeof pRow.partner_price === 'number' && pRow.partner_price > 0) {
+            amount = Math.round(pRow.partner_price);
+          }
+        }
+      } catch (partnerErr) {
+        console.warn('[API /payments/create] Partner price check skipped:', partnerErr);
+      }
+    }
 
     const persistPendingPaymentServerSide = async (
       resolvedOrderId: string,

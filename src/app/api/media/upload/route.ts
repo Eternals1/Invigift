@@ -99,9 +99,11 @@ export async function POST(req: NextRequest) {
 
     const authHeader = req.headers.get('authorization') || '';
     const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-    if (!token) {
+    const partnerOrderToken = (req.headers.get('x-partner-token') || '').trim();
+
+    if (!token && !partnerOrderToken) {
       return NextResponse.json(
-        { error: 'Sesi masuk diperlukan untuk mengunggah media.' },
+        { error: 'Sesi masuk atau tautan pesanan mitra diperlukan untuk mengunggah media.' },
         { status: 401 }
       );
     }
@@ -109,12 +111,37 @@ export async function POST(req: NextRequest) {
     const supabase = createClient(supabaseUrl, supabaseAnonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: userData, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !userData?.user) {
-      return NextResponse.json(
-        { error: 'Token sesi tidak valid atau kedaluwarsa.' },
-        { status: 401 }
+
+    let uploadOwnerFolder = '';
+
+    if (token) {
+      const { data: userData, error: authError } = await supabase.auth.getUser(token);
+      if (authError || !userData?.user) {
+        return NextResponse.json(
+          { error: 'Token sesi tidak valid atau kedaluwarsa.' },
+          { status: 401 }
+        );
+      }
+      uploadOwnerFolder = sanitizeFolderSegment(userData.user.id);
+    } else {
+      const { data: orderPayload, error: orderErr } = await supabase.rpc(
+        'get_partner_order_by_token',
+        { p_token: partnerOrderToken }
       );
+      const siteInfo = (orderPayload as { site?: { id?: string; status?: string } } | null)?.site;
+      if (orderErr || !siteInfo?.id) {
+        return NextResponse.json(
+          { error: 'Tautan pesanan mitra tidak valid.' },
+          { status: 401 }
+        );
+      }
+      if (siteInfo.status === 'published') {
+        return NextResponse.json(
+          { error: 'Pesanan ini sudah diaktifkan dan tidak dapat diubah lagi.' },
+          { status: 403 }
+        );
+      }
+      uploadOwnerFolder = `partner-orders/${sanitizeFolderSegment(siteInfo.id)}`;
     }
 
     // 2. Access Cloudflare R2 binding directly via OpenNext Cloudflare context
@@ -154,9 +181,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const folder = sanitizeFolderSegment(userData.user.id);
     const randomPart = Math.random().toString(36).substring(2, 10);
-    const objectKey = `${folder}/${Date.now()}_${randomPart}.${ext}`;
+    const objectKey = `${uploadOwnerFolder}/${Date.now()}_${randomPart}.${ext}`;
 
     const bytes = await file.arrayBuffer();
     await bucket.put(objectKey, bytes, {

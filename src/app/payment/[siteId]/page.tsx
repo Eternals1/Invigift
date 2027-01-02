@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  Gift,
   Lock,
   MessageCircle,
   QrCode,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import styles from './payment.module.css';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/lib/supabase';
 import * as storage from '@/lib/storage';
 import { getTemplateById } from '@/data/templates';
 import { getDisplaySitePath } from '@/lib/siteUrl';
@@ -97,11 +99,12 @@ function loadMidtransSnap(clientKey: string, isProduction: boolean): Promise<boo
 export default function PaymentPage({ params }: { params: Promise<{ siteId: string }> }) {
   const { siteId } = use(params);
   const router = useRouter();
-  const { user, loading: authLoading, language } = useAuth();
+  const { user, partner, refreshPartner, loading: authLoading, language } = useAuth();
   const tr = (id: string, en: string) => (language === 'id' ? id : en);
 
   const [method, setMethod] = useState<PaymentMethod>('bank_transfer');
   const [loading, setLoading] = useState(false);
+  const [redeemingCredit, setRedeemingCredit] = useState(false);
   const [creatingSession, setCreatingSession] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState(60 * 60);
@@ -232,10 +235,71 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
   }, [siteId, authLoading, router, user?.name, user?.email]);
 
   const template = site ? getTemplateById(site.templateId) : null;
-  const price = session?.amount ?? template?.price ?? 0;
-  const originalPrice = template?.originalPrice ?? price;
+  const price = session?.amount ?? (partner ? partner.partnerPrice : template?.price ?? 0);
+  const originalPrice =
+    partner && template && template.price > price
+      ? template.price
+      : template?.originalPrice ?? price;
   const discount =
-    template?.discount ?? (originalPrice > price ? Math.round((1 - price / originalPrice) * 100) : 0);
+    originalPrice > price
+      ? Math.round((1 - price / originalPrice) * 100)
+      : template?.discount ?? 0;
+
+  const handleRedeemFreeCredit = async () => {
+    if (!site || !partner || partner.freeCredits <= 0) return;
+    setRedeemingCredit(true);
+    setErrorMsg(null);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) {
+        setErrorMsg(tr('Sesi login tidak ditemukan. Silakan login ulang.', 'Session expired. Please sign in again.'));
+        return;
+      }
+
+      const res = await fetch('/api/partners/redeem-credit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ siteId: site.id }),
+      });
+
+      const data = (await res.json()) as {
+        ok?: boolean;
+        orderId?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !data.ok) {
+        setErrorMsg(data.error || tr('Gagal menukarkan kuota gratis mitra.', 'Failed to redeem partner free credit.'));
+        return;
+      }
+
+      try {
+        window.sessionStorage.removeItem(`invigift_checkout_v3_${site.id}`);
+      } catch {}
+
+      const publishedSite: Site = {
+        ...site,
+        status: 'published',
+        publishedAt: new Date().toISOString(),
+      };
+      storage.updateSite(publishedSite);
+      await refreshPartner();
+      router.push(
+        data.orderId
+          ? `/success/${site.id}?order_id=${encodeURIComponent(data.orderId)}`
+          : `/success/${site.id}`
+      );
+    } catch (err) {
+      console.error('[Payment] Redeem partner free credit error:', err);
+      setErrorMsg(tr('Terjadi gangguan jaringan saat mengaktifkan kuota gratis.', 'Network error while redeeming free credit.'));
+    } finally {
+      setRedeemingCredit(false);
+    }
+  };
 
   const isMayarMode =
     session?.mode === 'mayar_production' || session?.mode === 'mayar_sandbox';
@@ -407,6 +471,74 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
           </div>
         )}
 
+        {partner && partner.freeCredits > 0 && (
+          <div
+            style={{
+              background: 'var(--bg-card)',
+              border: '1.5px solid var(--primary)',
+              borderRadius: 'var(--radius-md)',
+              padding: '1.25rem 1.4rem',
+              marginBottom: '1.35rem',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '1rem',
+            }}
+          >
+            <div style={{ flex: '1 1 280px' }}>
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  color: 'var(--primary)',
+                  marginBottom: '0.3rem',
+                }}
+              >
+                <Gift size={15} strokeWidth={2} />
+                <span>
+                  {tr(
+                    `KUOTA TRIAL MITRA · ${partner.shopName.toUpperCase()}`,
+                    `PARTNER FREE QUOTA · ${partner.shopName.toUpperCase()}`
+                  )}
+                </span>
+              </div>
+              <p style={{ margin: 0, fontSize: '0.92rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                {tr(
+                  `Anda memiliki ${partner.freeCredits} kuota aktivasi gratis yang dapat dipakai sekarang (Rp 0).`,
+                  `You have ${partner.freeCredits} free activation credit(s) available right now (Rp 0).`
+                )}
+              </p>
+              <p style={{ margin: '0.22rem 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                {tr(
+                  'Halaman langsung aktif seketika dan QR Code siap diunduh untuk dicetak.',
+                  'Your site activates immediately and the printable QR code unlocks right away.'
+                )}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleRedeemFreeCredit}
+              disabled={redeemingCredit}
+              className="btn-primary"
+              style={{
+                padding: '0.78rem 1.35rem',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {redeemingCredit
+                ? tr('Mengaktifkan...', 'Activating...')
+                : tr('Gunakan 1 Kuota Gratis (Rp 0)', 'Redeem 1 Free Credit (Rp 0)')}
+            </button>
+          </div>
+        )}
+
         <div className={styles.grid}>
           <section className={styles.card}>
             <h2 className={styles.cardTitle}>{tr('Ringkasan Pesanan', 'Order Summary')}</h2>
@@ -443,10 +575,15 @@ export default function PaymentPage({ params }: { params: Promise<{ siteId: stri
 
             {discount > 0 && (
               <div className={styles.savingsNotice}>
-                {tr(
-                  `Anda hemat ${formatRp(originalPrice - price)} (${discount}% diskon peluncuran).`,
-                  `You save ${formatRp(originalPrice - price)} (${discount}% launch discount).`
-                )}
+                {partner
+                  ? tr(
+                      `Harga Khusus Mitra ${partner.shopName}: hemat ${formatRp(originalPrice - price)} (${discount}%) dari harga publik.`,
+                      `Partner Rate for ${partner.shopName}: save ${formatRp(originalPrice - price)} (${discount}%) off retail price.`
+                    )
+                  : tr(
+                      `Anda hemat ${formatRp(originalPrice - price)} (${discount}% diskon peluncuran).`,
+                      `You save ${formatRp(originalPrice - price)} (${discount}% launch discount).`
+                    )}
               </div>
             )}
 

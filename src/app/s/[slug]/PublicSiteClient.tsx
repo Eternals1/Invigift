@@ -6,6 +6,8 @@ import { useSearchParams } from 'next/navigation';
 import { Lock } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import * as storage from '@/lib/storage';
+import { fetchCustomerOrderByToken } from '@/lib/partners';
+import { isPartnerPortalHost } from '@/lib/siteUrl';
 import { PhotoFramesProvider, type PhotoFrame } from '@/components/CanvasEditable';
 import type { Site } from '@/types';
 import SakuraGift from './templates/SakuraGift';
@@ -13,18 +15,36 @@ import VelvetLetter from './templates/VelvetLetter';
 import SageLily from './templates/SageLily';
 import MidnightLantern from './templates/MidnightLantern';
 import GoldenOdyssey from './templates/GoldenOdyssey';
+import LaPetiteFleuriste from './templates/LaPetiteFleuriste';
 
 function PublicSiteInner({ slug }: { slug: string }) {
   const searchParams = useSearchParams();
   const isPreview = searchParams.get('preview') === '1';
+  const partnerToken = (searchParams.get('partnerToken') || '').trim();
   const { user, loading: authLoading } = useAuth();
 
   const [site, setSite] = useState<Site | null>(null);
+  const [tokenPreviewVerified, setTokenPreviewVerified] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
+  const [isWhiteLabelHost, setIsWhiteLabelHost] = useState(false);
+
+  useEffect(() => {
+    setIsWhiteLabelHost(isPartnerPortalHost() || Boolean(partnerToken));
+  }, [partnerToken]);
 
   useEffect(() => {
     let mounted = true;
     const loadSite = async () => {
+      if (isPreview && partnerToken) {
+        const orderPayload = await fetchCustomerOrderByToken(partnerToken);
+        if (mounted && orderPayload?.site && orderPayload.site.slug === slug) {
+          setSite(orderPayload.site);
+          setTokenPreviewVerified(true);
+          setPageLoading(false);
+          return;
+        }
+      }
+
       const found = storage.getSiteBySlug(slug);
       if (found) {
         if (!isPreview && found.status === 'published') {
@@ -48,7 +68,7 @@ function PublicSiteInner({ slug }: { slug: string }) {
     return () => {
       mounted = false;
     };
-  }, [slug, isPreview]);
+  }, [slug, isPreview, partnerToken]);
 
   useEffect(() => {
     if (!site) return;
@@ -61,6 +81,10 @@ function PublicSiteInner({ slug }: { slug: string }) {
     if (site.templateId === 'golden-odyssey') {
       fontsInUse.add('Cinzel');
       fontsInUse.add('Cormorant Garamond');
+    }
+    if (site.templateId === 'la-petite-fleuriste') {
+      fontsInUse.add('Cormorant Garamond');
+      fontsInUse.add('Lora');
     }
     const customFonts = (site.customization?.fieldFonts ?? {}) as Record<string, string>;
     Object.values(customFonts).forEach((f) => {
@@ -91,7 +115,7 @@ function PublicSiteInner({ slug }: { slug: string }) {
     link.href = `https://fonts.googleapis.com/css2?${familyParams}&display=swap`;
   }, [site]);
 
-  if (pageLoading || (isPreview && authLoading)) {
+  if (pageLoading || (isPreview && !partnerToken && authLoading)) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-dark)' }}>
         <div style={{ width: 40, height: 40, border: '3px solid var(--border)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
@@ -107,17 +131,21 @@ function PublicSiteInner({ slug }: { slug: string }) {
           Halaman tidak ditemukan
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--text-body-sm)', maxWidth: 420, marginBottom: '1.75rem' }}>
-          Tautan hadiah digital ini tidak tersedia atau telah dihapus oleh pemiliknya.
+          Tautan halaman digital ini belum diaktifkan atau telah dihapus.
         </p>
-        <Link href="/" className="btn-primary">
-          Kembali ke Beranda
-        </Link>
+        {!isWhiteLabelHost && (
+          <Link href="/" className="btn-primary">
+            Kembali ke Beranda
+          </Link>
+        )}
       </div>
     );
   }
 
-  // Strict paywall gate: unpublished sites can ONLY be previewed by the authenticated site owner
-  const isOwnerPreview = Boolean(isPreview && user && user.id === site.userId);
+  // Strict paywall gate: unpublished sites can ONLY be previewed by the authenticated site owner or verified partnerToken holder
+  const isOwnerPreview = Boolean(
+    isPreview && ((user && user.id === site.userId) || tokenPreviewVerified)
+  );
   if (site.status !== 'published' && !isOwnerPreview) {
     return (
       <div style={{ minHeight: '100vh', background: 'var(--bg-dark)', color: 'var(--text-primary)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '2rem' }}>
@@ -128,11 +156,13 @@ function PublicSiteInner({ slug }: { slug: string }) {
           Halaman Belum Aktif
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--text-body-sm)', maxWidth: 420, marginBottom: '1.75rem' }}>
-          Hadiah digital ini masih berstatus draf atau menunggu penyelesaian pembayaran oleh pembuatnya.
+          Halaman digital ini masih menunggu aktivasi akhir oleh pembuat atau toko pengirimnya.
         </p>
-        <Link href="/" className="btn-secondary">
-          Kembali ke Invigift
-        </Link>
+        {!isWhiteLabelHost && (
+          <Link href="/" className="btn-secondary">
+            Kembali ke Beranda
+          </Link>
+        )}
       </div>
     );
   }
@@ -154,6 +184,7 @@ function renderTemplate(site: Site) {
   if (site.templateId === 'sage-lily') return <SageLily site={site} />;
   if (site.templateId === 'midnight-lantern-2627') return <MidnightLantern site={site} />;
   if (site.templateId === 'golden-odyssey') return <GoldenOdyssey site={site} />;
+  if (site.templateId === 'la-petite-fleuriste') return <LaPetiteFleuriste site={site} />;
 
   const col = site.colorScheme;
   return (

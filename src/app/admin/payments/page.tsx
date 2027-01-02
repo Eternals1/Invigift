@@ -197,15 +197,20 @@ export default function AdminPaymentsPage() {
               Login aktif: <strong>{user.email}</strong> — ketuk ACC setelah transfer pembeli masuk.
             </p>
           </div>
-          <button
-            type="button"
-            className={styles.refreshBtn}
-            onClick={fetchPayments}
-            disabled={loading}
-          >
-            <RefreshCw size={15} strokeWidth={1.85} />
-            <span>{loading ? 'Memuat...' : 'Segarkan'}</span>
-          </button>
+          <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
+            <Link href="/admin/partners" className={styles.refreshBtn}>
+              <span>Kelola Mitra B2B</span>
+            </Link>
+            <button
+              type="button"
+              className={styles.refreshBtn}
+              onClick={fetchPayments}
+              disabled={loading}
+            >
+              <RefreshCw size={15} strokeWidth={1.85} />
+              <span>{loading ? 'Memuat...' : 'Segarkan'}</span>
+            </button>
+          </div>
         </header>
 
         <div className={styles.statsGrid}>
