@@ -7,8 +7,11 @@ import TemplateQuickPreview from '@/components/TemplateQuickPreview';
 import styles from './TemplatePreviewModal.module.css';
 
 const LIVE_DEMO_ROUTES: Record<string, string> = {
-  'golden-odyssey': '/demo/golden-odyssey',
+  'sakura-gift': '/demo/sakura-gift',
+  'velvet-letter': '/demo/velvet-letter',
+  'sage-lily': '/demo/sage-lily',
   'midnight-lantern-2627': '/demo/midnight-lantern-2627',
+  'golden-odyssey': '/demo/golden-odyssey',
 };
 
 export const TEMPLATE_CATEGORY_LABELS: Record<
@@ -125,7 +128,7 @@ export default function TemplatePreviewModal({
                 className={styles.demoLinkBtn}
               >
                 <ExternalLink size={15} strokeWidth={1.75} />
-                <span>{tr('Buka Demo Interaktif', 'Open Live Demo')}</span>
+                <span>Live Demo</span>
               </a>
             )}
           </div>

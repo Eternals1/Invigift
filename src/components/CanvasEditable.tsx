@@ -47,6 +47,8 @@ export interface TemplateEditorBridge {
   activeSlideIndex?: number;
   selectedFieldId: string | null;
   editingFieldId: string | null;
+  /** Monotonic counter incremented on explicit sidebar field/page clicks so preview always scrolls to the target region */
+  focusRequestSeq?: number;
   photoFrames?: Record<string, PhotoFrame>;
   adjustingPhotoFieldId?: string | null;
   onSelectField: (fieldId: string) => void;

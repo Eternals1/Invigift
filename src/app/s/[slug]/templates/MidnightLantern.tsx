@@ -121,6 +121,16 @@ export default function MidnightLantern({ site, editorBridge }: MidnightLanternP
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(0.78);
 
+  // Sync Scene02 vinyl turntable directly to whichever song slot the user clicks in sidebar
+  useEffect(() => {
+    const sel = editorBridge?.selectedFieldId;
+    if (!sel) return;
+    const match = sel.match(/^song_([1-5])_/);
+    if (match) {
+      setActiveSongIdx(Number(match[1]) - 1);
+    }
+  }, [editorBridge?.selectedFieldId]);
+
   useEffect(() => {
     const engine = new MidnightLanternAudioEngine();
     engine.attachAudioElement(audioElRef.current);

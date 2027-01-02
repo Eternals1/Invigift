@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export interface MusicCatchTrack {
   id: string;
-  source: 'itunes' | 'youtube';
+  source: 'itunes' | 'deezer' | 'youtube';
   title: string;
   artist: string;
   coverUrl: string;
@@ -122,7 +122,9 @@ async function searchYouTubeByKeyword(query: string): Promise<MusicCatchTrack[]>
   if (!res.ok) return [];
 
   const html = await res.text();
-  const match = html.match(/var ytInitialData\s*=\s*(\{[\s\S]+?\});<\/script>/);
+  const match =
+    html.match(/var ytInitialData\s*=\s*(\{[\s\S]+?\});<\/script>/) ||
+    html.match(/window\["ytInitialData"\]\s*=\s*(\{[\s\S]+?\});/);
   if (!match) return [];
 
   const data = JSON.parse(match[1]) as Record<string, any>;
@@ -162,6 +164,49 @@ async function searchYouTubeByKeyword(query: string): Promise<MusicCatchTrack[]>
   }
 
   return tracks;
+}
+
+async function searchDeezerByKeyword(query: string): Promise<MusicCatchTrack[]> {
+  try {
+    const res = await fetch(
+      `https://api.deezer.com/search?q=${encodeURIComponent(query)}&limit=8`,
+      {
+        headers: {
+          Accept: 'application/json',
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        },
+      }
+    );
+    if (!res.ok) return [];
+    const json = (await res.json()) as {
+      data?: Array<{
+        id?: number | string;
+        title?: string;
+        preview?: string;
+        artist?: { name?: string };
+        album?: { cover_big?: string; cover_medium?: string; cover?: string };
+      }>;
+    };
+    const items = Array.isArray(json.data) ? json.data : [];
+    return items
+      .filter((item) => typeof item.preview === 'string' && item.preview.length > 0)
+      .map((item, idx) => ({
+        id: `deezer-${item.id ?? idx}`,
+        source: 'deezer' as const,
+        title: typeof item.title === 'string' && item.title.trim() ? item.title.trim() : 'Unknown Song',
+        artist:
+          typeof item.artist?.name === 'string' && item.artist.name.trim()
+            ? item.artist.name.trim()
+            : 'Unknown Artist',
+        coverUrl: item.album?.cover_big || item.album?.cover_medium || item.album?.cover || '',
+        audioUrl: String(item.preview),
+        durationSec: 30,
+        detectedStartSec: 0,
+      }));
+  } catch {
+    return [];
+  }
 }
 
 export async function GET(req: NextRequest) {
@@ -252,14 +297,17 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  // 3. Keyword Song Search via official Apple iTunes Search API (for non-YouTube templates)
+  // 3. Keyword Song Search via official Apple iTunes Search API with automatic Deezer fallback
   try {
+    const reqHeaders = {
+      Accept: 'application/json',
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+    };
     const itunesUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(
       q
     )}&media=music&entity=song&country=ID&limit=8`;
-    const res = await fetch(itunesUrl, {
-      headers: { Accept: 'application/json' },
-    });
+    const res = await fetch(itunesUrl, { headers: reqHeaders });
 
     let results: Array<Record<string, unknown>> = [];
     if (res.ok) {
@@ -272,7 +320,7 @@ export async function GET(req: NextRequest) {
         `https://itunes.apple.com/search?term=${encodeURIComponent(
           q
         )}&media=music&entity=song&country=US&limit=8`,
-        { headers: { Accept: 'application/json' } }
+        { headers: reqHeaders }
       );
       if (usRes.ok) {
         const usJson = (await usRes.json()) as { results?: Array<Record<string, unknown>> };
@@ -280,7 +328,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const tracks: MusicCatchTrack[] = results
+    const itunesTracks: MusicCatchTrack[] = results
       .filter((item) => typeof item.previewUrl === 'string' && item.previewUrl.length > 0)
       .map((item, index) => {
         const rawArt = typeof item.artworkUrl100 === 'string' ? item.artworkUrl100 : '';
@@ -297,7 +345,13 @@ export async function GET(req: NextRequest) {
         };
       });
 
-    return NextResponse.json({ tracks });
+    if (itunesTracks.length > 0) {
+      return NextResponse.json({ tracks: itunesTracks });
+    }
+
+    // Automatic fallback when Cloudflare edge IP is throttled by Apple iTunes API
+    const deezerTracks = await searchDeezerByKeyword(q);
+    return NextResponse.json({ tracks: deezerTracks });
   } catch (err) {
     console.error('[API /music/search] Search failed:', err);
     return NextResponse.json(

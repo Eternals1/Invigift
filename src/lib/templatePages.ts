@@ -658,7 +658,7 @@ const GOLDEN_ODYSSEY_PAGES: EditorPageGroup[] = [
       },
       {
         id: 'go-gate-music',
-        title: { id: 'Orkestra & Musik Latar (YouTube / MP3)', en: 'Orchestral Soundtrack (YouTube / MP3)' },
+        title: { id: 'Orkestra & Musik Latar (YouTube)', en: 'Orchestral Soundtrack (YouTube)' },
         fieldIds: ['song_title', 'song'],
       },
     ],

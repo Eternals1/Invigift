@@ -233,6 +233,9 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
   const globalFont = !site.font || site.font === 'Gilroy' ? 'Adelora' : site.font;
 
   const rootRef = useRef<HTMLDivElement>(null);
+  const editorBridgeRef = useRef(editorBridge);
+  editorBridgeRef.current = editorBridge;
+  const programmaticScrollUntilRef = useRef(0);
   const sectionRefs = useRef<Record<SageSectionId, HTMLElement | null>>({
     hero: null,
     opening: null,
@@ -617,7 +620,8 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
         setCalendarMarked(true);
       }
 
-      if (editorBridge) {
+      const activeBridge = editorBridgeRef.current;
+      if (activeBridge && Date.now() >= programmaticScrollUntilRef.current) {
         let bestId: SageSectionId = 'hero';
         let bestDist = Infinity;
         const anchorLine = viewTop + viewH * 0.34;
@@ -631,8 +635,8 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
             bestId = id;
           }
         }
-        if (bestId !== editorBridge.activePageId) {
-          editorBridge.onActivePageChange(bestId);
+        if (bestId !== activeBridge.activePageId) {
+          activeBridge.onActivePageChange(bestId);
         }
       }
     };
@@ -653,7 +657,69 @@ export default function SageLily({ site, editorBridge }: SageLilyProps) {
       if (rafId) window.cancelAnimationFrame(rafId);
       if (settleTimer) window.clearTimeout(settleTimer);
     };
-  }, [editorBridge]);
+  }, []);
+
+  const lastHandledFocusSeqRef = useRef(0);
+
+  // Customizer Sidebar Click -> Smooth Auto-Scroll to Exact Field or Section
+  useEffect(() => {
+    if (!editorBridge) return;
+    const focusSeq = editorBridge.focusRequestSeq ?? 0;
+    if (focusSeq <= lastHandledFocusSeqRef.current) return;
+    lastHandledFocusSeqRef.current = focusSeq;
+
+    const rootEl = rootRef.current;
+    if (!rootEl) return;
+
+    const selectedField = editorBridge.selectedFieldId;
+    const targetPageId = editorBridge.activePageId as SageSectionId;
+
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        let targetEl: HTMLElement | null = null;
+        if (selectedField) {
+          targetEl = rootEl.querySelector<HTMLElement>(
+            `[data-canvas-field="${selectedField}"]`
+          );
+        }
+        if (!targetEl && targetPageId) {
+          targetEl = sectionRefs.current[targetPageId] ?? null;
+        }
+        if (!targetEl) return;
+
+        programmaticScrollUntilRef.current = Date.now() + 850;
+        const scrollParent = findScrollParent(rootEl);
+        if (scrollParent === window) {
+          const rect = targetEl.getBoundingClientRect();
+          const viewH = window.innerHeight || 800;
+          const isTallSection = !selectedField || rect.height > viewH * 0.65;
+          const offset = isTallSection ? 16 : Math.max(20, (viewH - rect.height) * 0.36);
+          window.scrollTo({
+            top: Math.max(0, rect.top + window.scrollY - offset),
+            behavior: 'smooth',
+          });
+        } else {
+          const parentEl = scrollParent as HTMLElement;
+          const parentRect = parentEl.getBoundingClientRect();
+          const rect = targetEl.getBoundingClientRect();
+          const viewH = parentEl.clientHeight || 640;
+          const isTallSection = !selectedField || rect.height > viewH * 0.65;
+          const offset = isTallSection ? 16 : Math.max(18, (viewH - rect.height) * 0.36);
+          parentEl.scrollTo({
+            top: Math.max(0, rect.top - parentRect.top + parentEl.scrollTop - offset),
+            behavior: 'smooth',
+          });
+        }
+      });
+    });
+
+    return () => {
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
+  }, [editorBridge?.focusRequestSeq, editorBridge?.activePageId, editorBridge?.selectedFieldId]);
 
   // Botanical & Editorial Scroll-Reveal Choreography:
   // Uses CSS individual `translate` + `scale` + `opacity` properties so 1:1 Figma `transform`

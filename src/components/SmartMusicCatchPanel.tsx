@@ -111,33 +111,45 @@ export default function SmartMusicCatchPanel({
     setErrorMsg('');
 
     try {
-      const sourceParam = youtubeOnly ? '&source=youtube' : '';
+      const preferYoutube = youtubeOnly || allowYouTube;
+      const sourceParam = preferYoutube ? '&source=youtube' : '';
       const res = await fetch(`/api/music/search?q=${encodeURIComponent(q)}${sourceParam}`);
       const data = (await res.json()) as { tracks?: MusicCatchTrack[]; error?: string };
       const list = Array.isArray(data.tracks)
-        ? data.tracks.filter((t) => youtubeOnly || allowYouTube || t.source !== 'youtube')
+        ? data.tracks.filter((t) => preferYoutube || t.source !== 'youtube')
         : [];
       setResults(list);
       if (list.length === 0) {
         setErrorMsg(
           data.error ||
-            tr(
-              'Lagu tidak ditemukan di YouTube. Coba kata kunci lain atau tempel link YouTube.',
-              'No YouTube tracks found. Try another keyword or paste a YouTube URL.'
-            )
+            (preferYoutube
+              ? tr(
+                  'Lagu tidak ditemukan di YouTube. Coba kata kunci lain atau tempel link YouTube.',
+                  'No YouTube tracks found. Try another keyword or paste a YouTube URL.'
+                )
+              : tr(
+                  'Lagu tidak ditemukan. Coba kata kunci atau judul lain.',
+                  'No songs found. Try another keyword or title.'
+                ))
         );
-      } else if (list.length === 1 && list[0].source === 'youtube') {
+      } else if (list.length === 1 && list[0].source === 'youtube' && extractYouTubeVideoId(q)) {
         // Instant 1-step catch when user pastes a direct YouTube link!
         onPickTrack(list[0]);
         setResults([]);
         setQuery('');
       }
     } catch {
+      const preferYoutube = youtubeOnly || allowYouTube;
       setErrorMsg(
-        tr(
-          'Gagal mengambil data dari YouTube. Periksa koneksi internet Anda.',
-          'Could not fetch from YouTube. Please check your connection.'
-        )
+        preferYoutube
+          ? tr(
+              'Gagal mengambil data dari YouTube. Periksa koneksi internet Anda.',
+              'Could not fetch from YouTube. Please check your connection.'
+            )
+          : tr(
+              'Gagal mencari lagu. Periksa koneksi internet Anda.',
+              'Could not search songs. Please check your connection.'
+            )
       );
     } finally {
       setSearching(false);
@@ -215,7 +227,6 @@ export default function SmartMusicCatchPanel({
   return (
     <div
       className={youtubeOnly ? styles.catchRootStandalone : styles.catchRoot}
-      onClick={(e) => e.stopPropagation()}
     >
       {ytVideoId && (
         <div className={styles.ytConnectedCard}>
@@ -232,6 +243,52 @@ export default function SmartMusicCatchPanel({
               {currentArtist ? `${currentArtist} · YouTube` : `youtube.com/watch?v=${ytVideoId}`}
             </p>
           </div>
+        </div>
+      )}
+
+      {(hasAnyAudio || youtubeOnly) && (allowYouTube || youtubeOnly) && (
+        <div className={styles.startBox}>
+          <div className={styles.startTopRow}>
+            <span className={styles.startLabel}>
+              {tr('Mulai putar dari menit:detik', 'Start playback from')}
+            </span>
+            <div className={styles.startInputWrap}>
+              <input
+                type="text"
+                className={styles.timeInput}
+                value={timeDraft}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setTimeDraft(raw);
+                  const parsed = parseMmSsInput(raw);
+                  if (parsed !== null) {
+                    onChangeStartTime(Math.min(maxStartSec, parsed));
+                  }
+                }}
+                onBlur={() => setTimeDraft(formatMmSs(startTimeSec))}
+                aria-label={tr('Waktu mulai lagu', 'Song start timestamp')}
+              />
+              {hasDirectAudio && (
+                <button
+                  type="button"
+                  className={styles.testStartBtn}
+                  onClick={toggleTestCurrentStart}
+                >
+                  {testingStart ? <Pause size={11} /> : <Play size={11} />}
+                  <span>{testingStart ? tr('Berhenti', 'Stop') : tr('Tes', 'Test')}</span>
+                </button>
+              )}
+            </div>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={maxStartSec}
+            step={1}
+            value={Math.min(maxStartSec, startTimeSec)}
+            onChange={(e) => onChangeStartTime(Number(e.target.value))}
+            className={styles.startSlider}
+          />
         </div>
       )}
 
@@ -286,7 +343,13 @@ export default function SmartMusicCatchPanel({
           disabled={searching || !query.trim()}
         >
           {searching ? <Loader2 size={14} /> : <Search size={14} />}
-          <span>{searching ? tr('Mencari', 'Fetching') : tr('Cari YT', 'Search')}</span>
+          <span>
+            {searching
+              ? tr('Mencari', 'Fetching')
+              : youtubeOnly || allowYouTube
+                ? tr('Cari YT', 'Search')
+                : tr('Cari', 'Search')}
+          </span>
         </button>
       </div>
 
@@ -349,52 +412,6 @@ export default function SmartMusicCatchPanel({
               </div>
             );
           })}
-        </div>
-      )}
-
-      {(hasAnyAudio || youtubeOnly) && (allowYouTube || youtubeOnly) && (
-        <div className={styles.startBox}>
-          <div className={styles.startTopRow}>
-            <span className={styles.startLabel}>
-              {tr('Mulai putar dari menit:detik', 'Start playback from')}
-            </span>
-            <div className={styles.startInputWrap}>
-              <input
-                type="text"
-                className={styles.timeInput}
-                value={timeDraft}
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  setTimeDraft(raw);
-                  const parsed = parseMmSsInput(raw);
-                  if (parsed !== null) {
-                    onChangeStartTime(Math.min(maxStartSec, parsed));
-                  }
-                }}
-                onBlur={() => setTimeDraft(formatMmSs(startTimeSec))}
-                aria-label={tr('Waktu mulai lagu', 'Song start timestamp')}
-              />
-              {hasDirectAudio && (
-                <button
-                  type="button"
-                  className={styles.testStartBtn}
-                  onClick={toggleTestCurrentStart}
-                >
-                  {testingStart ? <Pause size={11} /> : <Play size={11} />}
-                  <span>{testingStart ? tr('Berhenti', 'Stop') : tr('Tes', 'Test')}</span>
-                </button>
-              )}
-            </div>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={maxStartSec}
-            step={1}
-            value={Math.min(maxStartSec, startTimeSec)}
-            onChange={(e) => onChangeStartTime(Number(e.target.value))}
-            className={styles.startSlider}
-          />
         </div>
       )}
     </div>

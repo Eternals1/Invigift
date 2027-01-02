@@ -479,6 +479,8 @@ function CustomizeInner() {
   const [selectedFieldId, setSelectedFieldId] = useState<string | null>(null);
   const [editingFieldId, setEditingFieldId] = useState<string | null>(null);
   const [adjustingPhotoFieldId, setAdjustingPhotoFieldId] = useState<string | null>(null);
+  const [focusRequestSeq, setFocusRequestSeq] = useState<number>(0);
+  const lastSidebarFocusRef = useRef<{ key: string; at: number }>({ key: '', at: 0 });
 
   const [saving, setSaving] = useState(false);
   const [uploadingFields, setUploadingFields] = useState<
@@ -1161,12 +1163,58 @@ function CustomizeInner() {
     };
   }, [adjustingPhotoFieldId, endPhotoAdjust]);
 
+  const focusFieldFromSidebar = useCallback(
+    (fieldId: string) => {
+      const now = Date.now();
+      const key = `field:${fieldId}`;
+      if (lastSidebarFocusRef.current.key === key && now - lastSidebarFocusRef.current.at < 140) {
+        return;
+      }
+      lastSidebarFocusRef.current = { key, at: now };
+
+      setSelectedFieldId(fieldId);
+      const loc = fieldLocationMap.get(fieldId);
+      if (loc) {
+        setActivePageId(loc.pageId);
+        if (typeof loc.slideIndex === 'number') {
+          setActiveSlideIndex(loc.slideIndex);
+        }
+      }
+      setFocusRequestSeq((n) => n + 1);
+    },
+    [fieldLocationMap]
+  );
+
+  const focusPageFromSidebar = useCallback(
+    (pageId: string, opts?: { fieldId?: string | null; slideIndex?: number }) => {
+      const now = Date.now();
+      const key = `page:${pageId}:${opts?.fieldId ?? ''}:${opts?.slideIndex ?? ''}`;
+      if (lastSidebarFocusRef.current.key === key && now - lastSidebarFocusRef.current.at < 140) {
+        return;
+      }
+      lastSidebarFocusRef.current = { key, at: now };
+
+      setActivePageId(pageId);
+      if (opts && 'fieldId' in opts) {
+        setSelectedFieldId(opts.fieldId ?? null);
+      } else {
+        setSelectedFieldId(null);
+      }
+      if (typeof opts?.slideIndex === 'number') {
+        setActiveSlideIndex(opts.slideIndex);
+      }
+      setFocusRequestSeq((n) => n + 1);
+    },
+    []
+  );
+
   const editorBridge: TemplateEditorBridge = useMemo(
     () => ({
       activePageId,
       activeSlideIndex,
       selectedFieldId,
       editingFieldId,
+      focusRequestSeq,
       photoFrames,
       adjustingPhotoFieldId,
       onSelectField: (fid: string) => {
@@ -1211,6 +1259,7 @@ function CustomizeInner() {
       activeSlideIndex,
       selectedFieldId,
       editingFieldId,
+      focusRequestSeq,
       photoFrames,
       adjustingPhotoFieldId,
       selectAndScrollToField,
@@ -1438,18 +1487,21 @@ function CustomizeInner() {
   };
 
   const handleTogglePageAccordion = (pageId: string) => {
-    setActivePageId(pageId);
-    setOpenPages((prev) => ({ ...prev, [pageId]: !prev[pageId] }));
+    const currentlyOpen = Boolean(openPages[pageId]);
+    setOpenPages((prev) => ({ ...prev, [pageId]: !currentlyOpen }));
+    if (!currentlyOpen || activePageId !== pageId) {
+      focusPageFromSidebar(pageId);
+    }
   };
 
   const handleToggleSubsection = (pageId: string, sub: EditorSubsectionGroup) => {
     const currentlyOpen = openSubsections[sub.id] !== false;
     setOpenSubsections((prev) => ({ ...prev, [sub.id]: !currentlyOpen }));
     if (!currentlyOpen) {
-      setActivePageId(pageId);
-      if (typeof sub.slideIndex === 'number') {
-        setActiveSlideIndex(sub.slideIndex);
-      }
+      focusPageFromSidebar(pageId, {
+        fieldId: sub.fieldIds[0] ?? null,
+        slideIndex: sub.slideIndex,
+      });
     }
   };
 
@@ -1491,14 +1543,8 @@ function CustomizeInner() {
           key={field.id}
           data-editor-field={field.id}
           className={`${styles.fieldCard} ${isSelected ? styles.fieldCardSelected : ''}`}
-          onClick={() => {
-            setSelectedFieldId(field.id);
-            const loc = fieldLocationMap.get(field.id);
-            if (loc) {
-              setActivePageId(loc.pageId);
-              if (typeof loc.slideIndex === 'number') setActiveSlideIndex(loc.slideIndex);
-            }
-          }}
+          onClick={() => focusFieldFromSidebar(field.id)}
+          onFocusCapture={() => focusFieldFromSidebar(field.id)}
         >
           <div className={styles.fieldHeader}>
             <label className={styles.label} htmlFor={`field-${field.id}`}>
@@ -1585,7 +1631,8 @@ function CustomizeInner() {
           key={field.id}
           data-editor-field={field.id}
           className={`${styles.fieldCard} ${isSelected ? styles.fieldCardSelected : ''}`}
-          onClick={() => setSelectedFieldId(field.id)}
+          onClick={() => focusFieldFromSidebar(field.id)}
+          onFocusCapture={() => focusFieldFromSidebar(field.id)}
         >
           <span className={styles.label}>{label}</span>
           <button
@@ -1595,6 +1642,7 @@ function CustomizeInner() {
             }`}
             onClick={(e) => {
               e.stopPropagation();
+              focusFieldFromSidebar(field.id);
               triggerPhotoOrAudioUpload(field.id);
             }}
             onDragEnter={(e) => {
@@ -1620,7 +1668,7 @@ function CustomizeInner() {
               setDraggingFieldId(null);
               const dropped = e.dataTransfer.files?.[0] ?? null;
               if (dropped) {
-                setSelectedFieldId(field.id);
+                focusFieldFromSidebar(field.id);
                 handleFile(field.id, dropped);
               }
             }}
@@ -1678,12 +1726,13 @@ function CustomizeInner() {
     }
 
     if (field.type === 'audio') {
-      const isYoutubeOnlyTemplate = templateId === 'midnight-lantern-2627';
+      const isYoutubeOnlyTemplate =
+        templateId === 'midnight-lantern-2627' || templateId === 'golden-odyssey';
       const isDragging = draggingFieldId === field.id;
       const songSlotMatch = field.id.match(/^song_(\d+)_audio$/);
       const slotNum = songSlotMatch ? Number(songSlotMatch[1]) : 0;
       const defMlSong =
-        isYoutubeOnlyTemplate && slotNum >= 1
+        templateId === 'midnight-lantern-2627' && slotNum >= 1
           ? defaultMidnightLanternConfig.favoriteSongs.songs[slotNum - 1]
           : undefined;
 
@@ -1710,7 +1759,9 @@ function CustomizeInner() {
 
       const currentTitle = songSlotMatch
         ? String(formData[`song_${songSlotMatch[1]}_title`] || defMlSong?.title || '')
-        : '';
+        : field.id === 'song'
+          ? String(formData.song_title || '')
+          : '';
       const currentArtist = songSlotMatch
         ? String(formData[`song_${songSlotMatch[1]}_singer`] || defMlSong?.singer || '')
         : '';
@@ -1752,7 +1803,8 @@ function CustomizeInner() {
             key={field.id}
             data-editor-field={field.id}
             className={`${styles.fieldCard} ${isSelected ? styles.fieldCardSelected : ''}`}
-            onClick={() => setSelectedFieldId(field.id)}
+            onClick={() => focusFieldFromSidebar(field.id)}
+            onFocusCapture={() => focusFieldFromSidebar(field.id)}
           >
             <span className={styles.label}>{label}</span>
             <SmartMusicCatchPanel
@@ -1778,7 +1830,8 @@ function CustomizeInner() {
           key={field.id}
           data-editor-field={field.id}
           className={`${styles.fieldCard} ${isSelected ? styles.fieldCardSelected : ''}`}
-          onClick={() => setSelectedFieldId(field.id)}
+          onClick={() => focusFieldFromSidebar(field.id)}
+          onFocusCapture={() => focusFieldFromSidebar(field.id)}
         >
           <span className={styles.label}>{label}</span>
           <button
@@ -1788,6 +1841,7 @@ function CustomizeInner() {
             }`}
             onClick={(e) => {
               e.stopPropagation();
+              focusFieldFromSidebar(field.id);
               triggerPhotoOrAudioUpload(field.id);
             }}
             onDragEnter={(e) => {
@@ -1813,7 +1867,7 @@ function CustomizeInner() {
               setDraggingFieldId(null);
               const dropped = e.dataTransfer.files?.[0] ?? null;
               if (dropped && dropped.type.startsWith('audio/')) {
-                setSelectedFieldId(field.id);
+                focusFieldFromSidebar(field.id);
                 handleFile(field.id, dropped);
               }
             }}
@@ -1863,6 +1917,8 @@ function CustomizeInner() {
             audioFieldId={field.id}
             audioValue={typeof val === 'string' ? val : ''}
             startTimeSec={currentStartSec}
+            durationSec={currentDurationSec}
+            currentTitle={currentTitle || (field.id === 'song' ? String(formData.song_title || '') : '')}
             allowYouTube={templateId === 'golden-odyssey'}
             language={language}
             onPickTrack={handlePickCaughtTrack}
@@ -1878,7 +1934,8 @@ function CustomizeInner() {
           key={field.id}
           data-editor-field={field.id}
           className={`${styles.fieldCard} ${isSelected ? styles.fieldCardSelected : ''}`}
-          onClick={() => setSelectedFieldId(field.id)}
+          onClick={() => focusFieldFromSidebar(field.id)}
+          onFocusCapture={() => focusFieldFromSidebar(field.id)}
         >
           <div className={styles.fieldHeader}>
             <label className={styles.label} htmlFor={`field-${field.id}`}>
@@ -1904,14 +1961,7 @@ function CustomizeInner() {
             className={styles.textarea}
             value={val}
             placeholder={ph}
-            onFocus={() => {
-              setSelectedFieldId(field.id);
-              const loc = fieldLocationMap.get(field.id);
-              if (loc) {
-                setActivePageId(loc.pageId);
-                if (typeof loc.slideIndex === 'number') setActiveSlideIndex(loc.slideIndex);
-              }
-            }}
+            onFocus={() => focusFieldFromSidebar(field.id)}
             onChange={(e) => handleChange(field.id, e.target.value)}
             maxLength={field.maxLength ?? 500}
             rows={3}
@@ -1929,7 +1979,8 @@ function CustomizeInner() {
         key={field.id}
         data-editor-field={field.id}
         className={`${styles.fieldCard} ${isSelected ? styles.fieldCardSelected : ''}`}
-        onClick={() => setSelectedFieldId(field.id)}
+        onClick={() => focusFieldFromSidebar(field.id)}
+        onFocusCapture={() => focusFieldFromSidebar(field.id)}
       >
         <div className={styles.fieldHeader}>
           <label className={styles.label} htmlFor={`field-${field.id}`}>
@@ -1958,14 +2009,7 @@ function CustomizeInner() {
           className={styles.input}
           value={val}
           placeholder={ph}
-          onFocus={() => {
-            setSelectedFieldId(field.id);
-            const loc = fieldLocationMap.get(field.id);
-            if (loc) {
-              setActivePageId(loc.pageId);
-              if (typeof loc.slideIndex === 'number') setActiveSlideIndex(loc.slideIndex);
-            }
-          }}
+          onFocus={() => focusFieldFromSidebar(field.id)}
           onChange={(e) => handleChange(field.id, e.target.value)}
           maxLength={field.maxLength ?? 100}
           style={{
@@ -2440,7 +2484,7 @@ function CustomizeInner() {
                   key={page.id}
                   type="button"
                   onClick={() => {
-                    setActivePageId(page.id);
+                    focusPageFromSidebar(page.id);
                     setOpenPages((prev) => ({ ...prev, [page.id]: true }));
                   }}
                   className={`${styles.canvasPagePill} ${
@@ -2682,7 +2726,7 @@ function CustomizeInner() {
                       disabled={activePageIndex <= 0}
                       onClick={() => {
                         const prevPage = pages[activePageIndex - 1];
-                        if (prevPage) setActivePageId(prevPage.id);
+                        if (prevPage) focusPageFromSidebar(prevPage.id);
                       }}
                       aria-label={tr('Halaman sebelumnya', 'Previous page')}
                     >
@@ -2694,7 +2738,7 @@ function CustomizeInner() {
                       disabled={activePageIndex >= pages.length - 1}
                       onClick={() => {
                         const nextPage = pages[activePageIndex + 1];
-                        if (nextPage) setActivePageId(nextPage.id);
+                        if (nextPage) focusPageFromSidebar(nextPage.id);
                       }}
                       aria-label={tr('Halaman berikutnya', 'Next page')}
                     >

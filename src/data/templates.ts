@@ -400,7 +400,7 @@ export const templates: Template[] = [
       { id: 'default_guest_name', type: 'text', label: { id: 'Nama Tamu Default', en: 'Default Honored Guest Name' }, required: false, maxLength: 60 },
       { id: 'gate_cta_label', type: 'text', label: { id: 'Teks Tombol Gerbang Kuil', en: 'Temple Gate Button Label' }, required: false, maxLength: 36 },
       { id: 'song_title', type: 'text', label: { id: 'Judul Musik Orkestra / Lagu Latar', en: 'Soundtrack Title' }, required: false, maxLength: 70 },
-      { id: 'song', type: 'audio', label: { id: 'Musik Latar (YouTube / MP3)', en: 'Background Music (YouTube / MP3)' }, required: false },
+      { id: 'song', type: 'audio', label: { id: 'Musik Latar (YouTube)', en: 'Background Music (YouTube)' }, required: false },
 
       { id: 'couple_hero_photo', type: 'photo', label: { id: 'Foto Utama Pasangan (Relung Kuil Emas)', en: 'Main Couple Portrait (Golden Rotunda Arch)' }, required: false },
       { id: 'sanctuary_subtitle', type: 'text', label: { id: 'Subjudul Relung Suci', en: 'Sanctuary Subtitle' }, required: false, maxLength: 70 },

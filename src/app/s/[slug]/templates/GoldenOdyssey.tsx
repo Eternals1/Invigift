@@ -368,10 +368,21 @@ export default function GoldenOdyssey({ site, editorBridge }: GoldenOdysseyProps
             act2Head: true,
             act2Bride: true,
             act2Groom: true,
+            act3All: true,
+            act4All: true,
+            act4Cal: true,
+            act5Head: true,
+            act5Venue: true,
+            act5Timeline: true,
+            dresscode: true,
+            gallery: true,
+            act6Treasury: true,
+            rsvpSec: true,
+            closing: true,
           }
         : {}
   );
-  const [parthenonSlammed, setParthenonSlammed] = useState(false);
+  const [parthenonSlammed, setParthenonSlammed] = useState<boolean>(() => Boolean(editorBridge));
   const [mapUnrolled, setMapUnrolled] = useState<boolean>(() => Boolean(editorBridge));
   const [reachedMilestones, setReachedMilestones] = useState(1);
 
@@ -551,45 +562,140 @@ export default function GoldenOdyssey({ site, editorBridge }: GoldenOdysseyProps
     };
   }, []);
 
-  // Customizer Page Jump Integration
+  const lastHandledFocusSeqRef = useRef<number>(0);
+
+  // Customizer Page & Exact-Field Jump Integration (auto-focuses edited region on every sidebar click)
   useEffect(() => {
-    if (!editorBridge?.activePageId) return;
-    const targetId = editorBridge.activePageId as OdysseySectionId;
-    if (targetId === 'gate') {
-      setGatePhase('closed');
-      setHeroRevealed(false);
-      lastJumpedPageRef.current = 'gate';
+    if (!editorBridge) return;
+    const focusSeq = editorBridge.focusRequestSeq ?? 0;
+    const isExplicitSidebarFocus = focusSeq > lastHandledFocusSeqRef.current;
+    const targetPageId = (editorBridge.activePageId || 'gate') as OdysseySectionId;
+    const selectedField = editorBridge.selectedFieldId;
+
+    if (!isExplicitSidebarFocus) {
+      // Canvas-initiated selection: never yank scroll under the user's cursor
       return;
     }
+    lastHandledFocusSeqRef.current = focusSeq;
+
+    const GATE_FIELDS = new Set([
+      'couple_monogram',
+      'gate_cta_label',
+      'guest_greeting_label',
+      'default_guest_name',
+      'song_title',
+      'song',
+    ]);
+    const isGateTarget =
+      (selectedField && GATE_FIELDS.has(selectedField)) ||
+      (!selectedField && targetPageId === 'gate');
+
+    if (isGateTarget) {
+      setGatePhase('closed');
+      setHeroRevealed(false);
+      lastJumpedPageRef.current = `gate:${focusSeq}`;
+      const scrollParent = findScrollParent(rootRef.current);
+      if (smoothScrollRef.current) {
+        smoothScrollRef.current.scrollTo(0);
+      } else if (scrollParent === window) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        (scrollParent as HTMLElement).scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
     setGatePhase('opened');
     setHeroRevealed(true);
+    setMapUnrolled(true);
+    setParthenonSlammed(true);
 
-    if (lastJumpedPageRef.current === targetId) return;
-    lastJumpedPageRef.current = targetId;
-
-    const targetEl = sectionRefs.current[targetId];
-    if (!targetEl) return;
-    const scrollParent = findScrollParent(rootRef.current);
-    if (scrollParent === window) {
-      const top = targetEl.getBoundingClientRect().top + window.scrollY;
-      if (smoothScrollRef.current) {
-        smoothScrollRef.current.scrollTo(Math.max(0, top));
-      } else {
-        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Keep interactive sub-views (Voyage Port, Dress Code Medallion, Hall of Muses Gallery) synced to clicked field
+    if (selectedField) {
+      const storyMatch = selectedField.match(/^story_([1-3])_/);
+      if (storyMatch) {
+        setActivePort(Number(storyMatch[1]) - 1);
       }
-    } else {
-      const parentEl = scrollParent as HTMLElement;
-      const top =
-        targetEl.getBoundingClientRect().top -
-        parentEl.getBoundingClientRect().top +
-        parentEl.scrollTop;
-      if (smoothScrollRef.current) {
-        smoothScrollRef.current.scrollTo(Math.max(0, top - 8));
-      } else {
-        parentEl.scrollTo({ top: Math.max(0, top - 8), behavior: 'smooth' });
+      const dressMatch = selectedField.match(/^dresscode_color_([1-3])$/);
+      if (dressMatch) {
+        setSelectedSwatchIdx(Number(dressMatch[1]) - 1);
       }
     }
-  }, [editorBridge?.activePageId]);
+
+    lastJumpedPageRef.current = `${targetPageId}:${selectedField ?? ''}:${focusSeq}`;
+
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        const rootEl = rootRef.current;
+        if (!rootEl) return;
+
+        // If user clicked a Gallery photo field, slide horizontal carousel straight to that card
+        const galMatch = selectedField?.match(/^gallery_([1-6])$/);
+        if (galMatch) {
+          const galIdx = Number(galMatch[1]) - 1;
+          setActiveGalleryIdx(galIdx);
+          const scroller = galleryScrollerRef.current;
+          const card = scroller?.children[galIdx] as HTMLElement | undefined;
+          if (scroller && card) {
+            const targetLeft = card.offsetLeft - (scroller.clientWidth - card.offsetWidth) / 2;
+            scroller.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+          }
+        }
+
+        // Resolve exact edited field DOM element first, then graceful section fallback
+        let targetEl: HTMLElement | null = null;
+        if (selectedField) {
+          const fieldLookup =
+            selectedField === 'calendar_mini_photo' ? 'wedding_date' : selectedField;
+          targetEl = rootEl.querySelector<HTMLElement>(
+            `[data-canvas-field="${fieldLookup}"]`
+          );
+        }
+        if (!targetEl) {
+          targetEl = sectionRefs.current[targetPageId];
+        }
+        if (!targetEl) return;
+
+        const scrollParent = findScrollParent(rootEl);
+        if (scrollParent === window) {
+          const rect = targetEl.getBoundingClientRect();
+          const viewH = window.innerHeight || 800;
+          const isTallSection = !selectedField || rect.height > viewH * 0.65;
+          const offset = isTallSection
+            ? 12
+            : Math.max(20, (viewH - rect.height) * 0.36);
+          const top = Math.max(0, rect.top + window.scrollY - offset);
+          if (smoothScrollRef.current) {
+            smoothScrollRef.current.scrollTo(top);
+          } else {
+            window.scrollTo({ top, behavior: 'smooth' });
+          }
+        } else {
+          const parentEl = scrollParent as HTMLElement;
+          const parentRect = parentEl.getBoundingClientRect();
+          const rect = targetEl.getBoundingClientRect();
+          const viewH = parentEl.clientHeight || 640;
+          const isTallSection = !selectedField || rect.height > viewH * 0.65;
+          const offset = isTallSection
+            ? 12
+            : Math.max(18, (viewH - rect.height) * 0.36);
+          const top = Math.max(0, rect.top - parentRect.top + parentEl.scrollTop - offset);
+          if (smoothScrollRef.current) {
+            smoothScrollRef.current.scrollTo(top);
+          } else {
+            parentEl.scrollTo({ top, behavior: 'smooth' });
+          }
+        }
+      });
+    });
+
+    return () => {
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
+  }, [editorBridge?.activePageId, editorBridge?.selectedFieldId, editorBridge?.focusRequestSeq]);
 
   // Choreographed Section IntersectionObserver
   useEffect(() => {
@@ -1845,9 +1951,11 @@ export default function GoldenOdyssey({ site, editorBridge }: GoldenOdysseyProps
                   <button
                     key={ch.portField}
                     type="button"
+                    data-canvas-field={ch.portField}
                     onClick={() => {
                       setActivePort(idx);
                       editorBridge?.onActiveSlideChange?.(idx);
+                      editorBridge?.onSelectField(ch.portField);
                     }}
                     className={`${styles.islandHotspotBtn} ${ch.posClass} ${
                       activePort === idx ? styles.islandHotspotActive : ''
@@ -2073,6 +2181,7 @@ export default function GoldenOdyssey({ site, editorBridge }: GoldenOdysseyProps
 
           <div
             data-go-reveal="act4Cal"
+            data-canvas-field="wedding_date"
             className={`${styles.calendarParchmentWrap} ${styles.staggerReveal} ${
               revealedBlocks.act4Cal ? styles.isRevealed : ''
             }`}
@@ -2272,6 +2381,7 @@ export default function GoldenOdyssey({ site, editorBridge }: GoldenOdysseyProps
               href={mapsUrl}
               target="_blank"
               rel="noopener noreferrer"
+              data-canvas-field="venue_maps_url"
               className={`${styles.tornMapsBtn} ${styles.staggerReveal}`}
               style={{ '--stagger': '380ms' } as React.CSSProperties}
             >
@@ -2445,6 +2555,7 @@ export default function GoldenOdyssey({ site, editorBridge }: GoldenOdysseyProps
                 <button
                   key={sw.id}
                   type="button"
+                  data-canvas-field={sw.fieldId}
                   onClick={() => {
                     setSelectedSwatchIdx(idx);
                     if (editorBridge) {
@@ -2479,6 +2590,7 @@ export default function GoldenOdyssey({ site, editorBridge }: GoldenOdysseyProps
             {dresscodeMedallions[2] && (
               <button
                 type="button"
+                data-canvas-field={dresscodeMedallions[2].fieldId}
                 onClick={() => {
                   setSelectedSwatchIdx(2);
                   if (editorBridge) {
